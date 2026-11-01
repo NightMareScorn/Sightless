@@ -169,3 +169,7 @@ Packages/packages-lock.json linguist-generated
 
 # Exceptions for .asset files such as lightning pre-baking
 LightingData.asset     binary
+
+# Shell and awk scripts (Claude Code hooks/scripts) must keep LF, or bash fails on $'\r'
+*.sh                    text eol=lf
+*.awk                   text eol=lf
