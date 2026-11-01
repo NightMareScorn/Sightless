@@ -294,7 +294,9 @@ close.
    `status: done` and `completed: [date]`, and the top-level `updated` gets today.
    The close answer covers it.
 5. Print a suggested commit: `git add [the changed code and test files] [story path]`
-   and `git commit -m "feat: [story title] ([TR-ID])"`.
+   and `git commit -m "[TASK-ID]: [imperative summary]"` — English, imperative,
+   starting with the sprint-plan task ID (e.g. `DEV-05: Schedule Tell 1 with
+   PlayScheduled`); see `.claude/docs/coding-standards.md`. Never `feat:`/`fix:`.
 
 **On "Don't close yet":** change no story file. List what the user flagged. Never
 fix a failing criterion yourself: report it and ask what to do.

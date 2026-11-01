@@ -7,8 +7,16 @@
   carry the rationale instead. See `.claude/docs/workflow-modes.md`.
 - Gameplay values must be data-driven (external config), never hardcoded
 - All public methods must be unit-testable (dependency injection over singletons)
-- Commits must reference the relevant design document or task ID
-- **Commit messages**: Use Conventional Commits format — `feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`. Reference the story or task ID in the body (e.g., `Story: EPIC-001-S02`).
+- Commits must reference the relevant task ID
+- **Commit messages** (project convention, sprint plan §8 — overrides Conventional Commits):
+  English, imperative mood, starting with the task ID — e.g.
+  `DEV-05: Schedule Tell 1 with PlayScheduled`. Task IDs come from the sprint plan
+  (`DEV-`, `ART-`, `AUD-`, `GD-`, `LD-`, `TEST-`, `PM-`, `FIX-`). Work with no task ID
+  (tooling, studio setup) uses `CHORE: <imperative summary>`. Do not use `feat:`/`fix:` prefixes.
+- **Branches and PRs**: one branch per task, named `<area>/<number>-<desc>` (e.g.
+  `dev/05-audio-scheduler`); one PR per task, title = task ID + summary, description
+  sections Summary / Changes / How to verify / Notes; merge with "Create a merge commit",
+  message `<PR title> (#n)`, then delete the branch.
 - **Verification-driven development**: Write tests first when adding gameplay systems.
   For UI changes, verify with screenshots. Compare expected output to actual output
   before marking work complete. Every implementation should have a way to prove it works.
