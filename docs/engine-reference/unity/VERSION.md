@@ -2,12 +2,12 @@
 
 | Field | Value |
 |-------|-------|
-| **Engine Version** | Unity 6.3 LTS |
-| **Installed at pin time** | NOT DETERMINED — `/setup-engine` §3 probes the installed editor and records the result here. |
-| **Release Date** | December 2025 |
+| **Engine Version** | Unity 6.5 (editor 6000.5.10f1) |
+| **Installed at pin time** | 6000.5.10f1 — matches the pin (probed 2026-11-01: `C:/Program Files/Unity/Hub/Editor/6000.5.10f1/Editor/Unity.exe`; `ProjectSettings/ProjectVersion.txt` agrees) |
+| **Release Date** | June 2026 (6.5 announced Jun 15, 2026) |
 | **Latest editor on the pinned line** | 6000.3.26f1 (Oct 8, 2026) |
-| **Project Pinned** | 2026-02-13 |
-| **Last Docs Verified** | 2026-10-17 (release timeline, newer releases, latest 6.3 LTS editor); 2026-02-13 (rest of directory) |
+| **Project Pinned** | 2026-11-01 (was 6.3 LTS, pinned 2026-02-13) |
+| **Last Docs Verified** | 2026-11-01 (6.4 and 6.5 What's New and upgrade guides, appended to breaking-changes / deprecated-apis / current-best-practices); 2026-10-17 (release timeline, newer releases); 2026-02-13 (rest of directory, written for 6.3 LTS) |
 | **LLM Knowledge Cutoff** | May 2025 |
 
 ## Knowledge Gap Warning
@@ -32,11 +32,19 @@ version-qualified claim** — `NOT DETERMINED` means the gap is unknown, not abs
 |---------|---------|------------|-----------|
 | 6.2 | Aug 2025 | MEDIUM | Supported Update release: Unity AI (beta) in the Editor, Mesh LOD, World Space UI for UI Toolkit, Graph Toolkit, Android XR hand mesh |
 | 6.3 LTS | Dec 2025 | HIGH | First LTS since 6.0 (two years of support): Platform Toolkit, Nintendo Switch 2 support, Android XR, desktop screen reader support, Shader Build Settings |
+| 6.4 | Mar 2026 | HIGH | `EntityId` replaces `InstanceID`, URP Compatibility Mode removed (Render Graph only), custom 2D render passes in URP, Project Auditor built in |
+| 6.5 (pinned) | Jun 2026 | HIGH | 64-bit `EntityId` (int InstanceID APIs are compile errors), obsolete component shortcuts removed, Physics Core 2D, `Light2DProvider`, `Graphics.RenderSprite`, Built-In RP deprecated, project-local Editor.log |
 
 ## Newer Releases After the Pin (6.4 to 6.7)
 
-**The pin does not change: it stays Unity 6.3 LTS, the newest LTS.** These are
-Supported Update releases that shipped after it. Nothing else in this directory
+**Re-pinned 2026-11-01 to Unity 6.5 (6000.5.10f1)**, the editor this project
+uses (a deliberate non-LTS choice). The note below was written when the pin was
+6.3 LTS. 6.4 and 6.5 are now covered by the appended `6.3 → 6.4` and
+`6.4 → 6.5` sections in `breaking-changes.md`, `deprecated-apis.md` and
+`current-best-practices.md`; 6.6+ APIs remain uncovered. Per the table below, 6.5
+has reached end of life since 6.6 shipped, so plan a move to the 6.7 LTS when it
+is released. Original note: these are Supported Update releases that shipped
+after 6.3 LTS. Nothing else in this directory
 covers their APIs, so treat any 6.4+ API as unconfirmed until checked against
 Unity's docs for that release. 6.0 LTS support ends in October 2026.
 

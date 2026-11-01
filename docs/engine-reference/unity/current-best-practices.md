@@ -373,3 +373,42 @@ Debug.Log($"Player {playerName} scored {score} points");
 - https://docs.unity3d.com/6000.0/Documentation/Manual/BestPracticeGuides.html
 - https://docs.unity3d.com/Packages/com.unity.entities@1.3/manual/index.html
 - https://docs.unity3d.com/Packages/com.unity.inputsystem@1.11/manual/index.html
+
+---
+
+> **Appended 2026-11-01 by `/setup-engine`** for the project pin Unity 6000.5.10f1 (6.5).
+> Sources fetched 2026-11-01: [W64] https://docs.unity.com/en-us/engine/6000.6/manual/whats-new/unity64 · [W65] https://docs.unity.com/en-us/engine/6000.5/manual/whats-new/unity65 · [U64] https://docs.unity3d.com/6000.4/Documentation/Manual/UpgradeGuideUnity64.html · [U65] https://docs.unity.com/en-us/engine/6000.5/manual/upgrade-guides/upgrade-guide-unity65.
+> Fetched through a summarising tool, so wording is not guaranteed verbatim. Risk tags are
+> judgements for a 2D URP project. Patch-level changes (6000.4.x / 6000.5.x release notes)
+> were not fetched and are NOT SOURCEABLE here.
+
+## 6.3 → 6.5: what is new for a 2D URP project
+
+### 2D and URP
+- 6.4: custom render passes in C# can be injected into the URP frame for 2D; runtime sprite atlases via `SpriteAtlasManager.CreateSpriteAtlas`. [W64]
+- 6.5: `Light2DProvider` (custom 2D light types) and `ShadowShape2DProvider` (custom shadow shapes). [W65]
+- 6.5: `Graphics.RenderSprite` / `Graphics.RenderSpriteInstanced` draw sprites without GameObjects and work with 2D lights, sprite masks and the SRP Batcher. [W65]
+- 6.5: `SetShaderUserValue` on `SpriteRenderer`, `SpriteShapeRenderer` and `TilemapRenderer` (per-renderer shader values). [W65]
+- 6.5: Profiler 2D module (sprites per frame, atlases used); Sprite BlendShapes (`Sprite.AddBlendShape`). [W65]
+- 6.5: URP on-tile post-processing on all platforms, Tile-Only Mode, runtime shadow resolution tiers. [W65]
+
+### Physics 2D
+- 6.5: Physics Core 2D replaces LowLevelPhysics2D (own Project Settings tab, up to 1024 worlds, Contact Filter Mode). The classic Physics 2D module can be disabled in Package Manager. [W65] [U65]
+- NOT SOURCEABLE — whether classic `Rigidbody2D` / `Collider2D` behaviour changed: not stated at [W65] or [U65].
+
+### Input
+- 6.4: `OnMouseDown` / `OnMouseDrag` / `OnMouseUp` now work with the Input System. [W64]
+- NOT SOURCEABLE — Input System 1.20 changes: not stated at [W64] or [W65].
+
+### Audio
+- 6.5: imported AudioClips can be used as scriptable generators (`AudioClip.CreateInstance` → `GeneratorInstance`). [W65]
+- NOT SOURCEABLE — any change to `AudioSettings.dspTime` or `AudioSource.PlayScheduled`: not stated at [W65] or [U65].
+
+### Editor workflow and tooling
+- 6.4: Project Auditor built into the Editor; Grid and Snap overhaul; redesigned Rendering Statistics window. [W64]
+- 6.5: lifecycle attributes `OnCodeInitializing` / `OnCodeLoaded` / `OnCodeUnloading` / `OnCodeDeinitializing` (`Unity.Scripting.LifecycleManagement`) and `OnEnteringPlayMode` / `OnExitingPlayMode`; `OnCodeInitializing` runs before assets are fully loaded, unlike `[InitializeOnLoad]`. [W65]
+- 6.5: `AutoStaticsCleanup` / `NoAutoStaticsCleanup` reset statics when domain reload is off; a Roslyn analyzer for serialization rules; `BuildProfile.CreateBuildProfile`. [W65]
+- 6.5 best practice: read logs via `Application.consoleLogPath`, and pass `-logFile` in CI and batch-mode commands. [U65]
+
+### Testing
+- NOT SOURCEABLE — Unity Test Framework changes in 6.4/6.5: not stated at [W64], [W65], [U64] or [U65].

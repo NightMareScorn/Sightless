@@ -154,3 +154,28 @@ rootVisualElement.Q<Label>("score-label").text = "Score: 100";
 **Sources:**
 - https://docs.unity3d.com/6000.0/Documentation/Manual/deprecated-features.html
 - https://docs.unity3d.com/Packages/com.unity.inputsystem@1.11/manual/Migration.html
+
+---
+
+> **Appended 2026-11-01 by `/setup-engine`** for the project pin Unity 6000.5.10f1 (6.5).
+> Sources fetched 2026-11-01: [W64] https://docs.unity.com/en-us/engine/6000.6/manual/whats-new/unity64 · [W65] https://docs.unity.com/en-us/engine/6000.5/manual/whats-new/unity65 · [U64] https://docs.unity3d.com/6000.4/Documentation/Manual/UpgradeGuideUnity64.html · [U65] https://docs.unity.com/en-us/engine/6000.5/manual/upgrade-guides/upgrade-guide-unity65.
+> Fetched through a summarising tool, so wording is not guaranteed verbatim. Risk tags are
+> judgements for a 2D URP project. Patch-level changes (6000.4.x / 6000.5.x release notes)
+> were not fetched and are NOT SOURCEABLE here.
+
+## 6.3 → 6.5
+
+| Deprecated | Replacement | Since | Source |
+|---|---|---|---|
+| `InstanceID` methods (`Object.GetInstanceID`, `Resources.InstanceIDToObject`, `Selection.instanceIDs`) | `EntityId` (`GetEntityId()`) | Deprecated 6.4; compile errors 6.5 | [W64] [U65] |
+| URP Compatibility Mode (removed) | Render Graph custom passes | Removed 6.4 | [U64] |
+| `IVolume` (removed) | `VolumeGizmoDrawer` | 6.4 | [U64] |
+| `gameObject.rigidbody2D`, `.collider2d`, `.audio`, `.renderer`, `.camera`, … (removed) | `GetComponent<T>()` | Removed 6.5 | [U65] |
+| `AddComponent(string)` (removed) | `AddComponent<T>()` | Removed 6.5 | [U65] |
+| `UnityEngine.LowLevelPhysics2D` | `Unity.U2D.Physics` (PhysicsCore2D) | Renamed 6.5 | [U65] |
+| Built-In Render Pipeline | URP | Deprecated 6.5; supported with fixes through the 6.7 LTS lifecycle | [W65] [U65] |
+| Dynamic batching | NOT SOURCEABLE — replacement not stated at [W65] | 6.5 | [W65] |
+| Legacy Render Graph API | Native render pass Render Graph | Obsolete 6.5 | [U65] |
+| Shader Graph Reflection Probe Node | Custom Function Node with `SHADERGRAPH_REFLECTION_PROBE` | 6.5 | [U65] |
+| `EditorApplication.playModeStateChanged` / `[InitializeOnLoad]` patterns | Lifecycle attributes (`OnEnteringPlayMode`, `OnExitingPlayMode`, `OnCodeInitializing`, …). Old APIs still supported; treating them as deprecated is an inference | 6.5 | [W65] |
+| `Entities.ForEach`, `Job.WithCode`, `IAspect` (removed) | `IJobEntity` + `SystemAPI.Query`, `IJob`, `EntityQuery` | 6.5 | [U65] |
