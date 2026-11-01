@@ -40,8 +40,8 @@
 
 - **Target Framerate**: 60 FPS (Echo reveal must hold >= 55 FPS)
 - **Frame Budget**: 16.6 ms
-- **Draw Calls**: [TO BE CONFIGURED]
-- **Memory Ceiling**: [TO BE CONFIGURED]
+- **Draw Calls**: ≤ 100 batches per frame (SRP Batcher on; set 2026-11-01, `design/art/art-bible.md` §8)
+- **Memory Ceiling**: textures ≤ 64 MB (MVP estimate ~20–25 MB; set 2026-11-01, `design/art/art-bible.md` §8)
 
 ## Testing
 
