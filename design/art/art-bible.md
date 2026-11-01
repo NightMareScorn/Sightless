@@ -158,7 +158,7 @@ Xây trên bảng màu đã chốt ở tài liệu kỹ thuật 5.1 (`Assets/_Pr
 - Mọi cụm pixel ≥ 2 px. Ngoại lệ duy nhất là mũi kiếm, tua kiếm, mắt nhắm.
 
 **Luật idle (để duyệt ART-02)**
-1. Cao 51 ±1 px, chân chạm hàng đáy, pivot Bottom Center.
+1. Cao 51 ±1 px, chân chạm hàng đáy, pivot Bottom (Unity: điểm giữa cạnh dưới).
 2. Hai chân cách nhau ít nhất bằng bề ngang vai, một chân lên trước, gối hơi chùng.
 3. Vai rộng hơn đầu ít nhất 2 px, đầu ≤ 1/5 chiều cao.
 4. Chỉ lưỡi kiếm dùng White. Pale lilac chỉ nằm ở mép trên-trái.
@@ -311,7 +311,7 @@ Xây trên bảng màu đã chốt ở tài liệu kỹ thuật 5.1 (`Assets/_Pr
 
 **Checklist trước khi import**
 1. Tên file và thư mục đúng quy ước.
-2. Kích thước khung đúng bảng trên. Chân chạm hàng đáy, pivot Bottom Center.
+2. Kích thước khung đúng bảng trên. Chân chạm hàng đáy, pivot Bottom (Unity: điểm giữa cạnh dưới).
 3. Script kiểm tra palette báo 0 lỗi.
 4. Không viền đen, không quầng sáng, sáng từ trên-trái.
 5. Mọi cụm pixel ≥ 2 px, trừ các ngoại lệ ở Section 5.
