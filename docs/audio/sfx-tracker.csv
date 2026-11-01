@@ -1,0 +1,103 @@
+﻿id,file,group,description,spec,priority,task,status,source,license,author,url,notes
+A001,sfx_saber_tell1_a.wav,tell,Saber Tell 1: rút đao khỏi vỏ (kim loại cạ),~200–800 Hz; ≥ T−0.6 s,P0,AUD-02,Chưa tìm,,,,,foley: thước kim loại cạ mép bàn
+A002,sfx_saber_tell1_b.wav,tell,"Saber Tell 1, biến thể b",như a; lệch cao độ ±3%,P0,AUD-02,Chưa tìm,,,,,
+A003,sfx_saber_tell2_a.wav,tell,"Saber Tell 2: whoosh trầm, dài",~200–800 Hz; ~0.4 s; T−0.25 s,P0,AUD-02,Chưa tìm,,,,,foley: que tre quất gió
+A004,sfx_saber_tell2_b.wav,tell,"Saber Tell 2, biến thể b",như a; ±3%,P0,AUD-02,Chưa tìm,,,,,
+A005,sfx_spear_tell1_a.wav,tell,Spear Tell 1: giậm chân + tiếng hét ngắn,,P0,AUD-03,Chưa tìm,,,,,
+A006,sfx_spear_tell1_b.wav,tell,"Spear Tell 1, biến thể b",±3%,P0,AUD-03,Chưa tìm,,,,,
+A007,sfx_spear_tell2_a.wav,tell,"Spear Tell 2: rít cao, ngắn",~2–4 kHz; ~0.15 s,P0,AUD-03,Chưa tìm,,,,,
+A008,sfx_spear_tell2_b.wav,tell,"Spear Tell 2, biến thể b",±3%,P0,AUD-03,Chưa tìm,,,,,
+A009,sfx_spear_warning.wav,tell,Nốt cảnh báo trầm của Spear (ý đòn 危 của Sekiro),"chỉ dùng cho Spear, không dùng cho đòn nào khác",P0,AUD-03,Chưa tìm,,,,,
+A010,sfx_darts_tell1.wav,tell,Darts Tell 1: leng keng chùm phi tiêu trong tay,,P0,AUD-03,Chưa tìm,,,,,foley: chùm chìa khóa
+A011,sfx_darts_tell2.wav,tell,"Darts Tell 2: 'vút' cao, tụt cao độ dần đến lúc tới",~4–8 kHz tụt dần; ~0.3 s; KHÔNG lệch cao độ,P0,AUD-03,Chưa tìm,,,,,cao độ là thông tin
+A012,sfx_hound_tell1.wav,tell,"Hound Tell 1: chân chạy dồn, thở gấp, nhịp nhanh dần",,P0,AUD-07,Chưa tìm,,,,,
+A013,sfx_hound_tell2_growl.wav,tell,Hound Tell 2: gầm ngắn,~100–400 Hz,P0,AUD-07,Chưa tìm,,,,,
+A014,sfx_hound_tell2_snap.wav,tell,Hound Tell 2: tiếng táp,~0.3 s cả gầm + táp,P0,AUD-07,Chưa tìm,,,,,
+A015,sfx_perfect_transient_a.wav,result,"Perfect: tiếng kim loại chát, biến thể a",lớp 1/3; chuỗi Perfect cao dần nửa cung (code),P0,AUD-02,Chưa tìm,,,,,
+A016,sfx_perfect_transient_b.wav,result,"Perfect: tiếng kim loại chát, biến thể b",lớp 1/3; chuỗi Perfect cao dần nửa cung (code),P0,AUD-02,Chưa tìm,,,,,
+A017,sfx_perfect_transient_c.wav,result,"Perfect: tiếng kim loại chát, biến thể c",lớp 1/3; chuỗi Perfect cao dần nửa cung (code),P0,AUD-02,Chưa tìm,,,,,
+A018,sfx_perfect_ring_a.wav,result,"Perfect: tiếng ngân, biến thể a",lớp 2/3; ~0.4 s,P0,AUD-02,Chưa tìm,,,,,
+A019,sfx_perfect_ring_b.wav,result,"Perfect: tiếng ngân, biến thể b",lớp 2/3; ~0.4 s,P0,AUD-02,Chưa tìm,,,,,
+A020,sfx_perfect_sparks.wav,result,Perfect: tia lửa lách tách,lớp 3/3,P0,AUD-02,Chưa tìm,,,,,
+A021,sfx_partial_a.wav,result,"Partial: 'cạch' đục, ngắn, trầm hơn, biến thể a",không có tiếng ngân,P0,AUD-02,Chưa tìm,,,,,
+A022,sfx_partial_b.wav,result,"Partial: 'cạch' đục, ngắn, trầm hơn, biến thể b",không có tiếng ngân,P0,AUD-02,Chưa tìm,,,,,
+A023,sfx_whiff_a.wav,result,"Vung kiếm nhẹ, không va chạm, biến thể a",,P0,AUD-02,Chưa tìm,,,,,
+A024,sfx_whiff_b.wav,result,"Vung kiếm nhẹ, không va chạm, biến thể b",,P0,AUD-02,Chưa tìm,,,,,
+A025,sfx_dodge_spear.wav,result,Dodge qua Spear: lướt vải + mũi thương rít qua,,P0,AUD-03,Chưa tìm,,,,,
+A026,sfx_darts_cut_a.wav,result,"Chém rơi Darts: 2–3 tiếng 'tinh' nhỏ, biến thể a",các tiếng lệch nhau ~40 ms,P0,AUD-03,Chưa tìm,,,,,
+A027,sfx_darts_cut_b.wav,result,"Chém rơi Darts: 2–3 tiếng 'tinh' nhỏ, biến thể b",các tiếng lệch nhau ~40 ms,P0,AUD-03,Chưa tìm,,,,,
+A028,sfx_stagger.wav,result,Địch bị Stagger: 'boong' nặng + tiếng rên ngắn,báo cửa sổ Counter,P0,AUD-03,Chưa tìm,,,,,
+A029,sfx_hit_a.wav,result,"Trúng đòn: tiếng thịt + 'bùm' trầm, biến thể a",mọi âm khác lọc đục 0.3 s (mixer),P0,AUD-04,Chưa tìm,,,,,
+A030,sfx_hit_b.wav,result,"Trúng đòn: tiếng thịt + 'bùm' trầm, biến thể b",mọi âm khác lọc đục 0.3 s (mixer),P0,AUD-04,Chưa tìm,,,,,
+A031,sfx_hud_heartbeat.wav,result,HUD: nhịp tim nhỏ khi máu ≤ 20%,không được che tell (art bible §7),P0,AUD-05,Chưa tìm,,,,,
+A032,sfx_hud_recovery_bell.wav,result,HUD: chuông ngắn khi lấy lại máu cam,,P0,AUD-05,Chưa tìm,,,,,
+A033,sfx_enemy_step_stone.wav,presence,Bước chân địch trên đá,phát mỗi 1.5–3 s; nhịp = tốc độ tiến lại,P0,AUD-04,Chưa tìm,,,,,
+A034,sfx_enemy_step_wood.wav,presence,Bước chân địch trên gỗ,phát mỗi 1.5–3 s; nhịp = tốc độ tiến lại,P0,AUD-04,Chưa tìm,,,,,
+A035,sfx_enemy_step_earth.wav,presence,Bước chân địch trên đất,phát mỗi 1.5–3 s; nhịp = tốc độ tiến lại,P0,AUD-04,Chưa tìm,,,,,
+A036,sfx_enemy_breath_a.wav,presence,"Tiếng thở của địch, biến thể a",,P0,AUD-04,Chưa tìm,,,,,
+A037,sfx_enemy_breath_b.wav,presence,"Tiếng thở của địch, biến thể b",,P0,AUD-04,Chưa tìm,,,,,
+A038,sfx_enemy_armor_a.wav,presence,"Giáp kêu, biến thể a",,P0,AUD-04,Chưa tìm,,,,,
+A039,sfx_enemy_armor_b.wav,presence,"Giáp kêu, biến thể b",,P0,AUD-04,Chưa tìm,,,,,
+A040,sfx_player_step_stone.wav,player,Bước chân Disciple trên đá,"pan 0, nhỏ; nguồn Echo 3 u",P0,AUD-05,Chưa tìm,,,,,
+A041,sfx_player_step_wood.wav,player,Bước chân Disciple trên gỗ,"pan 0, nhỏ; nguồn Echo 3 u",P0,AUD-05,Chưa tìm,,,,,
+A042,sfx_player_step_earth.wav,player,Bước chân Disciple trên đất,"pan 0, nhỏ; nguồn Echo 3 u",P0,,Chưa tìm,,,,,chưa có task (AUD-05 chỉ ghi đá và gỗ)
+A043,sfx_player_jump.wav,player,Nhảy,pan 0,P0,,Chưa tìm,,,,,chưa có task
+A044,sfx_player_double_jump.wav,player,Nhảy đôi,pan 0,P0,,Chưa tìm,,,,,chưa có task
+A045,sfx_player_land.wav,player,Tiếp đất,pan 0; nguồn Echo 5 u,P0,,Chưa tìm,,,,,chưa có task
+A046,sfx_player_ledge_grab.wav,player,Bám mép,pan 0,P0,,Chưa tìm,,,,,chưa có task
+A047,sfx_player_roll.wav,player,Roll,pan 0,P0,,Chưa tìm,,,,,chưa có task
+A048,sfx_player_tea_drink.wav,player,Uống Tea,pan 0,P0,,Chưa tìm,,,,,chưa có task; DEV-08 (S2) cần
+A049,sfx_player_flask_empty.wav,player,Bình rỗng khi uống lượt Tea cuối,pan 0,P0,AUD-05,Chưa tìm,,,,,
+A050,sfx_player_death.wav,player,Chết,pan 0,P0,,Chưa tìm,,,,,chưa có task
+A051,sfx_player_sword_draw.wav,player,Rút kiếm khỏi vỏ (~0.5 s),pan 0; phải khác hẳn Saber Tell 1,P0,,Chưa tìm,,,,,thêm theo GDD change log v2.0.1; chưa có trong tài liệu kỹ thuật 5.3; chưa có task
+A052,sfx_tap_stone.wav,echo,Tap: gõ mũi kiếm xuống nền đá,to hơn bước chân một bậc; nguồn Echo 10 u,P0,AUD-10,Chưa tìm,,,,,S3 dùng tiếng tạm
+A053,sfx_tap_wood.wav,echo,Tap: gõ mũi kiếm xuống nền gỗ,to hơn bước chân một bậc; nguồn Echo 10 u,P0,AUD-10,Chưa tìm,,,,,S3 dùng tiếng tạm
+A054,sfx_tap_earth.wav,echo,Tap: gõ mũi kiếm xuống nền đất,to hơn bước chân một bậc; nguồn Echo 10 u,P0,AUD-10,Chưa tìm,,,,,S3 dùng tiếng tạm
+A055,sfx_echo_tail.wav,echo,Đuôi vang của Echo,,P0,AUD-10,Chưa tìm,,,,,
+A056,sfx_spikes_hum.wav,echo,Gai ngân khi có gió,pan theo vị trí; loop,P0,AUD-10,Chưa tìm,,,,,
+A057,sfx_pit_wind.wav,echo,Gió hút lên từ vực,pan theo vị trí; loop,P0,AUD-10,Chưa tìm,,,,,
+A058,sfx_platform_creak.wav,echo,Nền di động kẽo kẹt,pan theo vị trí; loop; tự hiện qua Echo,P0,AUD-10,Chưa tìm,,,,,
+A059,sfx_roof_collapse.wav,echo,Mái sập (A1-R5),,P0,AUD-10,Chưa tìm,,,,,
+A060,sfx_blip_master_a.wav,blip,Blip Master: tiếng mõ gỗ 'tốc' nhẹ,"~1–1.5 kHz; Elder dùng chung, hạ cao độ 20%",P0,AUD-03,Chưa tìm,,,,,foley: gõ hộp gỗ
+A061,sfx_blip_master_b.wav,blip,"Blip Master, biến thể b",±5% cao độ ở code,P0,AUD-03,Chưa tìm,,,,,
+A062,sfx_blip_sectleader_a.wav,blip,Blip Sect Leader: nốt sáo ngắn có hơi thở,báo trước tiếng sáo ở trận cuối,P0,AUD-08,Chưa tìm,,,,,kế hoạch chưa ghi rõ task; đề xuất AUD-08
+A063,sfx_blip_sectleader_b.wav,blip,"Blip Sect Leader, biến thể b",,P0,AUD-08,Chưa tìm,,,,,
+A064,sfx_blip_gatekeeper.wav,blip,Blip Gatekeeper: tiếng gõ kim loại trầm,,P0,AUD-06,Chưa tìm,,,,,
+A065,sfx_blip_huntress.wav,blip,Blip Huntress: tiếng huýt ngắn,,P0,AUD-07,Chưa tìm,,,,,
+A066,sfx_blip_system.wav,blip,Blip hệ thống / Vow: bút lông trên giấy rất nhỏ,,P0,AUD-06,Chưa tìm,,,,,"kế hoạch chưa ghi rõ task; đề xuất AUD-06 (Vow, S5)"
+A067,sfx_b1_roar.wav,boss,B1 Gatekeeper: gầm,,P0,AUD-06,Chưa tìm,,,,,
+A068,sfx_b1_heavy.wav,boss,B1: đòn nặng,,P0,AUD-06,Chưa tìm,,,,,
+A069,sfx_b1_death.wav,boss,B1: chết,,P0,AUD-06,Chưa tìm,,,,,
+A070,sfx_b2_whistle.wav,boss,B2 Huntress: huýt gọi chó,,P0,AUD-07,Chưa tìm,,,,,
+A071,sfx_b2_branch_jump.wav,boss,B2: nhảy cành,,P0,AUD-07,Chưa tìm,,,,,
+A072,sfx_b2_death.wav,boss,B2: chết,,P0,AUD-07,Chưa tìm,,,,,
+A073,sfx_b3_flute_1.wav,boss,B3 Sect Leader: câu sáo 1,phase 2: nằm trong dải của Spear (~2–4 kHz) để che đòn,P0,AUD-08,Chưa tìm,,,,,
+A074,sfx_b3_flute_2.wav,boss,B3 Sect Leader: câu sáo 2,phase 2: nằm trong dải của Spear (~2–4 kHz) để che đòn,P0,AUD-08,Chưa tìm,,,,,
+A075,sfx_b3_flute_3.wav,boss,B3 Sect Leader: câu sáo 3,phase 2: nằm trong dải của Spear (~2–4 kHz) để che đòn,P0,AUD-08,Chưa tìm,,,,,
+A076,sfx_b3_flute_4.wav,boss,B3 Sect Leader: câu sáo 4,phase 2: nằm trong dải của Spear (~2–4 kHz) để che đòn,P0,AUD-08,Chưa tìm,,,,,
+A077,sfx_b3_feint.wav,boss,B3: đòn nhử (rút đao giữ 0.9 s),,P0,AUD-08,Chưa tìm,,,,,
+A078,sfx_b3_phase.wav,boss,B3: chuyển phase,,P0,AUD-08,Chưa tìm,,,,,
+A079,sfx_b3_death.wav,boss,B3: chết,,P0,AUD-08,Chưa tìm,,,,,
+A080,amb_prologue_fire.ogg,ambience,Lửa cháy (Prologue),loop; không giống chữ ký đòn,P0,AUD-03,Chưa tìm,,,,,
+A081,amb_hub.ogg,ambience,Hub Ash Shrine (chuông gió),loop,P0,,Chưa tìm,,,,,chưa có task
+A082,amb_listening_hall.ogg,ambience,Listening Hall,loop; rất nhỏ để dễ nghe tell,P0,,Chưa tìm,,,,,chưa có task
+A083,amb_a1_courtyard.ogg,ambience,Sân cháy (Area 1),loop,P0,AUD-05,Chưa tìm,,,,,
+A084,amb_a2_bamboo.ogg,ambience,Rừng tre kẽo kẹt (Area 2),loop; tre kẽo kẹt là nhiễu có chủ đích ở A2-R5,P0,AUD-07,Chưa tìm,,,,,
+A085,amb_a3_rain.ogg,ambience,Mưa trên tháp (Area 3),loop; mưa to dần theo phase B3,P0,AUD-08,Chưa tìm,,,,,
+A086,sfx_ui_select.wav,ui,UI: chọn / di chuyển con trỏ,,P0,,Chưa tìm,,,,,chưa có task
+A087,sfx_ui_confirm.wav,ui,UI: xác nhận,,P0,,Chưa tìm,,,,,chưa có task
+A088,sfx_ui_cancel.wav,ui,UI: hủy,,P0,,Chưa tìm,,,,,chưa có task
+A089,sfx_ui_vow_sign.wav,ui,Ký Vow,,P0,AUD-06,Chưa tìm,,,,,
+A090,sfx_calib_bell.wav,ui,Chuông kiểm tra trái/phải,pan hẳn một bên,P0,AUD-04,Chưa tìm,,,,,
+A091,sfx_calib_tick.wav,ui,Tick đo độ trễ (8 tiếng),transient rất gọn,P0,AUD-04,Chưa tìm,,,,,
+A092,sfx_blackblade_draw.wav,tell,Black Blade: tiếng rút đao chung (giống Saber Tell 1),,P1,AUD-08,Chưa tìm,,,,,đề xuất AUD-08 nếu còn giờ
+A093,sfx_blackblade_triple.wav,tell,Black Blade: nhánh 3 nhát,,P1,AUD-08,Chưa tìm,,,,,
+A094,sfx_teapot_boil.wav,presence,"Ấm trà ẩn: tiếng sôi nhỏ, lặp",loop; tìm bằng tai,P1,,Chưa tìm,,,,,DEV-24 (S4)
+A095,bgm_menu.ogg,bgm,Nhạc menu,"drone trầm, không tiếng gõ",P0,,Chưa tìm,,,,,chưa có task
+A096,bgm_hub.ogg,bgm,Nhạc Hub,"drone trầm, không tiếng gõ",P0,,Chưa tìm,,,,,chưa có task
+A097,bgm_area.ogg,bgm,Nhạc chung cho 3 khu,"drone trầm, không tiếng gõ",P0,,Chưa tìm,,,,,chưa có task
+A098,bgm_boss.ogg,bgm,Nhạc boss,"drone trầm, không tiếng gõ",P0,AUD-08,Chưa tìm,,,,,
+A099,bgm_ending.ogg,bgm,Nhạc màn kết thúc,,P1,AUD-08,Chưa tìm,,,,,
+A100,bgm_a1.ogg,bgm,Nhạc riêng A1,drone trầm,P1,,Chưa tìm,,,,,
+A101,bgm_a2.ogg,bgm,Nhạc riêng A2,drone trầm,P1,,Chưa tìm,,,,,
+A102,bgm_a3.ogg,bgm,Nhạc riêng A3,drone trầm,P1,,Chưa tìm,,,,,
