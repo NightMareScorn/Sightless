@@ -1,0 +1,209 @@
+using System.Collections.Generic;
+using Sightless.Core.Timing;
+using UnityEngine;
+using UnityEngine.Audio;
+
+namespace Sightless.Audio
+{
+    /// <summary>Handle to a cue given to <see cref="AudioCueScheduler"/>. Default value = invalid.</summary>
+    public readonly struct ScheduledCue
+    {
+        /// <summary>Unique id (0 = invalid).</summary>
+        public readonly int Id;
+        /// <summary>Start time on the game clock (dsp seconds).</summary>
+        public readonly double StartTime;
+
+        internal ScheduledCue(int id, double startTime)
+        {
+            Id = id;
+            StartTime = startTime;
+        }
+
+        /// <summary>True for a handle returned by the scheduler.</summary>
+        public bool IsValid => Id != 0;
+    }
+
+    /// <summary>
+    /// Plays cues at exact times on the dsp timeline with <see cref="AudioSource.PlayScheduled"/>
+    /// (tech doc §2.1, §2.2 "AudioCueScheduler", §3 "3.4 Mix": every tell is PlayScheduled on dspTime).
+    /// Owns a pool of 2D voices (spatialBlend = 0) with panStereo and an AudioLowPassFilter (tech doc §3
+    /// "3.3"). Each scheduled cue takes its own voice, because a second PlayScheduled on the same
+    /// AudioSource replaces the first.
+    ///
+    /// The game clock and AudioSettings.dspTime are the same timeline (<see cref="DspGameClock"/>), so times from
+    /// the clock are passed to PlayScheduled unchanged.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class AudioCueScheduler : MonoBehaviour
+    {
+        private const float UNFILTERED_HZ = 22000f;
+        private const double END_MARGIN_SECONDS = 0.05;
+
+        [Tooltip("Voices created up front.")]
+        [SerializeField, Min(1)] private int initialVoices = 8;
+        [Tooltip("Hard cap. When all are busy the voice that finishes first is stolen (logged).")]
+        [SerializeField, Min(1)] private int maxVoices = 24;
+        [Tooltip("Optional mixer group for every voice (mix priorities of GDD 3.4 come later).")]
+        [SerializeField] private AudioMixerGroup output;
+        [Tooltip("Warn when a cue is scheduled less than this far ahead (s): PlayScheduled needs a little headroom.")]
+        [SerializeField, Min(0f)] private float lateWarningSeconds = 0.0f;
+
+        private sealed class Voice
+        {
+            public AudioSource Source;
+            public AudioLowPassFilter Filter;
+            public int CueId;
+            public double StartTime;
+            public double EndTime;
+        }
+
+        private readonly List<Voice> _voices = new List<Voice>();
+        private IGameClock _clock;
+        private int _nextId = 1;
+
+        /// <summary>Clock used for "now". Defaults to raw AudioSettings.dspTime until <see cref="SetClock"/>.</summary>
+        public IGameClock Clock => _clock ??= new AudioDspClock();
+
+        /// <summary>Number of voices currently scheduled or playing.</summary>
+        public int BusyVoiceCount
+        {
+            get
+            {
+                double now = Clock.Now;
+                int n = 0;
+                foreach (Voice v in _voices) if (IsBusy(v, now)) n++;
+                return n;
+            }
+        }
+
+        /// <summary>Injects the shared game clock (call before scheduling).</summary>
+        public void SetClock(IGameClock clock) => _clock = clock;
+
+        private void Awake()
+        {
+            for (int i = _voices.Count; i < initialVoices; i++) CreateVoice();
+        }
+
+        /// <summary>
+        /// Schedules <paramref name="clip"/> to start exactly at <paramref name="startTime"/> (game clock = dsp time).
+        /// Returns an invalid handle if the clip is null.
+        /// </summary>
+        public ScheduledCue Schedule(AudioClip clip, double startTime, in CueMix mix)
+        {
+            if (clip == null) return default;
+            double now = Clock.Now;
+            if (startTime < now + lateWarningSeconds)
+                Debug.LogWarning($"[AudioCueScheduler] '{clip.name}' scheduled {(now - startTime) * 1000.0:0} ms late; it plays as soon as possible.", this);
+
+            Voice v = AcquireVoice(now);
+            Apply(v, clip, mix);
+            if (clip.loadState != AudioDataLoadState.Loaded) clip.LoadAudioData();
+            v.Source.PlayScheduled(startTime);
+
+            v.CueId = _nextId++;
+            v.StartTime = startTime;
+            v.EndTime = startTime + clip.length / Mathf.Max(Mathf.Abs(mix.Pitch), 0.01f) + END_MARGIN_SECONDS;
+            return new ScheduledCue(v.CueId, startTime);
+        }
+
+        /// <summary>
+        /// Plays a reactive cue immediately (result sounds of GDD 3.5). Not for tells: tells are always
+        /// scheduled ahead with <see cref="Schedule"/>.
+        /// </summary>
+        public ScheduledCue PlayNow(AudioClip clip, in CueMix mix)
+        {
+            if (clip == null) return default;
+            double now = Clock.Now;
+            Voice v = AcquireVoice(now);
+            Apply(v, clip, mix);
+            v.Source.Play();
+            v.CueId = _nextId++;
+            v.StartTime = now;
+            v.EndTime = now + clip.length / Mathf.Max(Mathf.Abs(mix.Pitch), 0.01f) + END_MARGIN_SECONDS;
+            return new ScheduledCue(v.CueId, now);
+        }
+
+        /// <summary>
+        /// Cancels a cue that has not started yet (e.g. the enemy was staggered before Tell 2).
+        /// Returns false if it already started, finished or the handle is invalid. A cue already
+        /// sounding is left alone so a tell is never cut off mid-sound.
+        /// </summary>
+        public bool Cancel(ScheduledCue cue)
+        {
+            if (!cue.IsValid) return false;
+            double now = Clock.Now;
+            foreach (Voice v in _voices)
+            {
+                if (v.CueId != cue.Id) continue;
+                if (now >= v.StartTime) return false;
+                v.Source.Stop(); // also cancels a pending PlayScheduled
+                v.EndTime = 0.0;
+                v.CueId = 0;
+                return true;
+            }
+            return false;
+        }
+
+        /// <summary>Stops every voice immediately.</summary>
+        public void StopAll()
+        {
+            foreach (Voice v in _voices)
+            {
+                v.Source.Stop();
+                v.EndTime = 0.0;
+                v.CueId = 0;
+            }
+        }
+
+        /// <summary>Fallback when no clock is injected: the same dsp timeline, read directly.</summary>
+        private sealed class AudioDspClock : IGameClock
+        {
+            public double Now => AudioSettings.dspTime;
+        }
+
+        private static bool IsBusy(Voice v, double now) => now < v.EndTime;
+
+        private Voice AcquireVoice(double now)
+        {
+            Voice soonest = null;
+            foreach (Voice v in _voices)
+            {
+                if (!IsBusy(v, now)) return v;
+                if (soonest == null || v.EndTime < soonest.EndTime) soonest = v;
+            }
+
+            if (_voices.Count < maxVoices) return CreateVoice();
+
+            Debug.LogWarning($"[AudioCueScheduler] all {maxVoices} voices busy; stealing one.", this);
+            soonest.Source.Stop();
+            return soonest;
+        }
+
+        private Voice CreateVoice()
+        {
+            var go = new GameObject($"Voice {_voices.Count:00}");
+            go.transform.SetParent(transform, false);
+            var source = go.AddComponent<AudioSource>();
+            source.playOnAwake = false;
+            source.loop = false;
+            source.spatialBlend = 0f; // 2D: direction comes from panStereo (tech doc §3)
+            source.outputAudioMixerGroup = output;
+            var filter = go.AddComponent<AudioLowPassFilter>();
+            filter.cutoffFrequency = UNFILTERED_HZ;
+            var v = new Voice { Source = source, Filter = filter };
+            _voices.Add(v);
+            return v;
+        }
+
+        private static void Apply(Voice v, AudioClip clip, in CueMix mix)
+        {
+            v.Source.Stop();
+            v.Source.clip = clip;
+            v.Source.panStereo = Mathf.Clamp(mix.Pan, -1f, 1f);
+            v.Source.volume = Mathf.Clamp01(CueSpatializer.DbToLinear(mix.VolumeDb));
+            v.Source.pitch = mix.Pitch;
+            v.Filter.enabled = mix.LowpassHz < UNFILTERED_HZ;
+            v.Filter.cutoffFrequency = Mathf.Clamp(mix.LowpassHz, 10f, UNFILTERED_HZ);
+        }
+    }
+}

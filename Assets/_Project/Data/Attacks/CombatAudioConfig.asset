@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 58afe848efa282f4dae8203870335556, type: 3}
+  m_Name: CombatAudioConfig
+  m_EditorClassIdentifier: Sightless.Runtime::Sightless.Audio.CombatAudioConfig
+  spatial:
+    minPan: 0.6
+    panRange: 0.4
+    panFullDistance: 8
+    nearDistance: 2
+    farDistance: 12
+    farGainDb: -12
+    nearCutoffHz: 22000
+    farCutoffHz: 2000
+  swapStereo: 0
+  perfectClip: {fileID: 8300000, guid: b366153fc7a72bb43ae061df4721d4de, type: 3}
+  partialClip: {fileID: 8300000, guid: 833f0b4d18c4f444a9d5dbacd5d0671b, type: 3}
+  whiffClip: {fileID: 8300000, guid: e9e767a31c3a1b34eac4f5b70b0ef3b4, type: 3}
+  hitTakenClip: {fileID: 8300000, guid: 9ef8508d7e3b2cc4d9be17b2aa3e2c79, type: 3}
+  perfectVolumeDb: 0
+  partialVolumeDb: -2
+  whiffVolumeDb: -8
+  hitTakenVolumeDb: 0
+  resultPanTowardAttack: 0.3
+  streakSemitoneStep: 1
+  streakResetSeconds: 1
+  streakMaxSteps: 7
