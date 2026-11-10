@@ -29,7 +29,8 @@ namespace Sightless.Combat
     /// <item><see cref="Tick"/> resolves attacks nobody answered as Hit once
     /// (now - offset) &gt; t_active + late + grace.</item>
     /// <item>Anti-mash (GDD 2.4): a Parry pressed less than MashInterval after the previous Parry
-    /// gets its Perfect window scaled by MashPerfectScale.</item>
+    /// gets its Perfect window scaled by MashPerfectScale. The first press after an early-press
+    /// lockout ends is exempt; presses without a lockout keep the rule.</item>
     /// </list>
     /// </summary>
     public sealed class CombatResolver
@@ -40,6 +41,7 @@ namespace Sightless.Combat
         private int _nextId = 1;
         private double _lastParryPress = double.NegativeInfinity;
         private readonly double[] _lockoutUntil = NewLockouts();
+        private readonly bool[] _awaitingFirstAfterLockout = new bool[NewLockouts().Length];
 
         /// <summary>Creates a resolver.</summary>
         /// <param name="clock">Shared game clock (dsp seconds).</param>
@@ -146,10 +148,16 @@ namespace Sightless.Combat
                 return new JudgementRecord(CombatResult.Ignored, HitReason.None, null, response, facing,
                     double.NaN, pressTime, now, false);
 
+            // The first press after an early-press lockout ends is exempt from anti-mash (user decision
+            // 10/11): the lockout already punished the early press.
+            bool firstAfterLockout = _awaitingFirstAfterLockout[(int)response];
+            _awaitingFirstAfterLockout[(int)response] = false;
+
             bool mashed = false;
             if (response == CombatResponse.Parry)
             {
-                mashed = pressTime - _lastParryPress < w.MashInterval - TimingJudge.BOUNDARY_EPSILON;
+                mashed = !firstAfterLockout
+                    && pressTime - _lastParryPress < w.MashInterval - TimingJudge.BOUNDARY_EPSILON;
                 _lastParryPress = pressTime;
             }
 
@@ -209,7 +217,10 @@ namespace Sightless.Combat
                     d = Delta(nextEarly, pressTime);
                     nextEarly.LastEarlyDelta = d;
                     if (Tell1Heard(nextEarly, pressTime))
+                    {
                         _lockoutUntil[(int)response] = pressTime + EarlyPressLockoutSeconds;
+                        _awaitingFirstAfterLockout[(int)response] = true;
+                    }
                 }
                 record = new JudgementRecord(CombatResult.Whiff, HitReason.None, nextEarly, response, facing,
                     d, pressTime, now, mashed);
@@ -254,6 +265,7 @@ namespace Sightless.Combat
             _pending.Clear();
             _lastParryPress = double.NegativeInfinity;
             for (int i = 0; i < _lockoutUntil.Length; i++) _lockoutUntil[i] = double.NegativeInfinity;
+            for (int i = 0; i < _awaitingFirstAfterLockout.Length; i++) _awaitingFirstAfterLockout[i] = false;
         }
 
         /// <summary>

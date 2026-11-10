@@ -220,9 +220,13 @@ namespace Sightless.Tests.Combat
         [Test]
         public void SecondParryWithinMashInterval_HalvesPerfectWindow()
         {
+            // No lockout involved: an on-time Perfect on a first attack, then a second Parry 0.1 s
+            // later (an early press would start a lockout, and the press after it is exempt).
+            double first = T - 0.25;
+            _resolver.RegisterAttack(SABER, CombatSide.Left, first);
             SaberFromLeft();
+            Parry(CombatSide.Left, first);                  // Δ 0 on the first attack → Perfect
             double second = T - 0.15;                       // Δ 150 ms: Perfect normally, > 110 ms halved window
-            Parry(CombatSide.Left, second - (MASH_INTERVAL - 0.05)); // too early → Whiff
             JudgementRecord r = Parry(CombatSide.Left, second);
             Assert.IsTrue(r.Mashed);
             Assert.AreEqual(CombatResult.Partial, r.Result);
@@ -304,8 +308,69 @@ namespace Sightless.Tests.Combat
             JudgementRecord second = Parry(r, EARLY_PRESS + LOCKOUT); // Δ ≈ 0.051
 
             Assert.AreEqual(CombatResult.Perfect, second.Result);
-            Assert.IsTrue(second.Mashed, "0.2 s after the early press is inside the GDD 0.3 s anti-mash interval");
+            Assert.IsFalse(second.Mashed, "the first press after a lockout is exempt from anti-mash");
             Assert.AreEqual(0, r.PendingAttacks.Count);
+        }
+
+        // Early press at T - 0.4 (Tell 1 heard), lockout ends at T - 0.2: the re-press has Δ = 0.200,
+        // inside the full Perfect window (0.220) but outside the halved one (0.110).
+        private const double EARLY_PRESS_FAR = T - 0.4;
+        private const double REPRESS_AFTER_LOCKOUT = EARLY_PRESS_FAR + LOCKOUT;
+
+        [Test]
+        public void FirstPressAfterLockout_ExemptFromMash_GetsFullPerfectWindow()
+        {
+            CombatResolver r = MakeResolver(LOCKOUT);
+            Parry(r, EARLY_PRESS_FAR);
+
+            JudgementRecord second = Parry(r, REPRESS_AFTER_LOCKOUT); // 0.2 s after the last Parry, Δ = 0.200
+
+            Assert.IsFalse(second.Mashed);
+            Assert.AreEqual(CombatResult.Perfect, second.Result);
+        }
+
+        [Test]
+        public void PressAfterTheExemptPress_IsMashedAgain()
+        {
+            const double SECOND_ATTACK = T + 0.15;
+            const double THIRD_PRESS = SECOND_ATTACK - 0.200; // 0.15 s after the exempt press, Δ = 0.200
+            CombatResolver r = MakeResolver(LOCKOUT);
+            r.RegisterAttack(SABER, CombatSide.Left, SECOND_ATTACK, LEAD);
+            Parry(r, EARLY_PRESS_FAR);
+            Parry(r, REPRESS_AFTER_LOCKOUT);
+
+            JudgementRecord third = Parry(r, THIRD_PRESS);
+
+            Assert.IsTrue(third.Mashed, "the exemption covers only the first press after the lockout");
+            Assert.AreEqual(CombatResult.Partial, third.Result);
+        }
+
+        [Test]
+        public void MashWithoutLockout_StillApplies_AtIntervalMinusEpsilon()
+        {
+            const double SECOND_ATTACK = T + MASH_INTERVAL - ONE_MS;
+            CombatResolver r = MakeResolver(LOCKOUT);
+            r.RegisterAttack(SABER, CombatSide.Left, SECOND_ATTACK, LEAD);
+            Parry(r, T - 0.200);                       // on-time Perfect, no lockout
+
+            JudgementRecord second = Parry(r, SECOND_ATTACK - 0.200); // 0.299 s later, Δ = 0.200
+
+            Assert.IsTrue(second.Mashed);
+            Assert.AreEqual(CombatResult.Partial, second.Result);
+        }
+
+        [Test]
+        public void MashWithoutLockout_NotApplied_AtExactInterval()
+        {
+            const double SECOND_ATTACK = T + MASH_INTERVAL;
+            CombatResolver r = MakeResolver(LOCKOUT);
+            r.RegisterAttack(SABER, CombatSide.Left, SECOND_ATTACK, LEAD);
+            Parry(r, T - 0.200);
+
+            JudgementRecord second = Parry(r, SECOND_ATTACK - 0.200); // exactly 0.3 s later
+
+            Assert.IsFalse(second.Mashed);
+            Assert.AreEqual(CombatResult.Perfect, second.Result);
         }
 
         [Test]
