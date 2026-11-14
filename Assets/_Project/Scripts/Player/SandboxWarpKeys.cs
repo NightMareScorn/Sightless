@@ -18,7 +18,7 @@ namespace Sightless.Player
 
         private void Awake()
         {
-            if (motor == null) motor = FindFirstObjectByType<PlayerMotor>();
+            if (motor == null) motor = FindAnyObjectByType<PlayerMotor>();
         }
 
         private void Update()
