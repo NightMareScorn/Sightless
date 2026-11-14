@@ -94,14 +94,14 @@ namespace Sightless.Tests.Input
         }
 
         [Test]
-        public void RightClickAndJ_AreStampedOnTheSameTimeline()
+        public void RightClickAndK_AreStampedOnTheSameTimeline()
         {
             var presses = Record(h => _reader.ParryPressed += h);
             double tMouse = InputState.currentTime + 0.5;
             double tKey = tMouse + 0.25;
 
             ClickMouse(MouseButton.Right, tMouse);
-            TapKey(Key.J, tKey);
+            TapKey(Key.K, tKey);
 
             Assert.AreEqual(2, presses.Count);
             Assert.AreEqual(0.25, presses[1] - presses[0], TIME_TOLERANCE);
@@ -131,8 +131,8 @@ namespace Sightless.Tests.Input
             Assert.AreEqual(_clock.InputTimeToDsp(t), presses[0], TIME_TOLERANCE);
         }
 
-        [TestCase("Strike", "<Keyboard>/k")]
-        [TestCase("Parry", "<Keyboard>/j")]
+        [TestCase("Strike", "<Keyboard>/j")]
+        [TestCase("Parry", "<Keyboard>/k")]
         [TestCase("Dodge", "<Keyboard>/l")]
         [TestCase("Tap", "<Keyboard>/i")]
         [TestCase("Strike", "<Mouse>/leftButton")]

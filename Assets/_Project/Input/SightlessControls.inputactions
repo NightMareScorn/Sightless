@@ -312,7 +312,7 @@
                 {
                     "name": "",
                     "id": "fa045d97-a0b6-554f-90bb-045d44bb941c",
-                    "path": "<Keyboard>/j",
+                    "path": "<Keyboard>/k",
                     "interactions": "",
                     "processors": "",
                     "groups": "Keyboard",
@@ -345,7 +345,7 @@
                 {
                     "name": "",
                     "id": "7e69e8db-17c6-5474-baf4-c1a564287a5f",
-                    "path": "<Keyboard>/k",
+                    "path": "<Keyboard>/j",
                     "interactions": "",
                     "processors": "",
                     "groups": "Keyboard",
