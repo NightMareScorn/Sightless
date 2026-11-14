@@ -300,6 +300,17 @@
                 },
                 {
                     "name": "",
+                    "id": "3c06fec5-8386-4e56-b9fb-5af1d29d283f",
+                    "path": "<Keyboard>/leftShift",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard",
+                    "action": "Dodge",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
                     "id": "fa045d97-a0b6-554f-90bb-045d44bb941c",
                     "path": "<Keyboard>/j",
                     "interactions": "",
@@ -316,6 +327,17 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "Gamepad",
+                    "action": "Parry",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "99bd7f32-7fc0-43ad-a422-b5a89f6551ad",
+                    "path": "<Mouse>/rightButton",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard",
                     "action": "Parry",
                     "isComposite": false,
                     "isPartOfComposite": false
@@ -344,6 +366,17 @@
                 },
                 {
                     "name": "",
+                    "id": "20a60a90-b6d9-47ca-a205-9a355e034006",
+                    "path": "<Mouse>/leftButton",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard",
+                    "action": "Strike",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
                     "id": "81b8893a-9319-5b9a-bbb1-b6ee22eb383e",
                     "path": "<Keyboard>/i",
                     "interactions": "",
@@ -360,6 +393,17 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "Gamepad",
+                    "action": "Tap",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "57e90651-b963-4d5f-8298-473cb0407130",
+                    "path": "<Keyboard>/f",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard",
                     "action": "Tap",
                     "isComposite": false,
                     "isPartOfComposite": false
@@ -419,6 +463,11 @@
                 {
                     "devicePath": "<Keyboard>",
                     "isOptional": false,
+                    "isOR": false
+                },
+                {
+                    "devicePath": "<Mouse>",
+                    "isOptional": true,
                     "isOR": false
                 }
             ]
