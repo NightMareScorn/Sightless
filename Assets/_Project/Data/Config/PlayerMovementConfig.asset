@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e421e0fb0cd8bf5479936576ecb6d97d, type: 3}
+  m_Name: PlayerMovementConfig
+  m_EditorClassIdentifier: Sightless.Runtime::Sightless.Player.PlayerMovementConfig
+  maxRunSpeed: 9
+  groundAcceleration: 120
+  groundDeceleration: 180
+  airAcceleration: 80
+  airDeceleration: 40
+  jumpHeight: 3.5
+  jumpTimeToApex: 0.38
+  doubleJumpHeight: 2.5
+  airJumps: 1
+  jumpCutMultiplier: 0.45
+  fallGravityMultiplier: 1.8
+  maxFallSpeed: 20
+  apexHangGravityMultiplier: 0.5
+  apexHangSpeedThreshold: 2
+  coyoteTime: 0.1
+  coyoteTimeNearHazard: 0.13
+  jumpBufferTime: 0.12
+  cornerCorrectionDistance: 0.25
+  ledgePopHeight: 0.2
+  hardLandingHeight: 8
+  hardLandingStunTime: 0.25
+  hardLandingDodgeWindow: 0.1
+  ledgeGrabReach: 0.3
+  ledgeClimbTime: 0.2
+  ledgeClimbRiseFraction: 0.5
+  dropThroughTime: 0.2
+  rollDistance: 4
+  rollDuration: 0.3
+  rollInvulnerableTime: 0.2
+  rollJumpCancelFraction: 0.33
+  airDashDistance: 3.5
+  airDashDuration: 0.15
+  airDashInvulnerableTime: 0.12
+  airDashes: 1
+  dodgeCooldown: 0.35
+  skinWidth: 0.015
+  correctionStep: 0.03125
