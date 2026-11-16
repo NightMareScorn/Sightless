@@ -2,7 +2,8 @@
     "name": "Sightless.Runtime",
     "rootNamespace": "Sightless",
     "references": [
-        "Unity.InputSystem"
+        "Unity.InputSystem",
+        "Unity.Cinemachine"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
