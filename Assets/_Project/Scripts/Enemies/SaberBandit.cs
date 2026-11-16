@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using Sightless.Audio;
 using Sightless.Combat;
 using UnityEngine;
@@ -32,14 +31,13 @@ namespace Sightless.Enemies
         [SerializeField] private Color swingColor = new Color32(0xd0, 0x3c, 0x3c, 0xff);
         [SerializeField] private Color staggerColor = new Color32(0xf0, 0xf0, 0xf0, 0xff);
 
-        private sealed class LiveSlash
+        private struct SlashCues
         {
-            public IncomingAttack Attack;
             public ScheduledCue Tell1;
             public ScheduledCue Tell2;
         }
 
-        private readonly List<LiveSlash> _live = new List<LiveSlash>();
+        private readonly LiveAttackTracker<SlashCues> _live = new LiveAttackTracker<SlashCues>();
         private double _nextActive = double.NaN;
         private int _slashIndex;
         private double _staggerEnd = double.NegativeInfinity;
@@ -109,9 +107,9 @@ namespace Sightless.Enemies
             if (now < _staggerEnd) c = staggerColor;
             else
             {
-                foreach (LiveSlash s in _live)
+                for (int i = 0; i < _live.Count; i++)
                 {
-                    double t = s.Attack.ActiveTime;
+                    double t = _live.AttackAt(i).ActiveTime;
                     if (now >= t - attack.Tell2OffsetSeconds) { c = swingColor; break; }
                     if (now >= t - attack.LeadTimeSeconds) c = windupColor;
                 }
@@ -148,13 +146,12 @@ namespace Sightless.Enemies
             CueMix tell2 = CueSpatializer.ForEnemy(dx, offset.magnitude, sideSign, spatial, attack.TellVolumeDb, RandomPitch());
 
             AudioCueScheduler scheduler = combat.Scheduler;
-            var slash = new LiveSlash
+            var cues = new SlashCues
             {
                 Tell1 = scheduler != null ? scheduler.Schedule(attack.Tell1Clip, activeTime - attack.LeadTimeSeconds, tell1) : default,
                 Tell2 = scheduler != null ? scheduler.Schedule(attack.Tell2Clip, activeTime - attack.Tell2OffsetSeconds, tell2) : default,
-                Attack = combat.Resolver.RegisterAttack(attack.ToSpec(), side, activeTime, attack.LeadTimeSeconds, this),
             };
-            _live.Add(slash);
+            _live.Add(combat.Resolver.RegisterAttack(attack.ToSpec(), side, activeTime, attack.LeadTimeSeconds, this), cues);
         }
 
         private float RandomPitch()
@@ -166,7 +163,9 @@ namespace Sightless.Enemies
         private void OnJudged(JudgementRecord r)
         {
             if (!ReferenceEquals(r.Source, this)) return;
-            _live.RemoveAll(s => s.Attack == r.Attack);
+            // A Whiff (early press) carries the attack it was early for, but that slash is still
+            // coming: it must stay live (body colour, stagger cancel). Only real results end it.
+            _live.OnJudged(r);
 
             switch (r.Result)
             {
@@ -205,19 +204,17 @@ namespace Sightless.Enemies
         /// <summary>Cancels every unresolved slash and its not-yet-started cues. Returns true if any.</summary>
         private bool CancelLive()
         {
-            if (_live.Count == 0) return false;
             AudioCueScheduler scheduler = combat != null ? combat.Scheduler : null;
-            foreach (LiveSlash s in _live)
+            CombatResolver resolver = combat != null ? combat.Resolver : null;
+            return _live.CancelAll((a, cues) =>
             {
                 if (scheduler != null)
                 {
-                    scheduler.Cancel(s.Tell1);
-                    scheduler.Cancel(s.Tell2);
+                    scheduler.Cancel(cues.Tell1);
+                    scheduler.Cancel(cues.Tell2);
                 }
-                if (combat != null && combat.Resolver != null) combat.Resolver.CancelAttack(s.Attack);
-            }
-            _live.Clear();
-            return true;
+                resolver?.CancelAttack(a);
+            });
         }
     }
 }
