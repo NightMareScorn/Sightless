@@ -1,0 +1,248 @@
+using System;
+using Sightless.Audio;
+using Sightless.Combat;
+using Sightless.Core.Timing;
+using Sightless.Enemies;
+using Sightless.Input;
+using Sightless.Player;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+namespace Sightless.EditorTools
+{
+    /// <summary>
+    /// Builds the DEV-05 combat test room Sandbox/CombatSandbox: the player standing between two Saber
+    /// Bandits (left and right), the combat director, cue scheduler, result sounds, a judgement readout
+    /// and the F1 "eyes closed" blackout. Data assets in Data/Attacks are created only when missing
+    /// (tuned values survive) and empty clip slots are filled with the placeholder SFX from
+    /// tools/audio/gen_placeholder_sfx.py. The scene is rebuilt every time.
+    /// Menu: Sightless → Build Combat Sandbox.
+    /// </summary>
+    public static class CombatSandboxBuilder
+    {
+        private const string DATA_DIR = "Assets/_Project/Data/Attacks";
+        private const string ATTACK_PATH = DATA_DIR + "/Attack_Saber.asset";
+        private const string RHYTHM_PATH = DATA_DIR + "/Rhythm_SaberBandit.asset";
+        private const string JUDGEMENT_PATH = DATA_DIR + "/CombatJudgementConfig.asset";
+        private const string AUDIO_CONFIG_PATH = DATA_DIR + "/CombatAudioConfig.asset";
+        private const string SFX_DIR = "Assets/_Project/Audio/SFX/_placeholder";
+        private const string SCENE_PATH = "Assets/_Project/Scenes/Sandbox/CombatSandbox.unity";
+        private const string PLAYER_PREFAB_PATH = "Assets/_Project/Prefabs/Player.prefab";
+        private const string BLOCK_TEXTURE_PATH = "Assets/_Project/Art/Tiles/tile_greybox.png";
+        private const string ACTIONS_PATH = "Assets/_Project/Input/SightlessControls.inputactions";
+        private const string UNLIT_MATERIAL_PATH = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
+
+        private static readonly Color VOID = new Color32(0x0b, 0x0a, 0x12, 0xff);
+        private static readonly Vector2 PLAYER_SPAWN = new Vector2(0f, 0.01f);
+        private const float BANDIT_DISTANCE = 4f;      // |dx| = 4 u → |pan| = 0.8 (GDD 3.3)
+        private const float RIGHT_PHASE_OFFSET = 2f;   // with a 4 s interval the bandits alternate every 2 s
+        private static readonly Vector2 BANDIT_SIZE = new Vector2(0.8f, 1.8f);
+
+        /// <summary>Creates missing assets and rebuilds the scene.</summary>
+        [MenuItem("Sightless/Build Combat Sandbox")]
+        public static void Build()
+        {
+            AttackDefinition attack = GetOrCreate<AttackDefinition>(ATTACK_PATH);
+            FillClip(attack, "tell1Clip", "sfx_saber_tell1_ph.wav");
+            FillClip(attack, "tell2Clip", "sfx_saber_tell2_ph.wav");
+
+            EnemyRhythm rhythm = GetOrCreate<EnemyRhythm>(RHYTHM_PATH);
+            CombatJudgementConfig judgement = GetOrCreate<CombatJudgementConfig>(JUDGEMENT_PATH);
+
+            CombatAudioConfig audio = GetOrCreate<CombatAudioConfig>(AUDIO_CONFIG_PATH);
+            FillClip(audio, "perfectClip", "sfx_parry_perfect_ph.wav");
+            FillClip(audio, "partialClip", "sfx_parry_partial_ph.wav");
+            FillClip(audio, "whiffClip", "sfx_sword_whiff_ph.wav");
+            FillClip(audio, "earlyWhiffClip", "sfx_sword_whiff_early_ph.wav");
+            FillClip(audio, "hitTakenClip", "sfx_hit_taken_ph.wav");
+
+            var unlit = AssetDatabase.LoadAssetAtPath<Material>(UNLIT_MATERIAL_PATH);
+            if (unlit == null) throw new InvalidOperationException($"Missing {UNLIT_MATERIAL_PATH}");
+            var block = AssetDatabase.LoadAssetAtPath<Sprite>(BLOCK_TEXTURE_PATH);
+            if (block == null)
+                Debug.LogWarning($"[CombatSandboxBuilder] {BLOCK_TEXTURE_PATH} missing; run Sightless → Build Movement Sandbox once. Blocks will be invisible.");
+
+            BuildScene(attack, rhythm, judgement, audio, block, unlit);
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[CombatSandboxBuilder] built {SCENE_PATH}");
+        }
+
+        /// <summary>Batchmode entry: <c>-executeMethod Sightless.EditorTools.CombatSandboxBuilder.BuildFromCommandLine</c>.</summary>
+        public static void BuildFromCommandLine()
+        {
+            try
+            {
+                Build();
+                EditorApplication.Exit(0);
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                EditorApplication.Exit(1);
+            }
+        }
+
+        private static void BuildScene(AttackDefinition attack, EnemyRhythm rhythm, CombatJudgementConfig judgement,
+            CombatAudioConfig audio, Sprite block, Material unlit)
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            // Camera + the only AudioListener.
+            var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
+            camGo.transform.position = new Vector3(0f, 2f, -10f);
+            var cam = camGo.AddComponent<Camera>();
+            cam.orthographic = true;
+            cam.orthographicSize = 5.625f;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = VOID;
+            camGo.AddComponent<AudioListener>();
+
+            // Floor and walls (floor top at y = 0).
+            var level = new GameObject("Level").transform;
+            Block(level, "Floor", -12, -2, 12, 0, block, unlit);
+            Block(level, "Wall L", -13, -2, -12, 8, block, unlit);
+            Block(level, "Wall R", 12, -2, 13, 8, block, unlit);
+
+            // Player: the DEV-02 prefab when present (A/D turns to face a side), else a static stand-in.
+            GameObject player;
+            PlayerMotor motor = null;
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PLAYER_PREFAB_PATH);
+            if (prefab != null)
+            {
+                player = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
+                motor = player.GetComponent<PlayerMotor>();
+            }
+            else
+            {
+                Debug.LogWarning("[CombatSandboxBuilder] Player prefab missing; using a static stand-in facing right.");
+                player = new GameObject("Player (stand-in)");
+                var sr = player.AddComponent<SpriteRenderer>();
+                sr.sprite = block;
+                sr.sharedMaterial = unlit;
+                player.transform.localScale = new Vector3(0.6f, 1.6f, 1f);
+            }
+            player.transform.position = PLAYER_SPAWN;
+
+            // One shared clock (DEV-04) for input timestamps, tell scheduling and judgement.
+            // Reuse an InputReader on the player if DEV-04 put one there, else add one next to the clock.
+            var clockGo = new GameObject("Clock + Input");
+            var clock = clockGo.AddComponent<DspGameClock>();
+            InputReader reader = player.GetComponentInChildren<InputReader>();
+            if (reader == null) reader = clockGo.AddComponent<InputReader>();
+            // Loaded as a plain Object so the editor assembly needs no Unity.InputSystem reference.
+            UnityEngine.Object actions = AssetDatabase.LoadMainAssetAtPath(ACTIONS_PATH);
+            if (actions == null) Debug.LogWarning($"[CombatSandboxBuilder] {ACTIONS_PATH} missing; InputReader has no actions.");
+            else SetRef(reader, "actions", actions);
+            SetRef(reader, "clock", clock);
+            var binder = player.GetComponent<PlayerMotorInputBinder>();
+            if (binder != null) SetRef(binder, "reader", reader);
+
+            // Combat systems.
+            var combatGo = new GameObject("Combat");
+            var scheduler = combatGo.AddComponent<AudioCueScheduler>();
+            var director = combatGo.AddComponent<CombatDirector>();
+            SetRef(director, "clock", clock);
+            SetRef(director, "judgementConfig", judgement);
+            SetRef(director, "audioConfig", audio);
+            SetRef(director, "scheduler", scheduler);
+            SetRef(director, "player", player.transform);
+
+            var feedback = combatGo.AddComponent<CombatFeedbackAudio>();
+            SetRef(feedback, "combat", director);
+
+            var glue = combatGo.AddComponent<PlayerCombatInput>();
+            SetRef(glue, "input", reader);
+            SetRef(glue, "combat", director);
+            SetRef(glue, "motor", motor);
+
+            var readout = combatGo.AddComponent<CombatDebugReadout>();
+            SetRef(readout, "combat", director);
+
+            // Two bandits, one per side.
+            Bandit("Saber Bandit (Left)", -BANDIT_DISTANCE, 0f, attack, rhythm, director, block, unlit);
+            Bandit("Saber Bandit (Right)", BANDIT_DISTANCE, RIGHT_PHASE_OFFSET, attack, rhythm, director, block, unlit);
+
+            EditorSceneManager.SaveScene(scene, SCENE_PATH);
+        }
+
+        private static void Bandit(string name, float x, float phase, AttackDefinition attack, EnemyRhythm rhythm,
+            CombatDirector director, Sprite block, Material unlit)
+        {
+            var go = new GameObject(name);
+            go.transform.position = new Vector3(x, 0f, 0f);
+
+            var bodyGo = new GameObject("Body (placeholder)");
+            bodyGo.transform.SetParent(go.transform, false);
+            bodyGo.transform.localPosition = new Vector3(0f, BANDIT_SIZE.y * 0.5f, 0f);
+            bodyGo.transform.localScale = new Vector3(BANDIT_SIZE.x, BANDIT_SIZE.y, 1f);
+            var sr = bodyGo.AddComponent<SpriteRenderer>();
+            sr.sprite = block;
+            sr.sharedMaterial = unlit;
+            sr.sortingOrder = 5;
+
+            var bandit = go.AddComponent<SaberBandit>();
+            SetRef(bandit, "attack", attack);
+            SetRef(bandit, "rhythm", rhythm);
+            SetRef(bandit, "combat", director);
+            SetRef(bandit, "body", sr);
+            var so = new SerializedObject(bandit);
+            so.FindProperty("phaseOffsetSeconds").floatValue = phase;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void Block(Transform parent, string name, float xMin, float yMin, float xMax, float yMax,
+            Sprite sprite, Material unlit)
+        {
+            var size = new Vector2(xMax - xMin, yMax - yMin);
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = new Vector3(xMin + size.x * 0.5f, yMin + size.y * 0.5f, 0f);
+
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sprite;
+            sr.sharedMaterial = unlit;
+            sr.drawMode = SpriteDrawMode.Tiled;
+            sr.size = size;
+
+            var col = go.AddComponent<BoxCollider2D>();
+            col.size = size;
+        }
+
+        private static T GetOrCreate<T>(string path) where T : ScriptableObject
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (asset != null) return asset;
+            asset = ScriptableObject.CreateInstance<T>();
+            AssetDatabase.CreateAsset(asset, path);
+            return asset;
+        }
+
+        /// <summary>Assigns a placeholder clip only when the slot is empty, so AUD-02 clips are never overwritten.</summary>
+        private static void FillClip(UnityEngine.Object target, string field, string fileName)
+        {
+            var so = new SerializedObject(target);
+            SerializedProperty prop = so.FindProperty(field);
+            if (prop.objectReferenceValue != null) return;
+
+            string path = $"{SFX_DIR}/{fileName}";
+            AssetDatabase.ImportAsset(path);
+            var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+            if (clip == null)
+            {
+                Debug.LogWarning($"[CombatSandboxBuilder] {path} not found; run `python tools/audio/gen_placeholder_sfx.py`.");
+                return;
+            }
+            prop.objectReferenceValue = clip;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(target);
+        }
+
+        private static void SetRef(UnityEngine.Object target, string field, UnityEngine.Object value)
+        {
+            var so = new SerializedObject(target);
+            so.FindProperty(field).objectReferenceValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+}
