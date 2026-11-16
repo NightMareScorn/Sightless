@@ -1,0 +1,141 @@
+using System;
+using System.Collections.Generic;
+using Sightless.Player;
+using UnityEngine;
+
+namespace Sightless.CameraRig
+{
+    /// <summary>
+    /// The gameplay camera (GDD 2.10, GD-07): moves the transform it is on (a passive Cinemachine
+    /// camera, or a Camera) every LateUpdate. Follows the Disciple with <see cref="FollowCameraModel"/>
+    /// (Dead Cells-style spring; no vertical dead zone while standing), stays inside the current
+    /// <see cref="CameraRoom"/>, cuts on a room change or teleport, lowers the target while falling (<see cref="FallLookDown"/>) and adds
+    /// shake and bump (<see cref="CameraShakeModel"/>). The final position is snapped to whole
+    /// pixels. All tuning lives in <see cref="CameraConfig"/> and is re-read every frame, so the
+    /// asset can be tuned in Play mode.
+    /// </summary>
+    /// <example>
+    /// <code>
+    /// gameCamera.Shake(ShakeKind.Hit);          // at or after the hit, never before (GDD 2.10)
+    /// gameCamera.Bump(new Vector2(0f, -2f));    // 2 px dip
+    /// </code>
+    /// </example>
+    [DisallowMultipleComponent]
+    public sealed class GameCamera : MonoBehaviour
+    {
+        private const float PIXELS_PER_UNIT = 32f;
+
+        [SerializeField] private CameraConfig config;
+        [Tooltip("The Disciple: its transform is the feet position.")]
+        [SerializeField] private PlayerMotor player;
+        [Tooltip("Rooms in this scene. The camera stays inside the one that contains the Disciple.")]
+        [SerializeField] private CameraRoom[] rooms = Array.Empty<CameraRoom>();
+        [Tooltip("Settings \"Screen shake\": 0, 0.5 or 1.")]
+        [SerializeField, Range(0f, 1f)] private float shakeIntensity = 1f;
+
+        private readonly List<Rect> _roomRects = new List<Rect>();
+        private readonly CameraShakeModel _shake = new CameraShakeModel();
+        private readonly FallLookDown _lookDown = new FallLookDown();
+        private FollowCameraModel _follow;
+        private int _room = -1;
+        private Vector2 _lastFeet;
+        private bool _started;
+        private float _depth;
+
+        /// <summary>Index of the room the camera is in, or -1.</summary>
+        public int CurrentRoom => _room;
+
+        /// <summary>Followed point minus camera focus, u: how far the camera trails (diagnostics).</summary>
+        public Vector2 Lag { get; private set; }
+
+        /// <summary>Current look-down offset of the target, u (≤ 0; diagnostics).</summary>
+        public float LookDown { get; private set; }
+
+        /// <summary>This frame's shake + bump offset, whole pixels (diagnostics).</summary>
+        public Vector2Int ShakePixels { get; private set; }
+
+        /// <summary>Settings "Screen shake" (0..1).</summary>
+        public float ShakeIntensity
+        {
+            get => shakeIntensity;
+            set => shakeIntensity = Mathf.Clamp01(value);
+        }
+
+        /// <summary>Starts the shake for <paramref name="kind"/>, replacing any running shake.</summary>
+        public void Shake(ShakeKind kind)
+        {
+            if (config != null) _shake.Shake(config.Shake(kind));
+        }
+
+        /// <summary>Abruptly offsets the camera by <paramref name="pixels"/> (x right, y up); it then eases back.</summary>
+        public void Bump(Vector2 pixels) => _shake.Bump(pixels);
+
+        /// <summary>Cuts to the Disciple on the next frame (respawn, scripted move).</summary>
+        public void CutToPlayer() => _started = false;
+
+        private void Awake()
+        {
+            _follow = new FollowCameraModel(FollowCameraSettings.Reference);
+            _depth = transform.position.z;
+        }
+
+        private void OnEnable()
+        {
+            _started = false;
+            _room = -1;
+            _roomRects.Clear();
+            foreach (CameraRoom r in rooms)
+                _roomRects.Add(r != null ? r.Bounds : default);
+            if (player != null) player.HardLanded += OnHardLanded;
+        }
+
+        private void OnDisable()
+        {
+            if (player != null) player.HardLanded -= OnHardLanded;
+            _shake.Stop();
+        }
+
+        private void LateUpdate()
+        {
+            if (config == null || player == null) return;
+
+            FollowCameraSettings settings = config.FollowSettings;
+            // Standing: no vertical slack, so the camera settles exactly on the ground stood on.
+            if (player.IsGrounded) settings.DeadZonePctY = config.DeadZonePctYGrounded;
+            _follow.Settings = settings;
+            Vector2 feet = player.transform.position;
+
+            int room = CameraRoomSelector.Select(_roomRects, _room, feet);
+            bool cut = !_started || room != _room
+                || (feet - _lastFeet).sqrMagnitude > config.CutDistance * config.CutDistance;
+            _room = room;
+            _lastFeet = feet;
+            Rect? bounds = _room >= 0 ? _roomRects[_room] : (Rect?)null;
+
+            if (cut) _lookDown.Reset(feet.y);
+            LookDown = _lookDown.Step(feet.y, player.IsGrounded, player.Velocity.y,
+                config.LookDownMax, config.LookDownTrigger);
+            Vector2 target = feet + config.TargetOffset + new Vector2(0f, LookDown);
+
+            if (cut)
+            {
+                _follow.SnapTo(target, bounds); // no glide across the dark
+                _started = true;
+            }
+            Vector2 focus = _follow.Step(target, feet, bounds, Time.deltaTime);
+            Lag = target - focus;
+
+            _shake.MaxPixels = config.ShakeMaxPixels;
+            _shake.BumpFriction = config.BumpFriction;
+            _shake.Intensity = shakeIntensity;
+            ShakePixels = _shake.Step(Time.deltaTime);
+
+            transform.position = new Vector3(
+                Mathf.Round(focus.x * PIXELS_PER_UNIT + ShakePixels.x) / PIXELS_PER_UNIT,
+                Mathf.Round(focus.y * PIXELS_PER_UNIT + ShakePixels.y) / PIXELS_PER_UNIT,
+                _depth);
+        }
+
+        private void OnHardLanded() => Shake(ShakeKind.HardLanding);
+    }
+}
