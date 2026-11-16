@@ -19,3 +19,4 @@ MonoBehaviour:
     mashInterval: 0.3
     mashPerfectScale: 0.5
   unansweredGraceSeconds: 0.05
+  earlyPressLockoutSeconds: 0.12

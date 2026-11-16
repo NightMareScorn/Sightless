@@ -21,7 +21,7 @@ namespace Sightless.Combat
     /// "no attack incoming").</item>
     /// <item>Early press (user decision on DEV-05): a press too early for a pending attack whose Tell 1
     /// has already sounded is a Whiff that locks THAT response out for EarlyPressLockoutSeconds
-    /// (default 0.2 s). Presses of that response during the lockout return
+    /// (default 0.12 s). Presses of that response during the lockout return
     /// <see cref="CombatResult.Ignored"/> (no event, no new lockout, no anti-mash). A press at or after
     /// the lockout end is judged normally against the same attack, so an early press is not a
     /// guaranteed Hit. If the lockout outlasts the window, the attack lands as Hit (TooEarly).</item>
@@ -52,7 +52,7 @@ namespace Sightless.Combat
         /// </param>
         /// <param name="earlyPressLockoutSeconds">Lockout of a response after an early press (s).</param>
         public CombatResolver(IGameClock clock, JudgementWindows windows, double unansweredGraceSeconds = 0.05,
-            double earlyPressLockoutSeconds = 0.2)
+            double earlyPressLockoutSeconds = 0.12)
         {
             _clock = clock ?? throw new ArgumentNullException(nameof(clock));
             Windows = windows;

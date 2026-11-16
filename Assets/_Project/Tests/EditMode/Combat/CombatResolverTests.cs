@@ -21,7 +21,7 @@ namespace Sightless.Tests.Combat
         private const double GRACE = 0.05;
         private const double ONE_MS = 0.001;
         private const int SABER_DAMAGE = 20;
-        private const double LOCKOUT = 0.2;        // user decision on DEV-05 (CombatJudgementConfig default)
+        private const double LOCKOUT = 0.12;       // user decision on DEV-05 (CombatJudgementConfig default)
 
         private static readonly AttackSpec SABER = new AttackSpec("Saber", CombatResponse.Parry, SABER_DAMAGE);
         private static readonly AttackSpec SPEAR = new AttackSpec("Spear", CombatResponse.Dodge, SABER_DAMAGE);
@@ -258,7 +258,7 @@ namespace Sightless.Tests.Combat
         private const double MASH_INTERVAL = 0.3;
         private const double MASH_SCALE = 0.5;
         private const double GRACE = 0.05;
-        private const double LOCKOUT = 0.2;
+        private const double LOCKOUT = 0.12;
         private const double LONG_LOCKOUT = 0.5;
         private const double LEAD = 1.0;
         private const double WINDOW_OPEN = WINDOW + PARTIAL_EXTENSION;
@@ -305,16 +305,18 @@ namespace Sightless.Tests.Combat
             CombatResolver r = MakeResolver(LOCKOUT);
             Parry(r, EARLY_PRESS);
 
-            JudgementRecord second = Parry(r, EARLY_PRESS + LOCKOUT); // Δ ≈ 0.051
+            JudgementRecord second = Parry(r, EARLY_PRESS + LOCKOUT); // Δ ≈ 0.131
 
             Assert.AreEqual(CombatResult.Perfect, second.Result);
             Assert.IsFalse(second.Mashed, "the first press after a lockout is exempt from anti-mash");
             Assert.AreEqual(0, r.PendingAttacks.Count);
         }
 
-        // Early press at T - 0.4 (Tell 1 heard), lockout ends at T - 0.2: the re-press has Δ = 0.200,
-        // inside the full Perfect window (0.220) but outside the halved one (0.110).
-        private const double EARLY_PRESS_FAR = T - 0.4;
+        // Early press at T - 0.32 (Tell 1 heard), lockout ends at T - 0.2: the re-press has Δ = 0.200,
+        // inside the full Perfect window (0.220) but outside the halved one (0.110), and only
+        // 0.12 s after the early press, so anti-mash would apply without the exemption.
+        private const double REPRESS_DELTA = 0.200;
+        private const double EARLY_PRESS_FAR = T - REPRESS_DELTA - LOCKOUT;
         private const double REPRESS_AFTER_LOCKOUT = EARLY_PRESS_FAR + LOCKOUT;
 
         [Test]
@@ -323,7 +325,7 @@ namespace Sightless.Tests.Combat
             CombatResolver r = MakeResolver(LOCKOUT);
             Parry(r, EARLY_PRESS_FAR);
 
-            JudgementRecord second = Parry(r, REPRESS_AFTER_LOCKOUT); // 0.2 s after the last Parry, Δ = 0.200
+            JudgementRecord second = Parry(r, REPRESS_AFTER_LOCKOUT); // 0.12 s after the last Parry, Δ = 0.200
 
             Assert.IsFalse(second.Mashed);
             Assert.AreEqual(CombatResult.Perfect, second.Result);
@@ -451,7 +453,7 @@ namespace Sightless.Tests.Combat
         }
 
         [Test]
-        public void ConfigDefault_IsPointTwoSeconds()
+        public void ConfigDefault_IsPointOneTwoSeconds()
         {
             var config = ScriptableObject.CreateInstance<CombatJudgementConfig>();
             try

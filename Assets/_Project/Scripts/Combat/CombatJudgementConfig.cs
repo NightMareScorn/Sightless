@@ -19,7 +19,7 @@ namespace Sightless.Combat
 
         [Tooltip("After an early press (Tell 1 heard, window not open yet) that response is locked out for this long (s); " +
                  "presses during it are ignored, the next press after it is judged normally. User decision on DEV-05.")]
-        [SerializeField, Range(0f, 1f)] private float earlyPressLockoutSeconds = 0.2f;
+        [SerializeField, Range(0f, 1f)] private float earlyPressLockoutSeconds = 0.12f;
 
         /// <summary>Timing windows.</summary>
         public JudgementWindows Windows => windows;
