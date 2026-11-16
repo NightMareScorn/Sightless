@@ -25,10 +25,12 @@ MonoBehaviour:
   perfectClip: {fileID: 8300000, guid: b366153fc7a72bb43ae061df4721d4de, type: 3}
   partialClip: {fileID: 8300000, guid: 833f0b4d18c4f444a9d5dbacd5d0671b, type: 3}
   whiffClip: {fileID: 8300000, guid: e9e767a31c3a1b34eac4f5b70b0ef3b4, type: 3}
+  earlyWhiffClip: {fileID: 8300000, guid: 3c648e11edf647e28cf864886f5f37ba, type: 3}
   hitTakenClip: {fileID: 8300000, guid: 9ef8508d7e3b2cc4d9be17b2aa3e2c79, type: 3}
   perfectVolumeDb: 0
   partialVolumeDb: -2
   whiffVolumeDb: -8
+  earlyWhiffVolumeDb: -18
   hitTakenVolumeDb: 0
   resultPanTowardAttack: 0.3
   streakSemitoneStep: 1

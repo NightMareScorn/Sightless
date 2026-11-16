@@ -54,6 +54,7 @@ namespace Sightless.EditorTools
             FillClip(audio, "perfectClip", "sfx_parry_perfect_ph.wav");
             FillClip(audio, "partialClip", "sfx_parry_partial_ph.wav");
             FillClip(audio, "whiffClip", "sfx_sword_whiff_ph.wav");
+            FillClip(audio, "earlyWhiffClip", "sfx_sword_whiff_early_ph.wav");
             FillClip(audio, "hitTakenClip", "sfx_hit_taken_ph.wav");
 
             var unlit = AssetDatabase.LoadAssetAtPath<Material>(UNLIT_MATERIAL_PATH);

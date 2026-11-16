@@ -6,7 +6,8 @@ namespace Sightless.Audio
     /// <summary>
     /// Plays the result sound of every judgement so the outcome is audible with eyes closed
     /// (GDD 3.5): Perfect clang (pitched up half a step per consecutive Perfect, reset after 1 s),
-    /// Partial clack, Hit thud, and a light centred swing for a press with no attack.
+    /// Partial clack, Hit thud, a light centred swing for a press with no attack, and a shorter,
+    /// quieter swing for an early press while an attack is coming.
     /// Listens to <see cref="CombatDirector.Judged"/>; knows nothing about input or enemies.
     /// Not implemented yet (needs the mixer, GDD 3.5): "all other sounds muffled for 0.3 s" on Hit,
     /// three Perfect variants, the separate Stagger "boong".
@@ -26,6 +27,18 @@ namespace Sightless.Audio
         private void OnDisable()
         {
             if (combat != null) combat.Judged -= OnJudged;
+        }
+
+        /// <summary>
+        /// Picks the whiff sound. A Whiff that carries an attack is an early press while a Tell is
+        /// running: it gets the short, quieter early-whiff sound so it does not mask Tell 2.
+        /// A Whiff with no attack at all keeps the normal swing.
+        /// </summary>
+        public static void WhiffSound(CombatAudioConfig cfg, JudgementRecord r, out AudioClip clip, out float volumeDb)
+        {
+            bool early = r.Attack != null;
+            clip = early ? cfg.EarlyWhiffClip : cfg.WhiffClip;
+            volumeDb = early ? cfg.EarlyWhiffVolumeDb : cfg.WhiffVolumeDb;
         }
 
         private void OnJudged(JudgementRecord r)
@@ -61,8 +74,11 @@ namespace Sightless.Audio
                     scheduler.PlayNow(cfg.HitTakenClip, new CueMix(sidePan, cfg.HitTakenVolumeDb));
                     break;
                 case CombatResult.Whiff:
-                    scheduler.PlayNow(cfg.WhiffClip, new CueMix(0f, cfg.WhiffVolumeDb));
+                {
+                    WhiffSound(cfg, r, out AudioClip clip, out float volumeDb);
+                    scheduler.PlayNow(clip, new CueMix(0f, volumeDb));
                     break;
+                }
             }
         }
     }

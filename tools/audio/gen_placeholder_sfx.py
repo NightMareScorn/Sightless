@@ -8,6 +8,8 @@ from each other and roughly match the band / length targets of GDD 3.2 and 3.5:
   sfx_parry_perfect_ph.wav Perfect "keng": metal clang + 0.4 s ring + spark crackle (3 layers)
   sfx_parry_partial_ph.wav Partial: dull, short, lower "clack", no ring
   sfx_sword_whiff_ph.wav   No attack: light sword swish, no impact
+  sfx_sword_whiff_early_ph.wav  Early press while a Tell is running: a much shorter (~80 ms)
+                           tick of the same swish, so it does not mask Tell 2 (+250 ms)
   sfx_hit_taken_ph.wav     Hit taken: flesh thud + low boom
 
 Output: Assets/_Project/Audio/SFX/_placeholder/ (mono, 16-bit PCM, 44.1 kHz).
@@ -207,6 +209,16 @@ def sword_whiff():
     return normalise(swish, 0.35)
 
 
+def sword_whiff_early():
+    """~80 ms swish: the same band as sword_whiff, compressed so it ends well before Tell 2."""
+    rng = random.Random(707)
+    dur = 0.08
+    swish = band(noise(dur, rng), 1000, 3500)
+    n = len(swish)
+    swish = [s * math.sin(math.pi * i / n) ** 2 for i, s in enumerate(swish)]
+    return normalise(swish, 0.35)
+
+
 def hit_taken():
     """Flesh thud + low boom."""
     rng = random.Random(606)
@@ -222,6 +234,7 @@ CLIPS = {
     "sfx_parry_perfect_ph.wav": parry_perfect,
     "sfx_parry_partial_ph.wav": parry_partial,
     "sfx_sword_whiff_ph.wav": sword_whiff,
+    "sfx_sword_whiff_early_ph.wav": sword_whiff_early,
     "sfx_hit_taken_ph.wav": hit_taken,
 }
 

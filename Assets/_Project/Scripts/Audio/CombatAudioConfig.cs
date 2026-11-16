@@ -22,6 +22,9 @@ namespace Sightless.Audio
         [SerializeField] private AudioClip partialClip;
         [Tooltip("No attack: light sword swing, no impact.")]
         [SerializeField] private AudioClip whiffClip;
+        [Tooltip("Early press while an attack is coming (Whiff that carries an attack): a short (~80 ms) tick, " +
+                 "so it does not mask Tell 2. Falls back to the whiff clip when empty.")]
+        [SerializeField] private AudioClip earlyWhiffClip;
         [Tooltip("Hit taken: flesh + low boom.")]
         [SerializeField] private AudioClip hitTakenClip;
 
@@ -29,6 +32,9 @@ namespace Sightless.Audio
         [SerializeField, Range(-24f, 6f)] private float partialVolumeDb = -2f;
         [Tooltip("Player sounds are small and centred (GDD 3.3).")]
         [SerializeField, Range(-24f, 6f)] private float whiffVolumeDb = -8f;
+        [Tooltip("Early whiff: about 10 dB under the plain whiff, because players often press early at " +
+                 "+260…+400 ms before T, right on top of Tell 2 (T − 0.25 s).")]
+        [SerializeField, Range(-40f, 6f)] private float earlyWhiffVolumeDb = -18f;
         [SerializeField, Range(-24f, 6f)] private float hitTakenVolumeDb = 0f;
 
         [Tooltip("Clash and hit sounds lean this fraction of the attack's pan toward the attacker, to confirm the side. " +
@@ -53,6 +59,8 @@ namespace Sightless.Audio
         public AudioClip PartialClip => partialClip;
         /// <summary>Whiff clip.</summary>
         public AudioClip WhiffClip => whiffClip;
+        /// <summary>Early-whiff clip, or the whiff clip when none is assigned.</summary>
+        public AudioClip EarlyWhiffClip => earlyWhiffClip != null ? earlyWhiffClip : whiffClip;
         /// <summary>Hit-taken clip.</summary>
         public AudioClip HitTakenClip => hitTakenClip;
         /// <summary>Perfect volume (dB).</summary>
@@ -61,6 +69,8 @@ namespace Sightless.Audio
         public float PartialVolumeDb => partialVolumeDb;
         /// <summary>Whiff volume (dB).</summary>
         public float WhiffVolumeDb => whiffVolumeDb;
+        /// <summary>Early-whiff volume (dB).</summary>
+        public float EarlyWhiffVolumeDb => earlyWhiffVolumeDb;
         /// <summary>Hit-taken volume (dB).</summary>
         public float HitTakenVolumeDb => hitTakenVolumeDb;
         /// <summary>Fraction of the attack pan used for result sounds.</summary>
