@@ -13,7 +13,7 @@ namespace Sightless.Input
         /// <summary>Vector2: run left/right (x), up/down (y).</summary>
         public const string MOVE = "Move";
 
-        /// <summary>Button: "down" held, for Down+Jump (drop-through, GDD 2.1) and Down+Strike (dive, GDD 2.5).</summary>
+        /// <summary>Button: "down" held, for drop-through (hold, GDD 2.9) and Down+Strike (dive, GDD 2.5).</summary>
         public const string DOWN = "Down";
 
         /// <summary>Button: jump / double jump (GDD 2.1).</summary>

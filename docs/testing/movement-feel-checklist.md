@@ -38,7 +38,7 @@ Ngày: ........ Build/commit: ........ Thiết bị: ☐ Bàn phím ☐ Gamepad
 | 11 | Jump buffer | 0.12 s (2.8) | Bấm nhảy ngay trước khi chạm đất: nhân vật nhảy ngay lúc chạm | ☐ Ổn ☐ Hơi lạ ☐ Khó chịu | |
 | 12 | Corner correction / ledge pop | ≤ 0.25 u / ≤ 0.2 u (2.8) | Nhảy cụng góc trần, hoặc nhảy sát mép bục: được đẩy qua, không bị kẹt | ☐ Ổn ☐ Hơi lạ ☐ Khó chịu | |
 | 13 | Bám mép | Tự bám khi tay cách mép ≤ 0.3 u, leo lên trong 0.2 s (2.1) | Nhảy hụt vực 4 u một chút: tự bám rồi leo lên | ☐ Ổn ☐ Hơi lạ ☐ Khó chịu | |
-| 14 | Rơi xuyên nền một chiều | Xuống + Nhảy (2.1) | Đứng trên nền một chiều, bấm Xuống + Nhảy: rơi xuống | ☐ Ổn ☐ Hơi lạ ☐ Khó chịu | |
+| 14 | Rơi xuyên nền một chiều | Giữ Xuống 0.3 s (2.1, 2.9) | Đứng trên nền một chiều, giữ S: rơi sau 0.3 s; chạm S nhanh thì không rơi | ☐ Ổn ☐ Hơi lạ ☐ Khó chịu | |
 | 15 | Rơi cao | Không mất máu; rơi > 8 u thì khựng 0.25 s, trừ khi Dodge lúc chạm đất (2.1) | Rơi từ trên 8 ô: có khựng; rơi lại và Dodge đúng lúc chạm: không khựng | ☐ Ổn ☐ Hơi lạ ☐ Khó chịu | |
 | 16 | Roll | 4 u trong 0.3 s, xuyên kẻ địch, i-frame 0.2 s đầu, hồi 0.35 s (2.2) | Roll qua 4 ô; roll xuyên qua một địch đứng yên; bấm liên tục: có nhịp nghỉ | ☐ Ổn ☐ Hơi lạ ☐ Khó chịu | |
 | 17 | Air-dash | Ngang 3.5 u trong 0.15 s, 1 lần mỗi lần rời đất, i-frame 0.12 s (2.2) | Nhảy rồi Dodge: lướt ngang khoảng 3–4 ô, không lướt lần hai | ☐ Ổn ☐ Hơi lạ ☐ Khó chịu | |

@@ -21,6 +21,7 @@ namespace Sightless.Tests.Player
         private const int STUN_STEPS = 15;        // 0.25 s
         private const int CLIMB_STEPS = 12;       // 0.2 s
         private const int DROP_STEPS = 12;        // 0.2 s
+        private const int HOLD_STEPS = 18;        // 0.3 s hold to drop through (GDD 2.9)
         private const int ROLL_CANCEL_OPEN_STEP = 14; // first step starting at >= 0.3 × (1 - 0.33) = 0.201 s
 
         private PlayerMovementConfig _config;
@@ -367,18 +368,25 @@ namespace Sightless.Tests.Player
 
         // ---------- drop-through (GDD 2.1) ----------
 
-        [Test]
-        public void DropThrough_DownJumpOnOneWay_DropsWithoutJumping()
+        // GDD 2.9: hold Down 0.3 s on a one-way platform to drop; Jump is not needed.
+        // At 60 Hz the hold counts 1/60 s per step, so it completes on the 18th step.
+
+        private void StandOnOneWay()
         {
             _floorIsOneWay = true;
             Step(In());
-            int jumps = 0, drops = 0;
-            _model.Jumped += _ => jumps++;
+        }
+
+        [Test]
+        public void DropThrough_HoldDownForHoldTime_Drops()
+        {
+            StandOnOneWay();
+            int drops = 0;
             _model.DroppedThrough += () => drops++;
 
-            _model.Tick(In(jump: true, held: true, down: true), DT);
+            for (int i = 0; i < HOLD_STEPS - 1; i++) Step(In(down: true));
+            _model.Tick(In(down: true), DT);
 
-            Assert.AreEqual(0, jumps);
             Assert.AreEqual(1, drops);
             Assert.IsTrue(_model.IsDroppingThrough);
             Assert.IsFalse(_model.IsGrounded);
@@ -386,37 +394,71 @@ namespace Sightless.Tests.Player
         }
 
         [Test]
-        public void DropThrough_DownJumpOnSolidGround_Jumps()
+        public void DropThrough_HoldDownOneStepShort_DoesNotDrop()
         {
-            Step(In());
-            int jumps = 0;
-            _model.Jumped += _ => jumps++;
+            StandOnOneWay();
+            int drops = 0;
+            _model.DroppedThrough += () => drops++;
 
-            Step(In(jump: true, held: true, down: true));
+            for (int i = 0; i < HOLD_STEPS - 1; i++) Step(In(down: true)); // 0.283 s
 
-            Assert.AreEqual(1, jumps);
-            Assert.IsFalse(_model.IsDroppingThrough);
+            Assert.AreEqual(0, drops);
+            Assert.IsTrue(_model.IsGrounded);
         }
 
         [Test]
-        public void DropThrough_JumpWithoutDownOnOneWay_Jumps()
+        public void DropThrough_ReleasingDown_RestartsTheHold()
         {
-            _floorIsOneWay = true;
+            StandOnOneWay();
+            int drops = 0;
+            _model.DroppedThrough += () => drops++;
+
+            for (int i = 0; i < HOLD_STEPS - 1; i++) Step(In(down: true));
+            Step(In());                                                   // tap released
+            for (int i = 0; i < HOLD_STEPS - 1; i++) Step(In(down: true)); // new hold, one step short
+
+            Assert.AreEqual(0, drops);
+        }
+
+        [Test]
+        public void DropThrough_HoldDownOnSolidGround_DoesNotDrop()
+        {
             Step(In());
-            int jumps = 0;
+            int drops = 0;
+            _model.DroppedThrough += () => drops++;
+
+            for (int i = 0; i < HOLD_STEPS * 2; i++) Step(In(down: true));
+
+            Assert.AreEqual(0, drops);
+            Assert.IsTrue(_model.IsGrounded);
+        }
+
+        [Test]
+        public void DropThrough_DownJumpOnOneWay_JumpsInstead()
+        {
+            StandOnOneWay();
+            int jumps = 0, drops = 0;
             _model.Jumped += _ => jumps++;
+            _model.DroppedThrough += () => drops++;
 
-            Step(In(jump: true, held: true));
+            Step(In(jump: true, held: true, down: true));
 
-            Assert.AreEqual(1, jumps);
+            Assert.AreEqual(1, jumps, "Down + Jump is an ordinary jump now (GDD 2.9)");
+            Assert.AreEqual(0, drops);
+        }
+
+        [Test]
+        public void DropThrough_DefaultHoldTime_IsPointThreeSeconds()
+        {
+            Assert.AreEqual(HOLD_STEPS * DT, _config.DropThroughHoldTime, 1e-4f);
         }
 
         [Test]
         public void DropThrough_Window_EndsAfterDropThroughTime()
         {
-            _floorIsOneWay = true;
-            Step(In());
-            StepInAir(In(jump: true, down: true));
+            StandOnOneWay();
+            for (int i = 0; i < HOLD_STEPS - 1; i++) Step(In(down: true));
+            StepInAir(In(down: true)); // drops on this step
             for (int i = 1; i < DROP_STEPS - 1; i++) StepInAir(In());
             Assert.IsTrue(_model.IsDroppingThrough, "0.033 s left");
             for (int i = 0; i < 3; i++) StepInAir(In()); // one spare step for float rounding

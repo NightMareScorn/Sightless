@@ -41,7 +41,7 @@ namespace Sightless.Player
         /// <summary>Ground lies directly under the collider (within skin) after the move.</summary>
         public bool Grounded;
 
-        /// <summary>The ground under the collider is a one-way platform (Down + Jump drops through it).</summary>
+        /// <summary>The ground under the collider is a one-way platform (holding Down drops through it).</summary>
         public bool GroundIsOneWay;
 
         /// <summary>A ceiling stopped upward movement.</summary>

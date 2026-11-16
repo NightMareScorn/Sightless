@@ -73,7 +73,9 @@ namespace Sightless.Player
         [SerializeField, Range(0.05f, 0.95f)] private float ledgeClimbRiseFraction = 0.5f;
 
         [Header("One-way platforms (GDD 2.1)")]
-        [Tooltip("After Down + Jump on a one-way platform, one-way platforms are ignored for this long, s.")]
+        [Tooltip("Hold Down this long while standing on a one-way platform to drop through it, s (GDD 2.9). Short taps of Down never drop.")]
+        [SerializeField, Min(0f)] private float dropThroughHoldTime = 0.3f;
+        [Tooltip("After a drop-through, one-way platforms are ignored for this long, s.")]
         [SerializeField, Min(0f)] private float dropThroughTime = 0.2f;
 
         [Header("Dodge: roll on the ground (GDD 2.2)")]
@@ -156,6 +158,8 @@ namespace Sightless.Player
         public float LedgeClimbTime => ledgeClimbTime;
         /// <summary>Share of the climb spent rising before moving over, 0-1.</summary>
         public float LedgeClimbRiseFraction => ledgeClimbRiseFraction;
+        /// <summary>How long Down must be held on a one-way platform to drop through it, s (GDD 2.9).</summary>
+        public float DropThroughHoldTime => dropThroughHoldTime;
         /// <summary>How long one-way platforms are ignored after a drop-through, s.</summary>
         public float DropThroughTime => dropThroughTime;
         /// <summary>Roll distance, u.</summary>

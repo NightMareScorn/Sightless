@@ -3,8 +3,8 @@ using System;
 namespace Sightless.Input
 {
     /// <summary>
-    /// Decides whether an analog direction counts as "Down" for Down+Jump (drop-through,
-    /// GDD 2.1) and Down+Strike (dive, GDD 2.5). Draft GD-06 rule: the stick counts as Down
+    /// Decides whether an analog direction counts as "Down" for drop-through
+    /// (GDD 2.1, 2.9) and Down+Strike (dive, GDD 2.5). Draft GD-06 rule: the stick counts as Down
     /// only when <c>y ≤ −threshold</c> and <c>|y| &gt; |x|</c>, so a diagonal run never drops
     /// through a platform. Digital Down bindings (keys, d-pad) bypass this rule.
     /// </summary>

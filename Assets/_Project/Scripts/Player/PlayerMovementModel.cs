@@ -20,7 +20,7 @@ namespace Sightless.Player
         /// <summary>True if Dodge was pressed since the previous fixed step (GDD 2.2).</summary>
         public bool DodgePressed;
 
-        /// <summary>True while Down is held. Down + Jump on a one-way platform drops through it (GDD 2.1).</summary>
+        /// <summary>True while Down is held. Held for DropThroughHoldTime on a one-way platform, it drops through (GDD 2.1, 2.9).</summary>
         public bool DownHeld;
     }
 
@@ -67,6 +67,7 @@ namespace Sightless.Player
         private bool _canCutJump;
         private bool _groundIsOneWay;
         private float _dropThroughLeft;
+        private float _downHeldOnOneWay;
         private float _dodgeCooldownLeft;
         private float _actionElapsed;
         private int _actionDirection = 1;
@@ -88,7 +89,7 @@ namespace Sightless.Player
         /// <summary>Raised when a ledge is grabbed and the climb starts. The argument is the ledge side, 1 right or -1 left.</summary>
         public event Action<int> LedgeClimbStarted;
 
-        /// <summary>Raised when Down + Jump drops through a one-way platform.</summary>
+        /// <summary>Raised when holding Down drops through a one-way platform.</summary>
         public event Action DroppedThrough;
 
         /// <summary>Raised when a fall higher than the hard-landing height ends in a stagger.</summary>
@@ -129,7 +130,7 @@ namespace Sightless.Player
         /// <summary>True for the whole roll: enemy bodies do not block the Disciple (GDD 2.2).</summary>
         public bool PassesThroughEnemies => CurrentAction == MovementAction.Roll;
 
-        /// <summary>True for a short time after Down + Jump: one-way platforms do not hold the Disciple.</summary>
+        /// <summary>True for a short time after a drop-through: one-way platforms do not hold the Disciple.</summary>
         public bool IsDroppingThrough => _dropThroughLeft > 0f;
 
         /// <summary>Time left before the next Dodge may start, s.</summary>
@@ -163,6 +164,7 @@ namespace Sightless.Player
             _canCutJump = false;
             _groundIsOneWay = false;
             _dropThroughLeft = 0f;
+            _downHeldOnOneWay = 0f;
             _dodgeCooldownLeft = 0f;
             _actionElapsed = 0f;
             _airPeakY = float.NaN;
@@ -205,6 +207,17 @@ namespace Sightless.Player
             // stays in the jump buffer and fires once the window opens (if still buffered).
             bool rollCancelOpen = CurrentAction == MovementAction.Roll
                 && _actionElapsed >= _config.RollDuration * (1f - _config.RollJumpCancelFraction) - TIME_EPSILON;
+
+            // Holding Down on a one-way platform drops through it once held long enough (GDD 2.9).
+            // Jump is not needed, and Down + Jump is an ordinary jump.
+            bool holdingDownOnOneWay = input.DownHeld && IsGrounded && _groundIsOneWay
+                && CurrentAction == MovementAction.None;
+            _downHeldOnOneWay = holdingDownOnOneWay ? _downHeldOnOneWay + deltaTime : 0f;
+            if (holdingDownOnOneWay && _downHeldOnOneWay >= _config.DropThroughHoldTime - TIME_EPSILON)
+            {
+                _downHeldOnOneWay = 0f;
+                StartDropThrough(ref v);
+            }
 
             if (CurrentAction == MovementAction.None || rollCancelOpen)
             {
@@ -460,17 +473,9 @@ namespace Sightless.Player
             HardLanded?.Invoke();
         }
 
-        /// <summary>Jumps, double-jumps or drops through if the input allows; true if one of them started.</summary>
+        /// <summary>Jumps or double-jumps if the input allows; true if one of them started.</summary>
         private bool TryJump(in MovementInput input, ref Vector2 v)
         {
-            // Down + Jump on a one-way platform drops through instead of jumping (GDD 2.1).
-            // On solid ground Down + Jump is an ordinary jump.
-            if (input.JumpPressed && input.DownHeld && IsGrounded && _groundIsOneWay)
-            {
-                StartDropThrough(ref v);
-                return true;
-            }
-
             if (_timeSinceJumpPressed > _config.JumpBufferTime)
                 return false;
 

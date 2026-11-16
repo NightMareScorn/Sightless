@@ -15,7 +15,7 @@ namespace Sightless.Input
     /// <para>
     /// No buffering happens here: jump/attack buffers belong to the consumers (the motor
     /// already buffers jump), and Parry deliberately has none (GDD 2.8).
-    /// Down+Jump and Down+Strike are not separate actions: consumers check
+    /// Drop-through (hold Down) and Down+Strike are not separate actions: consumers check
     /// <see cref="DownHeld"/> when <see cref="JumpPressed"/> or <see cref="StrikePressed"/> fires.
     /// Counter has no button: the first Strike on a staggered enemy becomes Counter (GDD 2.5).
     /// </para>
@@ -66,7 +66,7 @@ namespace Sightless.Input
         /// <summary>Strike pressed; argument is the press time in DSP seconds. Check <see cref="DownHeld"/> for the dive.</summary>
         public event Action<double> StrikePressed;
 
-        /// <summary>Jump pressed; argument is the press time in DSP seconds. Check <see cref="DownHeld"/> for drop-through.</summary>
+        /// <summary>Jump pressed; argument is the press time in DSP seconds.</summary>
         public event Action<double> JumpPressed;
 
         /// <summary>Tap pressed; argument is the press time in DSP seconds.</summary>
