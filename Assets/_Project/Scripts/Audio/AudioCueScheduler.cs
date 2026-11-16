@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Sightless.Core;
 using Sightless.Core.Timing;
 using UnityEngine;
 using UnityEngine.Audio;
@@ -44,6 +45,7 @@ namespace Sightless.Audio
         [Tooltip("Hard cap. When all are busy the voice that finishes first is stolen (logged).")]
         [SerializeField, Min(1)] private int maxVoices = 24;
         [Tooltip("Optional mixer group for every voice (mix priorities of GDD 3.4 come later).")]
+        [OptionalReference]
         [SerializeField] private AudioMixerGroup output;
         [Tooltip("Warn when a cue is scheduled less than this far ahead (s): PlayScheduled needs a little headroom.")]
         [SerializeField, Min(0f)] private float lateWarningSeconds = 0.0f;
