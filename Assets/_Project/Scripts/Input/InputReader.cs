@@ -19,6 +19,10 @@ namespace Sightless.Input
     /// <see cref="DownHeld"/> when <see cref="JumpPressed"/> or <see cref="StrikePressed"/> fires.
     /// Counter has no button: the first Strike on a staggered enemy becomes Counter (GDD 2.5).
     /// </para>
+    /// <para>
+    /// Mouse buttons (Strike = left, Parry = right) are ordinary bindings of the same actions,
+    /// so a click is timestamped on exactly the same path as a key press.
+    /// </para>
     /// </summary>
     /// <example>
     /// <code>
@@ -38,6 +42,9 @@ namespace Sightless.Input
 
         [Tooltip("Analog Move counts as Down only when y <= -this and |y| > |x| (draft GD-06), so a diagonal run never drops through a platform. Digital Down bindings ignore it.")]
         [SerializeField, Range(0f, 1f)] private float stickDownThreshold = DownInputRule.DEFAULT_THRESHOLD;
+
+        [Tooltip("Hide and lock the OS cursor while playing (GD-06 KB+M: the mouse only clicks). Adds a GameplayCursorLock if none is present.")]
+        [SerializeField] private bool lockCursorWhilePlaying = true;
 
         private InputActionMap _map;
         private InputAction _move;
@@ -105,6 +112,9 @@ namespace Sightless.Input
                 Debug.LogWarning($"{nameof(InputReader)} on {name} has no {nameof(DspGameClock)}; adding one.", this);
                 clock = gameObject.AddComponent<DspGameClock>();
             }
+
+            if (lockCursorWhilePlaying && Application.isPlaying && !TryGetComponent(out GameplayCursorLock _))
+                gameObject.AddComponent<GameplayCursorLock>();
 
             if (actions == null)
             {

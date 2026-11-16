@@ -60,7 +60,11 @@ namespace Sightless.Combat
 
             if (_eyesClosed)
             {
-                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.blackTexture);
+                // Texture2D.blackTexture is transparent (alpha 0): tint the opaque white texture instead.
+                Color previous = GUI.color;
+                GUI.color = Color.black;
+                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+                GUI.color = previous;
                 GUI.Label(new Rect(8, Screen.height - 22, 400, 20), "eyes closed - F1 to open", _dimStyle);
                 return;
             }
