@@ -5,31 +5,33 @@ namespace Sightless.CameraRig
 {
     /// <summary>
     /// Sandbox-only keys for the GD-07 camera checks: H = normal hit shake (2 px), G = heavy hit
-    /// (3 px), C = counter (1 px). Draws a small screen-space readout, which also serves as the
-    /// "HUD must not shake" reference: it never moves while the world shakes.
+    /// (3 px), C = counter (1 px), B = bump 3 px down. Draws a small screen-space readout, which
+    /// also serves as the "HUD must not shake" reference: it never moves while the world shakes.
     /// </summary>
     public sealed class CameraDebugKeys : MonoBehaviour
     {
-        [SerializeField] private ScreenShaker shaker;
-        [SerializeField] private PlayerCameraFollow follow;
-        [SerializeField] private CameraRoomTracker rooms;
+        private static readonly Vector2 BUMP_DOWN = new Vector2(0f, -3f);
+
+        [SerializeField] private GameCamera gameCamera;
 
         private void Update()
         {
             Keyboard kb = Keyboard.current;
-            if (kb == null || shaker == null) return;
-            if (kb.hKey.wasPressedThisFrame) shaker.Shake(ShakeKind.Hit);
-            if (kb.gKey.wasPressedThisFrame) shaker.Shake(ShakeKind.HeavyHit);
-            if (kb.cKey.wasPressedThisFrame) shaker.Shake(ShakeKind.Counter);
+            if (kb == null || gameCamera == null) return;
+            if (kb.hKey.wasPressedThisFrame) gameCamera.Shake(ShakeKind.Hit);
+            if (kb.gKey.wasPressedThisFrame) gameCamera.Shake(ShakeKind.HeavyHit);
+            if (kb.cKey.wasPressedThisFrame) gameCamera.Shake(ShakeKind.Counter);
+            if (kb.bKey.wasPressedThisFrame) gameCamera.Bump(BUMP_DOWN);
         }
 
         private void OnGUI()
         {
-            float look = follow != null ? follow.LookaheadOffset : 0f;
-            int room = rooms != null ? rooms.CurrentRoom : -1;
-            Vector2 shake = shaker != null ? shaker.CurrentOffset * 32f : Vector2.zero;
-            GUI.Label(new Rect(8, 8, 520, 22),
-                $"CAMERA (GD-07)  room {room + 1}  look-ahead {look:+0.00;-0.00} u  shake {shake.x:0},{shake.y:0} px   H/G/C: shake");
+            if (gameCamera == null) return;
+            Vector2 lag = gameCamera.Lag;
+            Vector2Int px = gameCamera.ShakePixels;
+            GUI.Label(new Rect(8, 8, 760, 22),
+                $"CAMERA (GD-07)  room {gameCamera.CurrentRoom + 1}  lag {lag.x:+0.00;-0.00},{lag.y:+0.00;-0.00} u  " +
+                $"look-down {gameCamera.LookDown:0.0} u  shake {px.x},{px.y} px   H/G/C: shake  B: bump");
         }
     }
 }

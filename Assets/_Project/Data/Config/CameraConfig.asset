@@ -14,17 +14,24 @@ MonoBehaviour:
   m_EditorClassIdentifier: Sightless.Runtime::Sightless.CameraRig.CameraConfig
   viewWidth: 20
   viewHeight: 11.25
-  feetBelowCenter: 1
-  deadZoneWidth: 1
-  deadZoneHeight: 4
-  hardMarginSide: 5
-  hardMarginVertical: 2
-  damping: {x: 0.15, y: 0.35}
-  lookaheadTime: 0.22
-  lookaheadMax: 2.5
-  lookaheadSettleTime: 0.3
+  targetOffset: {x: 0, y: 1}
+  deadZonePctX: 0.04
+  deadZonePctY: 0.1
+  deadZonePctYGrounded: 0
+  trackingSpeed: 1
+  speedX: 0.015
+  speedY: 0.023
+  baseFriction: 0.89
+  frictionPerSpeed: 0.027
+  brakeDistNearBounds: 0.1
+  brakeStrength: 0.9
+  edgeMarginSide: 5
+  edgeMarginVertical: 2
+  lookDownMax: 3
+  lookDownTrigger: 0.5
   cutDistance: 5
   shakeMaxPixels: 3
+  bumpFriction: 0.85
   shakeHit:
     AmplitudePixels: 2
     DurationSeconds: 0.15

@@ -16,8 +16,8 @@ namespace Sightless.EditorTools
     /// block sprite, the Player prefab and the scene Sandbox/MovementSandbox. The DEV-03 room
     /// (x 49-94) has a 4 u pit, a 5 u step, a stack of one-way platforms, a tower for a
     /// hard landing (10 u drop) and a roll-through enemy dummy. Keys 1/2 warp to the two rooms
-    /// (SandboxWarpKeys). The camera follows GDD 2.10 (GD-07): one camera per room, look-ahead,
-    /// screen shake on H/G/C. The configs
+    /// (SandboxWarpKeys). The camera follows GDD 2.10 (GD-07): Dead Cells-style follow, one
+    /// CameraRoom per room, shake on H/G/C and bump on B. The configs
     /// and prefab are created only when missing (so tuned values survive); the scene is
     /// rebuilt every time. Menu: Sightless → Build Movement Sandbox.
     /// </summary>
@@ -188,8 +188,7 @@ namespace Sightless.EditorTools
             ppc.assetsPPU = PPU;
             ppc.refResolutionX = 640;
             ppc.refResolutionY = 360;
-            var brain = camGo.AddComponent<CinemachineBrain>();
-            brain.DefaultBlend = new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.Cut, 0f);
+            camGo.AddComponent<CinemachineBrain>();
 
             BuildCameraRig(player, cameraConfig);
 
@@ -239,20 +238,16 @@ namespace Sightless.EditorTools
         }
 
         /// <summary>
-        /// GD-07 / GDD 2.10 camera: one Cinemachine camera per room, confined to the room, switched
-        /// by CameraRoomTracker (brain blend = Cut), plus ScreenShaker and debug keys H/G/C.
+        /// GD-07 / GDD 2.10 camera: one passive Cinemachine camera moved by GameCamera (Dead Cells-style
+        /// follow), one CameraRoom per room, and the debug keys H/G/C/B.
         /// </summary>
         private static void BuildCameraRig(GameObject player, CameraConfig config)
         {
             // NewScene unloads unused assets, so the instance passed in may be gone: reload by path.
             if (config == null) config = AssetDatabase.LoadAssetAtPath<CameraConfig>(CAMERA_CONFIG_PATH);
             if (config == null) throw new InvalidOperationException($"Missing {CAMERA_CONFIG_PATH}");
-            var motor = player.GetComponent<PlayerMotor>();
-            var rig = new GameObject("Camera Rig");
 
-            var shaker = rig.AddComponent<ScreenShaker>();
-            SetReference(shaker, "config", config);
-            SetReference(shaker, "player", motor);
+            var rig = new GameObject("Camera Rig");
 
             // Room bounds, (xMin, yMin, xMax, yMax) in units, walls and ceiling included.
             Rect[] bounds =
@@ -261,52 +256,40 @@ namespace Sightless.EditorTools
                 Rect.MinMaxRect(49f, -6f, 95f, 16f), // DEV-03 room
             };
             string[] names = { "DEV-02 room", "DEV-03 room" };
-
-            var tracker = rig.AddComponent<CameraRoomTracker>();
-            var trackerSo = new SerializedObject(tracker);
-            trackerSo.FindProperty("player").objectReferenceValue = player.transform;
-            SerializedProperty roomList = trackerSo.FindProperty("rooms");
-            roomList.arraySize = bounds.Length;
-
-            PlayerCameraFollow firstFollow = null;
+            var rooms = new CameraRoom[bounds.Length];
             for (int i = 0; i < bounds.Length; i++)
             {
-                var boundsGo = new GameObject($"Bounds {names[i]}") { layer = 2 }; // Ignore Raycast
-                boundsGo.transform.SetParent(rig.transform, false);
-                var box = boundsGo.AddComponent<BoxCollider2D>();
-                box.isTrigger = true;
-                box.offset = bounds[i].center;
-                box.size = bounds[i].size;
-
-                var vcamGo = new GameObject($"CM {names[i]}");
-                vcamGo.transform.SetParent(rig.transform, false);
-                var vcam = vcamGo.AddComponent<CinemachineCamera>();
-                vcam.Follow = player.transform;
-                vcam.Priority = 0;
-                LensSettings lens = vcam.Lens;
-                lens.OrthographicSize = config.ViewHeight * 0.5f;
-                vcam.Lens = lens;
-                vcamGo.AddComponent<CinemachinePositionComposer>();
-                vcamGo.AddComponent<CinemachinePixelPerfect>();
-                var confiner = vcamGo.AddComponent<CinemachineConfiner2D>();
-                confiner.BoundingShape2D = box;
-                var shake = vcamGo.AddComponent<CinemachineScreenShake>();
-                SetReference(shake, "shaker", shaker);
-                var follow = vcamGo.AddComponent<PlayerCameraFollow>();
-                SetReference(follow, "config", config);
-                SetReference(follow, "player", motor);
-                if (firstFollow == null) firstFollow = follow;
-
-                SerializedProperty room = roomList.GetArrayElementAtIndex(i);
-                room.FindPropertyRelative("Bounds").objectReferenceValue = box;
-                room.FindPropertyRelative("Camera").objectReferenceValue = vcam;
+                var roomGo = new GameObject($"Room {names[i]}");
+                roomGo.transform.SetParent(rig.transform, false);
+                roomGo.transform.position = bounds[i].center;
+                rooms[i] = roomGo.AddComponent<CameraRoom>();
+                var roomSo = new SerializedObject(rooms[i]);
+                roomSo.FindProperty("size").vector2Value = bounds[i].size;
+                roomSo.ApplyModifiedPropertiesWithoutUndo();
             }
-            trackerSo.ApplyModifiedPropertiesWithoutUndo();
+
+            // No Follow target and no position component: Cinemachine uses this transform as is.
+            var vcamGo = new GameObject("CM Gameplay");
+            vcamGo.transform.SetParent(rig.transform, false);
+            vcamGo.transform.position = new Vector3(SPAWN.x, SPAWN.y, -10f);
+            var vcam = vcamGo.AddComponent<CinemachineCamera>();
+            LensSettings lens = vcam.Lens;
+            lens.OrthographicSize = config.ViewHeight * 0.5f;
+            vcam.Lens = lens;
+            vcamGo.AddComponent<CinemachinePixelPerfect>();
+
+            var gameCamera = vcamGo.AddComponent<GameCamera>();
+            var so = new SerializedObject(gameCamera);
+            so.FindProperty("config").objectReferenceValue = config;
+            so.FindProperty("player").objectReferenceValue = player.GetComponent<PlayerMotor>();
+            SerializedProperty list = so.FindProperty("rooms");
+            list.arraySize = rooms.Length;
+            for (int i = 0; i < rooms.Length; i++)
+                list.GetArrayElementAtIndex(i).objectReferenceValue = rooms[i];
+            so.ApplyModifiedPropertiesWithoutUndo();
 
             var keys = rig.AddComponent<CameraDebugKeys>();
-            SetReference(keys, "shaker", shaker);
-            SetReference(keys, "follow", firstFollow);
-            SetReference(keys, "rooms", tracker);
+            SetReference(keys, "gameCamera", gameCamera);
         }
 
         private static T GetOrCreate<T>(string path) where T : ScriptableObject
