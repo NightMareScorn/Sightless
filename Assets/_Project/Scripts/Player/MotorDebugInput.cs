@@ -7,7 +7,7 @@ namespace Sightless.Player
     /// TEMPORARY input for DEV-02/DEV-03 testing: reads keyboard and gamepad directly and feeds
     /// <see cref="PlayerMotor"/>. DEV-04's PlayerMotorInputBinder replaces it; never put both on
     /// one Player. Keyboard: A/D or arrows to run, Space / W / Up to jump, S / Down for Down
-    /// (Down + Jump drops through one-way platforms), Left Shift or L to Dodge, R to return to
+    /// (hold Down to drop through one-way platforms), Left Shift or L to Dodge, R to return to
     /// the spawn point, 1-9 to warp to <see cref="warpPoints"/>. Gamepad: left stick or d-pad,
     /// South to jump, East to Dodge.
     /// </summary>

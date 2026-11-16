@@ -44,7 +44,7 @@ namespace Sightless.Player
         /// <summary>A ledge was grabbed and the climb started; the argument is the ledge side (1 right, -1 left).</summary>
         public event Action<int> LedgeClimbStarted;
 
-        /// <summary>Down + Jump dropped through a one-way platform.</summary>
+        /// <summary>Holding Down dropped through a one-way platform.</summary>
         public event Action DroppedThrough;
 
         /// <summary>A fall higher than the hard-landing height ended in a stagger.</summary>
@@ -83,7 +83,6 @@ namespace Sightless.Player
 
         /// <summary>
         /// Registers a jump press; consumed by the next fixed step (and buffered by the model).
-        /// With Down held on a one-way platform it drops through instead (GDD 2.1).
         /// </summary>
         public void PressJump() => _jumpPressed = true;
 
@@ -97,7 +96,7 @@ namespace Sightless.Player
         /// </summary>
         public void PressDodge() => _dodgePressed = true;
 
-        /// <summary>Sets whether Down is held. Down + <see cref="PressJump"/> drops through a one-way platform.</summary>
+        /// <summary>Sets whether Down is held. Held long enough on a one-way platform, it drops through (GDD 2.9).</summary>
         public void SetDownHeld(bool held) => _downHeld = held;
 
         /// <summary>Moves the feet to <paramref name="feetPosition"/> and clears velocity and any action, e.g. on respawn.</summary>

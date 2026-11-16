@@ -9,8 +9,7 @@ namespace Sightless.Input
     /// receives input twice.
     /// <para>
     /// Move.x → <see cref="PlayerMotor.SetMoveInput"/>, Jump press →
-    /// <see cref="PlayerMotor.PressJump"/> (the motor turns it into a drop-through when Down is
-    /// held on a one-way platform), Jump held → <see cref="PlayerMotor.SetJumpHeld"/>, Down held →
+    /// <see cref="PlayerMotor.PressJump"/>, Jump held → <see cref="PlayerMotor.SetJumpHeld"/>, Down held →
     /// <see cref="PlayerMotor.SetDownHeld"/>, Dodge press → <see cref="PlayerMotor.PressDodge"/>
     /// (roll on the ground, air-dash in the air, GDD 2.2).
     /// </para>
@@ -66,8 +65,6 @@ namespace Sightless.Input
 
         private void OnJumpPressed(double pressDspTime)
         {
-            // Down must reach the motor before the press so a drop-through is recognised this frame.
-            _motor.SetDownHeld(reader.DownHeld);
             _motor.PressJump();
         }
 
