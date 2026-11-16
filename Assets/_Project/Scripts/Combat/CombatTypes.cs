@@ -1,0 +1,202 @@
+using System;
+
+namespace Sightless.Combat
+{
+    /// <summary>The three player responses to an enemy attack (GDD 2.3).</summary>
+    public enum CombatResponse
+    {
+        /// <summary>Correct against Saber and Hound, facing the attacker.</summary>
+        Parry = 0,
+        /// <summary>Correct against Spear (unblockable).</summary>
+        Dodge = 1,
+        /// <summary>Correct against Darts, facing the thrower.</summary>
+        Strike = 2,
+    }
+
+    /// <summary>Horizontal side relative to the player. Values are the sign of dx.</summary>
+    public enum CombatSide
+    {
+        /// <summary>To the player's left (dx &lt; 0).</summary>
+        Left = -1,
+        /// <summary>To the player's right (dx &gt; 0).</summary>
+        Right = 1,
+    }
+
+    /// <summary>Outcome of one judgement (GDD 2.4 table).</summary>
+    public enum CombatResult
+    {
+        /// <summary>Correct response, correct side, -lateTolerance &lt;= Δ &lt;= Perfect window.</summary>
+        Perfect = 0,
+        /// <summary>Correct response, correct side, Perfect window &lt; Δ &lt;= window + partial extension.</summary>
+        Partial = 1,
+        /// <summary>The attack connected: wrong response, wrong side, too early, too late or no answer.</summary>
+        Hit = 2,
+        /// <summary>
+        /// A press that matched no attack ("no attack incoming", or far too early for the next one).
+        /// GDD 2.4: no effect at all, no penalty, only the light swing sound.
+        /// </summary>
+        Whiff = 3,
+        /// <summary>
+        /// A press made while that response is locked out after an early press (user decision on DEV-05).
+        /// Returned by <see cref="CombatResolver.Submit"/> only: never raised through Judged, no sound,
+        /// does not extend the lockout and does not count for anti-mash.
+        /// </summary>
+        Ignored = 4,
+    }
+
+    /// <summary>Why an attack resolved as <see cref="CombatResult.Hit"/>.</summary>
+    public enum HitReason
+    {
+        /// <summary>Not a hit.</summary>
+        None = 0,
+        /// <summary>No press came for the attack at all.</summary>
+        Unanswered = 1,
+        /// <summary>The attack went unanswered after an early press (before the Partial window opened) and no later press answered it.</summary>
+        TooEarly = 2,
+        /// <summary>A press came after Δ fell below -lateTolerance.</summary>
+        TooLate = 3,
+        /// <summary>A press inside the window used the wrong response (e.g. Dodge against Saber).</summary>
+        WrongResponse = 4,
+        /// <summary>The correct response inside the window, but facing away from the attacker.</summary>
+        WrongSide = 5,
+    }
+
+    /// <summary>Helpers for <see cref="CombatSide"/>.</summary>
+    public static class CombatSides
+    {
+        /// <summary>Side of a point at horizontal offset <paramref name="dx"/> from the player. dx = 0 maps to <paramref name="whenZero"/>.</summary>
+        public static CombatSide FromOffset(float dx, CombatSide whenZero = CombatSide.Right)
+        {
+            if (dx < 0f) return CombatSide.Left;
+            if (dx > 0f) return CombatSide.Right;
+            return whenZero;
+        }
+
+        /// <summary>Side from a facing direction sign (negative = left, otherwise right).</summary>
+        public static CombatSide FromSign(int sign) => sign < 0 ? CombatSide.Left : CombatSide.Right;
+
+        /// <summary>Single-letter label used by logs and telemetry ("L" / "R").</summary>
+        public static string ToLetter(this CombatSide side) => side == CombatSide.Left ? "L" : "R";
+    }
+
+    /// <summary>
+    /// What the resolver needs to know about an attack type. Built from an
+    /// <see cref="AttackDefinition"/> asset (<see cref="AttackDefinition.ToSpec"/>) or directly in tests.
+    /// </summary>
+    public readonly struct AttackSpec
+    {
+        /// <summary>Display / telemetry name of the attack, e.g. "Saber".</summary>
+        public readonly string Name;
+        /// <summary>The only response that blocks this attack (GDD 2.3).</summary>
+        public readonly CombatResponse CorrectResponse;
+        /// <summary>Damage dealt to the player when the attack connects (GDD 2.6: normal attack 20).</summary>
+        public readonly int Damage;
+
+        /// <summary>Creates a spec.</summary>
+        public AttackSpec(string name, CombatResponse correctResponse, int damage)
+        {
+            Name = name ?? string.Empty;
+            CorrectResponse = correctResponse;
+            Damage = damage;
+        }
+    }
+
+    /// <summary>
+    /// One registered enemy attack waiting for a judgement. Created by
+    /// <see cref="CombatResolver.RegisterAttack"/>; the handle stays valid after resolution.
+    /// </summary>
+    public sealed class IncomingAttack
+    {
+        internal IncomingAttack(int id, AttackSpec spec, CombatSide side, double activeTime, double leadTime, object source)
+        {
+            Id = id;
+            Spec = spec;
+            Side = side;
+            ActiveTime = activeTime;
+            LeadTime = leadTime;
+            Source = source;
+        }
+
+        /// <summary>Unique id within one resolver.</summary>
+        public int Id { get; }
+        /// <summary>Attack type data.</summary>
+        public AttackSpec Spec { get; }
+        /// <summary>Side the attack comes from, fixed at registration.</summary>
+        public CombatSide Side { get; }
+        /// <summary>T = 0: start of the Active phase, on the game clock (dsp seconds).</summary>
+        public double ActiveTime { get; }
+        /// <summary>Lead time used for Tell 1 (telemetry only).</summary>
+        public double LeadTime { get; }
+        /// <summary>Whoever registered the attack (the enemy). Used to route results back.</summary>
+        public object Source { get; }
+        /// <summary>True once the attack has a judgement or was cancelled.</summary>
+        public bool IsResolved { get; internal set; }
+        /// <summary>True if it was cancelled (e.g. the enemy was staggered) rather than judged.</summary>
+        public bool IsCancelled { get; internal set; }
+        /// <summary>Δ of the most recent press that was too early for this attack, or NaN.</summary>
+        public double LastEarlyDelta { get; internal set; } = double.NaN;
+    }
+
+    /// <summary>
+    /// Immutable record of one judgement. Raised by <see cref="CombatResolver.Judged"/>; carries
+    /// every column of the telemetry row in the tech doc §4 that combat owns (attack, side, action,
+    /// action_side, delta_ms, result, lead_s), so TelemetryLogger can subscribe later without changes here.
+    /// </summary>
+    public readonly struct JudgementRecord
+    {
+        /// <summary>Outcome.</summary>
+        public readonly CombatResult Result;
+        /// <summary>Why it was a hit; <see cref="HitReason.None"/> otherwise.</summary>
+        public readonly HitReason Reason;
+        /// <summary>The attack judged, or null for a <see cref="CombatResult.Whiff"/> with no attack pending.</summary>
+        public readonly IncomingAttack Attack;
+        /// <summary>The response pressed, or null when the attack resolved without a press.</summary>
+        public readonly CombatResponse? Response;
+        /// <summary>The side the player faced when pressing, or null without a press.</summary>
+        public readonly CombatSide? PressSide;
+        /// <summary>Δ = t_active - (t_input - t_audio_offset) in seconds (positive = early). NaN when undefined.</summary>
+        public readonly double Delta;
+        /// <summary>Raw press time on the game clock, or NaN.</summary>
+        public readonly double PressTime;
+        /// <summary>Game-clock time at which the judgement was made.</summary>
+        public readonly double ResolvedAt;
+        /// <summary>True when the anti-mash rule halved the Perfect window for this press.</summary>
+        public readonly bool Mashed;
+
+        /// <summary>Creates a record.</summary>
+        public JudgementRecord(CombatResult result, HitReason reason, IncomingAttack attack,
+            CombatResponse? response, CombatSide? pressSide, double delta, double pressTime,
+            double resolvedAt, bool mashed)
+        {
+            Result = result;
+            Reason = reason;
+            Attack = attack;
+            Response = response;
+            PressSide = pressSide;
+            Delta = delta;
+            PressTime = pressTime;
+            ResolvedAt = resolvedAt;
+            Mashed = mashed;
+        }
+
+        /// <summary>True when <see cref="Delta"/> is defined.</summary>
+        public bool HasDelta => !double.IsNaN(Delta);
+
+        /// <summary>Δ in whole milliseconds (0 when undefined).</summary>
+        public int DeltaMs => HasDelta ? (int)Math.Round(Delta * 1000.0) : 0;
+
+        /// <summary>Source object of the judged attack, or null.</summary>
+        public object Source => Attack?.Source;
+
+        /// <inheritdoc />
+        public override string ToString()
+        {
+            string attack = Attack == null ? "no attack" : $"{Attack.Spec.Name} from {Attack.Side}";
+            string press = Response.HasValue ? $"{Response.Value} facing {PressSide}" : "no press";
+            string delta = HasDelta ? $"Δ {(DeltaMs >= 0 ? "+" : "")}{DeltaMs} ms" : "Δ n/a";
+            string reason = Reason == HitReason.None ? string.Empty : $" ({Reason})";
+            string mash = Mashed ? " [mashed: Perfect window halved]" : string.Empty;
+            return $"{Result.ToString().ToUpperInvariant()}{reason}  {attack}  {delta}  [{press}]{mash}";
+        }
+    }
+}

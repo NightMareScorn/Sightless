@@ -1,0 +1,95 @@
+using System;
+using Sightless.Audio;
+using Sightless.Core.Timing;
+using UnityEngine;
+
+namespace Sightless.Combat
+{
+    /// <summary>
+    /// Scene owner of combat for one room: takes the shared <see cref="DspGameClock"/>, creates the
+    /// <see cref="CombatResolver"/>, hands the clock to the <see cref="AudioCueScheduler"/>, ticks the
+    /// resolver each frame and re-raises its judgements. Enemies and the player's input glue find
+    /// everything they need here (dependency injection by serialized reference, no singletons).
+    ///
+    /// Runs late in the frame so enemy planning and input delivered this frame are seen before
+    /// unanswered attacks are expired.
+    /// </summary>
+    [DefaultExecutionOrder(100)]
+    [DisallowMultipleComponent]
+    public sealed class CombatDirector : MonoBehaviour
+    {
+        [Tooltip("The shared DEV-04 clock (also assigned to the InputReader). If empty, one on this GameObject is used or added.")]
+        [SerializeField] private DspGameClock clock;
+        [SerializeField] private CombatJudgementConfig judgementConfig;
+        [SerializeField] private CombatAudioConfig audioConfig;
+        [SerializeField] private AudioCueScheduler scheduler;
+        [Tooltip("The player; enemies measure side, pan and distance from this transform.")]
+        [SerializeField] private Transform player;
+
+        [Tooltip("t_audio_offset (ms) of GDD 3.4, subtracted from press times. Temporary home until AudioCalibration " +
+                 "(later task) measures it. Leave 0 if InputReader already applies it.")]
+        [SerializeField, Range(-200f, 300f)] private float audioOffsetMs;
+
+        private IGameClock _clock;
+        private CombatResolver _resolver;
+
+        /// <summary>Raised for every judgement (Perfect, Partial, Hit, Whiff). Telemetry hook (tech doc §4).</summary>
+        public event Action<JudgementRecord> Judged;
+
+        /// <summary>The resolver. Valid after Awake.</summary>
+        public CombatResolver Resolver => _resolver;
+        /// <summary>The shared game clock. Valid after Awake.</summary>
+        public IGameClock Clock => _clock;
+        /// <summary>The scheduler for enemy cues.</summary>
+        public AudioCueScheduler Scheduler => scheduler;
+        /// <summary>Combat audio tuning.</summary>
+        public CombatAudioConfig AudioConfig => audioConfig;
+        /// <summary>The player transform.</summary>
+        public Transform Player => player;
+
+        /// <summary>
+        /// Replaces the clock and resolver (tests or a Bootstrap-provided clock). Call before Start.
+        /// </summary>
+        public void Initialize(IGameClock gameClock)
+        {
+            if (_resolver != null) _resolver.Judged -= Relay;
+            _clock = gameClock ?? throw new ArgumentNullException(nameof(gameClock));
+            JudgementWindows windows = judgementConfig != null ? judgementConfig.Windows : JudgementWindows.GddDefault;
+            float grace = judgementConfig != null ? judgementConfig.UnansweredGraceSeconds : 0.05f;
+            float lockout = judgementConfig != null ? judgementConfig.EarlyPressLockoutSeconds : 0.2f;
+            _resolver = new CombatResolver(_clock, windows, grace, lockout) { AudioOffsetSeconds = audioOffsetMs / 1000.0 };
+            _resolver.Judged += Relay;
+            if (scheduler != null) scheduler.SetClock(_clock);
+        }
+
+        private void Awake()
+        {
+            if (judgementConfig == null) Debug.LogWarning("[CombatDirector] no CombatJudgementConfig; using GDD defaults.", this);
+            if (scheduler == null) Debug.LogError("[CombatDirector] no AudioCueScheduler assigned; tells cannot play.", this);
+            if (player == null) Debug.LogError("[CombatDirector] no player transform assigned.", this);
+            if (_resolver != null) return;
+            if (clock == null && !TryGetComponent(out clock)) clock = gameObject.AddComponent<DspGameClock>();
+            Initialize(clock);
+        }
+
+        private void Update()
+        {
+            // Live tuning from the inspector / config asset.
+            if (judgementConfig != null)
+            {
+                _resolver.Windows = judgementConfig.Windows;
+                _resolver.UnansweredGraceSeconds = judgementConfig.UnansweredGraceSeconds;
+                _resolver.EarlyPressLockoutSeconds = judgementConfig.EarlyPressLockoutSeconds;
+            }
+            _resolver.AudioOffsetSeconds = audioOffsetMs / 1000.0;
+            _resolver.Tick();
+        }
+
+        private void OnDestroy()
+        {
+            if (_resolver != null) _resolver.Judged -= Relay;
+        }
+
+        private void Relay(JudgementRecord record) => Judged?.Invoke(record);
+    }
+}
