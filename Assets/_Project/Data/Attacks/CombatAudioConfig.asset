@@ -22,17 +22,30 @@ MonoBehaviour:
     nearCutoffHz: 22000
     farCutoffHz: 2000
   swapStereo: 0
-  perfectClip: {fileID: 8300000, guid: b366153fc7a72bb43ae061df4721d4de, type: 3}
-  partialClip: {fileID: 8300000, guid: 833f0b4d18c4f444a9d5dbacd5d0671b, type: 3}
-  whiffClip: {fileID: 8300000, guid: e9e767a31c3a1b34eac4f5b70b0ef3b4, type: 3}
+  perfectTransients:
+  - {fileID: 8300000, guid: a1e4edbfe561338438a012be28d409f9, type: 3}
+  - {fileID: 8300000, guid: e94c4713a487da5479c28be08c74ece7, type: 3}
+  - {fileID: 8300000, guid: a38cb3d24b1b20943827eb072c71a5ee, type: 3}
+  perfectRings:
+  - {fileID: 8300000, guid: e67292c55dbe6fc4b994719c66316a15, type: 3}
+  - {fileID: 8300000, guid: 54251b487278d944a8c951ec2188f9b9, type: 3}
+  perfectSparks: {fileID: 8300000, guid: cce1d6b3d85d45743b43c04f405792bf, type: 3}
+  perfectRingDelaySeconds: 0.003
+  perfectSparksDelaySeconds: 0.02
+  partialClips:
+  - {fileID: 8300000, guid: 60acb7f3a5debef4bafed0a63764c108, type: 3}
+  - {fileID: 8300000, guid: 7a03efdd976cd6846a1f0505b64ddedb, type: 3}
+  whiffClips:
+  - {fileID: 8300000, guid: 7fdb8a3306c5a2d4a9d868e00f80cb9d, type: 3}
+  - {fileID: 8300000, guid: 98a5bb59f1139214188bed65b559b31d, type: 3}
   earlyWhiffClip: {fileID: 8300000, guid: 3c648e11edf647e28cf864886f5f37ba, type: 3}
   hitTakenClip: {fileID: 8300000, guid: 9ef8508d7e3b2cc4d9be17b2aa3e2c79, type: 3}
-  perfectVolumeDb: 0
-  partialVolumeDb: -2
-  whiffVolumeDb: -8
+  perfectVolumeDb: -4
+  partialVolumeDb: -4
+  whiffVolumeDb: -4
   earlyWhiffVolumeDb: -18
   hitTakenVolumeDb: 0
   resultPanTowardAttack: 0.3
   streakSemitoneStep: 1
   streakResetSeconds: 1
-  streakMaxSteps: 7
+  streakMaxSteps: 4

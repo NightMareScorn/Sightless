@@ -126,6 +126,27 @@ namespace Sightless.Audio
         }
 
         /// <summary>
+        /// Plays a reactive cue <paramref name="delaySeconds"/> from now: the later layers of a result
+        /// sound (the ring and the sparks of a Perfect, GDD 3.5). Returns an invalid handle if the
+        /// clip is null.
+        /// </summary>
+        public ScheduledCue PlayAfter(AudioClip clip, double delaySeconds, in CueMix mix)
+        {
+            if (clip == null) return default;
+            if (delaySeconds <= 0.0) return PlayNow(clip, mix);
+            double now = Clock.Now;
+            double start = now + delaySeconds;
+            Voice v = AcquireVoice(now);
+            Apply(v, clip, mix);
+            if (clip.loadState != AudioDataLoadState.Loaded) clip.LoadAudioData();
+            v.Source.PlayScheduled(start);
+            v.CueId = _nextId++;
+            v.StartTime = start;
+            v.EndTime = start + clip.length / Mathf.Max(Mathf.Abs(mix.Pitch), 0.01f) + END_MARGIN_SECONDS;
+            return new ScheduledCue(v.CueId, start);
+        }
+
+        /// <summary>
         /// Cancels a cue that has not started yet (e.g. the enemy was staggered before Tell 2).
         /// Returns false if it already started, finished or the handle is invalid. A cue already
         /// sounding is left alone so a tell is never cut off mid-sound.

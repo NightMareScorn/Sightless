@@ -16,9 +16,13 @@ MonoBehaviour:
   correctResponse: 0
   leadTimeSeconds: 1
   tell2OffsetSeconds: 0.25
-  tell1Clip: {fileID: 8300000, guid: c98bbbad109194849b6b9bc337130999, type: 3}
-  tell2Clip: {fileID: 8300000, guid: ca5a77ede37988f44b70d9a702826125, type: 3}
+  tell1Clips:
+  - {fileID: 8300000, guid: 908016b601a427442ba9a5cf1375abfd, type: 3}
+  - {fileID: 8300000, guid: 5f60130f5349fbf4fa605ea393d23239, type: 3}
+  tell2Clips:
+  - {fileID: 8300000, guid: 1d3163225ac21db4892d226cbe09e238, type: 3}
+  - {fileID: 8300000, guid: ed69962135dcbc1499ab6ee04d37173b, type: 3}
   pitchVariation: 0.03
-  tellVolumeDb: 0
+  tellVolumeDb: -4
   damage: 20
   staggerSeconds: 0.6

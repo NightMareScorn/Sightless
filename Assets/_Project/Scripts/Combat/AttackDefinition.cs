@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Sightless.Combat
@@ -26,11 +28,13 @@ namespace Sightless.Combat
         [Tooltip("Tell 2 (the swing) plays this many seconds before T. GDD 3.1: 0.25 s.")]
         [SerializeField, Min(0f)] private float tell2OffsetSeconds = 0.25f;
 
-        [Tooltip("Tell 1: weapon, side, distance. Saber: blade drawn from its sheath (GDD 3.2).")]
-        [SerializeField] private AudioClip tell1Clip;
+        [Tooltip("Tell 1 variants: weapon, side, distance. Saber: blade drawn from its sheath, left natural (GDD 3.2). " +
+                 "One is picked per attack.")]
+        [SerializeField] private AudioClip[] tell1Clips = Array.Empty<AudioClip>();
 
-        [Tooltip("Tell 2: when it lands. Saber: low long whoosh, ~200-800 Hz, ~0.4 s (GDD 3.2).")]
-        [SerializeField] private AudioClip tell2Clip;
+        [Tooltip("Tell 2 variants: when it lands. Saber: low long whoosh, ~200-800 Hz, ~0.4 s (GDD 3.2). " +
+                 "One is picked per attack.")]
+        [SerializeField] private AudioClip[] tell2Clips = Array.Empty<AudioClip>();
 
         [Tooltip("Random pitch variation (fraction) per tell. GDD 3.2: ±3%; Darts must use 0 (pitch is information).")]
         [SerializeField, Range(0f, 0.1f)] private float pitchVariation = 0.03f;
@@ -53,10 +57,10 @@ namespace Sightless.Combat
         public float LeadTimeSeconds => leadTimeSeconds;
         /// <summary>Seconds from Tell 2 to T.</summary>
         public float Tell2OffsetSeconds => tell2OffsetSeconds;
-        /// <summary>Tell 1 clip.</summary>
-        public AudioClip Tell1Clip => tell1Clip;
-        /// <summary>Tell 2 clip.</summary>
-        public AudioClip Tell2Clip => tell2Clip;
+        /// <summary>Tell 1 variants.</summary>
+        public IReadOnlyList<AudioClip> Tell1Clips => tell1Clips;
+        /// <summary>Tell 2 variants.</summary>
+        public IReadOnlyList<AudioClip> Tell2Clips => tell2Clips;
         /// <summary>Pitch variation fraction (0.03 = ±3%).</summary>
         public float PitchVariation => pitchVariation;
         /// <summary>Tell volume (dB).</summary>
