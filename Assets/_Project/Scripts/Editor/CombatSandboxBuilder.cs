@@ -26,7 +26,8 @@ namespace Sightless.EditorTools
         private const string RHYTHM_PATH = DATA_DIR + "/Rhythm_SaberBandit.asset";
         private const string JUDGEMENT_PATH = DATA_DIR + "/CombatJudgementConfig.asset";
         private const string AUDIO_CONFIG_PATH = DATA_DIR + "/CombatAudioConfig.asset";
-        private const string SFX_DIR = "Assets/_Project/Audio/SFX/_placeholder";
+        private const string SFX_DIR = "Assets/_Project/Audio/SFX";
+        private const string PLACEHOLDER_DIR = SFX_DIR + "/_placeholder";
         private const string SCENE_PATH = "Assets/_Project/Scenes/Sandbox/CombatSandbox.unity";
         private const string PLAYER_PREFAB_PATH = "Assets/_Project/Prefabs/Player.prefab";
         private const string BLOCK_TEXTURE_PATH = "Assets/_Project/Art/Tiles/tile_greybox.png";
@@ -44,18 +45,21 @@ namespace Sightless.EditorTools
         public static void Build()
         {
             AttackDefinition attack = GetOrCreate<AttackDefinition>(ATTACK_PATH);
-            FillClip(attack, "tell1Clip", "sfx_saber_tell1_ph.wav");
-            FillClip(attack, "tell2Clip", "sfx_saber_tell2_ph.wav");
+            FillClips(attack, "tell1Clips", "sfx_saber_tell1_a.wav", "sfx_saber_tell1_b.wav");
+            FillClips(attack, "tell2Clips", "sfx_saber_tell2_a.wav", "sfx_saber_tell2_b.wav");
 
             EnemyRhythm rhythm = GetOrCreate<EnemyRhythm>(RHYTHM_PATH);
             CombatJudgementConfig judgement = GetOrCreate<CombatJudgementConfig>(JUDGEMENT_PATH);
 
             CombatAudioConfig audio = GetOrCreate<CombatAudioConfig>(AUDIO_CONFIG_PATH);
-            FillClip(audio, "perfectClip", "sfx_parry_perfect_ph.wav");
-            FillClip(audio, "partialClip", "sfx_parry_partial_ph.wav");
-            FillClip(audio, "whiffClip", "sfx_sword_whiff_ph.wav");
-            FillClip(audio, "earlyWhiffClip", "sfx_sword_whiff_early_ph.wav");
-            FillClip(audio, "hitTakenClip", "sfx_hit_taken_ph.wav");
+            FillClips(audio, "perfectTransients", "sfx_perfect_transient_a.wav", "sfx_perfect_transient_b.wav",
+                "sfx_perfect_transient_c.wav");
+            FillClips(audio, "perfectRings", "sfx_perfect_ring_a.wav", "sfx_perfect_ring_b.wav");
+            FillClip(audio, "perfectSparks", $"{SFX_DIR}/sfx_perfect_sparks.wav");
+            FillClips(audio, "partialClips", "sfx_partial_a.wav", "sfx_partial_b.wav");
+            FillClips(audio, "whiffClips", "sfx_whiff_a.wav", "sfx_whiff_b.wav");
+            FillClip(audio, "earlyWhiffClip", $"{PLACEHOLDER_DIR}/sfx_sword_whiff_early_ph.wav");
+            FillClip(audio, "hitTakenClip", $"{PLACEHOLDER_DIR}/sfx_hit_taken_ph.wav");
 
             var unlit = AssetDatabase.LoadAssetAtPath<Material>(UNLIT_MATERIAL_PATH);
             if (unlit == null) throw new InvalidOperationException($"Missing {UNLIT_MATERIAL_PATH}");
@@ -218,24 +222,44 @@ namespace Sightless.EditorTools
             return asset;
         }
 
-        /// <summary>Assigns a placeholder clip only when the slot is empty, so AUD-02 clips are never overwritten.</summary>
-        private static void FillClip(UnityEngine.Object target, string field, string fileName)
+        /// <summary>Assigns a clip only when the slot is empty, so clips chosen by hand are never overwritten.</summary>
+        private static void FillClip(UnityEngine.Object target, string field, string path)
         {
             var so = new SerializedObject(target);
             SerializedProperty prop = so.FindProperty(field);
             if (prop.objectReferenceValue != null) return;
 
-            string path = $"{SFX_DIR}/{fileName}";
-            AssetDatabase.ImportAsset(path);
-            var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
-            if (clip == null)
-            {
-                Debug.LogWarning($"[CombatSandboxBuilder] {path} not found; run `python tools/audio/gen_placeholder_sfx.py`.");
-                return;
-            }
+            AudioClip clip = LoadClip(path);
+            if (clip == null) return;
             prop.objectReferenceValue = clip;
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(target);
+        }
+
+        /// <summary>Fills a list of variants (files in <see cref="SFX_DIR"/>) only when the list is empty.</summary>
+        private static void FillClips(UnityEngine.Object target, string field, params string[] fileNames)
+        {
+            var so = new SerializedObject(target);
+            SerializedProperty prop = so.FindProperty(field);
+            if (prop.arraySize > 0) return;
+
+            foreach (string fileName in fileNames)
+            {
+                AudioClip clip = LoadClip($"{SFX_DIR}/{fileName}");
+                if (clip == null) continue;
+                prop.InsertArrayElementAtIndex(prop.arraySize);
+                prop.GetArrayElementAtIndex(prop.arraySize - 1).objectReferenceValue = clip;
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(target);
+        }
+
+        private static AudioClip LoadClip(string path)
+        {
+            AssetDatabase.ImportAsset(path);
+            var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+            if (clip == null) Debug.LogWarning($"[CombatSandboxBuilder] {path} not found.");
+            return clip;
         }
 
         private static void SetRef(UnityEngine.Object target, string field, UnityEngine.Object value)

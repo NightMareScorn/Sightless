@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Sightless.Audio
@@ -16,18 +18,29 @@ namespace Sightless.Audio
         [SerializeField] private bool swapStereo;
 
         [Header("Result sounds (GDD 3.5)")]
-        [Tooltip("Perfect: bright clang + 0.4 s ring + sparks.")]
-        [SerializeField] private AudioClip perfectClip;
-        [Tooltip("Partial: dull, short, lower clack, no ring.")]
-        [SerializeField] private AudioClip partialClip;
-        [Tooltip("No attack: light sword swing, no impact.")]
-        [SerializeField] private AudioClip whiffClip;
+        [Tooltip("Perfect, layer 1 of 3: the bright clang of two blades. One variant is picked per Perfect.")]
+        [SerializeField] private AudioClip[] perfectTransients = Array.Empty<AudioClip>();
+        [Tooltip("Perfect, layer 2 of 3: the ~0.4 s ring. Only Perfect rings, so this is what tells it from Partial.")]
+        [SerializeField] private AudioClip[] perfectRings = Array.Empty<AudioClip>();
+        [Tooltip("Perfect, layer 3 of 3: small crackle of sparks.")]
+        [SerializeField] private AudioClip perfectSparks;
+        [Tooltip("The ring starts this long after the clang, so the clang leads (s).")]
+        [SerializeField, Range(0f, 0.05f)] private float perfectRingDelaySeconds = 0.003f;
+        [Tooltip("The sparks start this long after the clang (s).")]
+        [SerializeField, Range(0f, 0.1f)] private float perfectSparksDelaySeconds = 0.02f;
+        [Tooltip("Partial: dull, short, lower clack, no ring. One variant is picked per Partial.")]
+        [SerializeField] private AudioClip[] partialClips = Array.Empty<AudioClip>();
+        [Tooltip("No attack: light sword swing, no impact. One variant is picked per swing.")]
+        [SerializeField] private AudioClip[] whiffClips = Array.Empty<AudioClip>();
         [Tooltip("Early press while an attack is coming (Whiff that carries an attack): a short (~80 ms) tick, " +
                  "so it does not mask Tell 2. Falls back to the whiff clip when empty.")]
         [SerializeField] private AudioClip earlyWhiffClip;
         [Tooltip("Hit taken: flesh + low boom.")]
         [SerializeField] private AudioClip hitTakenClip;
 
+        [Tooltip("Volume of all three Perfect layers. The AUD-02 files are levelled against each other, so result " +
+                 "sounds and tells can share one value; about -4 dB leaves room for Tell 2 and the clang, which " +
+                 "both peak at the moment the attack lands.")]
         [SerializeField, Range(-24f, 6f)] private float perfectVolumeDb = 0f;
         [SerializeField, Range(-24f, 6f)] private float partialVolumeDb = -2f;
         [Tooltip("Player sounds are small and centred (GDD 3.3).")]
@@ -46,21 +59,30 @@ namespace Sightless.Audio
         [SerializeField, Range(0f, 2f)] private float streakSemitoneStep = 1f;
         [Tooltip("The streak resets after this many seconds without a Perfect. GDD 3.5: 1 s.")]
         [SerializeField, Min(0f)] private float streakResetSeconds = 1f;
-        [Tooltip("Cap on streak steps, so a long streak does not leave the clip's range. Not in the GDD.")]
-        [SerializeField, Min(0)] private int streakMaxSteps = 7;
+        [Tooltip("Cap on streak steps. 4 keeps the ring (1-2 kHz) below the Tell 2 band of the Spear (2-4 kHz). Not in the GDD.")]
+        [SerializeField, Min(0)] private int streakMaxSteps = 4;
 
         /// <summary>GDD 3.3 spatial settings.</summary>
         public SpatialAudioSettings Spatial => spatial;
         /// <summary>True when left and right are swapped.</summary>
         public bool SwapStereo => swapStereo;
-        /// <summary>Perfect clip.</summary>
-        public AudioClip PerfectClip => perfectClip;
-        /// <summary>Partial clip.</summary>
-        public AudioClip PartialClip => partialClip;
-        /// <summary>Whiff clip.</summary>
-        public AudioClip WhiffClip => whiffClip;
-        /// <summary>Early-whiff clip, or the whiff clip when none is assigned.</summary>
-        public AudioClip EarlyWhiffClip => earlyWhiffClip != null ? earlyWhiffClip : whiffClip;
+        /// <summary>Perfect layer 1: clang variants.</summary>
+        public IReadOnlyList<AudioClip> PerfectTransients => perfectTransients;
+        /// <summary>Perfect layer 2: ring variants.</summary>
+        public IReadOnlyList<AudioClip> PerfectRings => perfectRings;
+        /// <summary>Perfect layer 3: sparks.</summary>
+        public AudioClip PerfectSparks => perfectSparks;
+        /// <summary>Delay of the ring after the clang (s).</summary>
+        public float PerfectRingDelaySeconds => perfectRingDelaySeconds;
+        /// <summary>Delay of the sparks after the clang (s).</summary>
+        public float PerfectSparksDelaySeconds => perfectSparksDelaySeconds;
+        /// <summary>Partial variants.</summary>
+        public IReadOnlyList<AudioClip> PartialClips => partialClips;
+        /// <summary>Whiff variants.</summary>
+        public IReadOnlyList<AudioClip> WhiffClips => whiffClips;
+        /// <summary>Early-whiff clip, or the first whiff variant when none is assigned.</summary>
+        public AudioClip EarlyWhiffClip =>
+            earlyWhiffClip != null ? earlyWhiffClip : (whiffClips.Length > 0 ? whiffClips[0] : null);
         /// <summary>Hit-taken clip.</summary>
         public AudioClip HitTakenClip => hitTakenClip;
         /// <summary>Perfect volume (dB).</summary>

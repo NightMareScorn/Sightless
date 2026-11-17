@@ -42,6 +42,8 @@ namespace Sightless.Enemies
         private int _slashIndex;
         private double _staggerEnd = double.NegativeInfinity;
         private System.Random _rng;
+        private int _lastTell1 = -1;
+        private int _lastTell2 = -1;
 
         /// <summary>A slash from this bandit connected. Health subscribes later (DEV-08).</summary>
         public event Action<JudgementRecord> PlayerHit;
@@ -148,8 +150,14 @@ namespace Sightless.Enemies
             AudioCueScheduler scheduler = combat.Scheduler;
             var cues = new SlashCues
             {
-                Tell1 = scheduler != null ? scheduler.Schedule(attack.Tell1Clip, activeTime - attack.LeadTimeSeconds, tell1) : default,
-                Tell2 = scheduler != null ? scheduler.Schedule(attack.Tell2Clip, activeTime - attack.Tell2OffsetSeconds, tell2) : default,
+                Tell1 = scheduler != null
+                    ? scheduler.Schedule(VariantPicker.Pick(attack.Tell1Clips, ref _lastTell1, (float)_rng.NextDouble()),
+                        activeTime - attack.LeadTimeSeconds, tell1)
+                    : default,
+                Tell2 = scheduler != null
+                    ? scheduler.Schedule(VariantPicker.Pick(attack.Tell2Clips, ref _lastTell2, (float)_rng.NextDouble()),
+                        activeTime - attack.Tell2OffsetSeconds, tell2)
+                    : default,
             };
             _live.Add(combat.Resolver.RegisterAttack(attack.ToSpec(), side, activeTime, attack.LeadTimeSeconds, this), cues);
         }
