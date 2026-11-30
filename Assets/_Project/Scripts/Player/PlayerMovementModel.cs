@@ -29,7 +29,7 @@ namespace Sightless.Player
     /// Transitions (all others are impossible):
     /// None → Roll (Dodge on ground), None → AirDash (Dodge in air, one per airtime),
     /// Roll → None (Jump in the roll's last RollJumpCancelFraction; the air-dash cannot be cancelled),
-    /// None/AirDash → LedgeClimb (auto grab), None → HardLanding (fall &gt; 8 u),
+    /// None → HardLanding (fall &gt; 8 u),
     /// HardLanding → Roll (Dodge within the landing window), and every action → None when it ends.
     /// </summary>
     public enum MovementAction
@@ -40,8 +40,6 @@ namespace Sightless.Player
         Roll,
         /// <summary>Horizontal air-dash, no gravity, i-frames at the start (GDD 2.2).</summary>
         AirDash,
-        /// <summary>Automatic climb onto a grabbed ledge (GDD 2.1).</summary>
-        LedgeClimb,
         /// <summary>Stagger after a fall higher than the hard-landing height (GDD 2.1).</summary>
         HardLanding,
     }
@@ -49,7 +47,7 @@ namespace Sightless.Player
     /// <summary>
     /// Pure movement rules of the Disciple, with no Unity physics: run with ground and
     /// air acceleration, jump, double jump, variable jump, faster fall with apex hang,
-    /// coyote time and jump buffer (GDD 2.1, 2.8), plus roll, air-dash, ledge climb,
+    /// coyote time and jump buffer (GDD 2.1, 2.8), plus roll, air-dash,
     /// drop-through and hard landing (GDD 2.1, 2.2). Collision is done by
     /// <see cref="KinematicMover2D"/>; the caller feeds its result back through
     /// <see cref="ApplyCollisions"/>. One call to <see cref="Tick"/> per fixed step.
@@ -73,9 +71,6 @@ namespace Sightless.Player
         private int _actionDirection = 1;
         private float _moveX;
         private float _airPeakY = float.NaN;
-        private Vector2 _climbFrom;
-        private Vector2 _climbTo;
-        private Vector2 _climbPosition;
 
         /// <summary>Raised when a jump starts. The argument is true for an air (double) jump.</summary>
         public event Action<bool> Jumped;
@@ -85,9 +80,6 @@ namespace Sightless.Player
 
         /// <summary>Raised when a Dodge starts; the argument is <see cref="MovementAction.Roll"/> or <see cref="MovementAction.AirDash"/>.</summary>
         public event Action<MovementAction> DodgeStarted;
-
-        /// <summary>Raised when a ledge is grabbed and the climb starts. The argument is the ledge side, 1 right or -1 left.</summary>
-        public event Action<int> LedgeClimbStarted;
 
         /// <summary>Raised when holding Down drops through a one-way platform.</summary>
         public event Action DroppedThrough;
@@ -115,9 +107,6 @@ namespace Sightless.Player
 
         /// <summary>True during a roll or an air-dash.</summary>
         public bool IsDodging => CurrentAction == MovementAction.Roll || CurrentAction == MovementAction.AirDash;
-
-        /// <summary>True while climbing onto a ledge; collisions are not applied during the climb.</summary>
-        public bool IsClimbingLedge => CurrentAction == MovementAction.LedgeClimb;
 
         /// <summary>
         /// True during the i-frames of a roll (first 0.2 s) or an air-dash (first 0.12 s), GDD 2.2.
@@ -176,8 +165,7 @@ namespace Sightless.Player
         /// <summary>
         /// Advances the rules by one step and returns the displacement to attempt this step.
         /// The displacement uses the average of start and end velocity, so jump heights
-        /// match the config exactly at any step length. During a ledge climb the
-        /// displacement follows the climb path and must be applied without collision.
+        /// match the config exactly at any step length.
         /// </summary>
         /// <param name="input">Input sampled for this step.</param>
         /// <param name="deltaTime">Step length, s (the fixed timestep).</param>
@@ -189,9 +177,6 @@ namespace Sightless.Player
             _timeSinceDodgePressed = input.DodgePressed ? 0f : _timeSinceDodgePressed + deltaTime;
             _dropThroughLeft = Mathf.Max(0f, _dropThroughLeft - deltaTime);
             _moveX = Mathf.Clamp(input.MoveX, -1f, 1f);
-
-            if (CurrentAction == MovementAction.LedgeClimb)
-                return TickLedgeClimb(deltaTime);
 
             // The cooldown runs from the end of a dodge, not its start.
             if (!IsDodging)
@@ -268,14 +253,11 @@ namespace Sightless.Player
         /// <summary>
         /// Applies what the mover hit this step: stops velocity into walls and ceilings,
         /// updates ground state, refills air jumps and air-dashes on landing, and starts the
-        /// hard-landing stagger after a long fall. Ignored during a ledge climb.
+        /// hard-landing stagger after a long fall.
         /// </summary>
         /// <param name="result">Result of <see cref="KinematicMover2D.Move"/> for this step.</param>
         public void ApplyCollisions(in MoveResult result)
         {
-            if (CurrentAction == MovementAction.LedgeClimb)
-                return;
-
             Vector2 v = Velocity;
 
             if (result.HitCeiling && v.y > 0f)
@@ -315,79 +297,6 @@ namespace Sightless.Player
                 if (fallHeight > _config.HardLandingHeight && CurrentAction == MovementAction.None)
                     BeginHardLanding();
             }
-        }
-
-        /// <summary>
-        /// Whether this step's collision result allows an automatic ledge grab (GDD 2.1):
-        /// airborne, not rising, free or air-dashing, and pressed against a wall.
-        /// The caller then asks <see cref="KinematicMover2D.TryFindLedge"/> for a ledge
-        /// within reach and calls <see cref="BeginLedgeClimb"/>.
-        /// </summary>
-        /// <param name="result">Result of the move this step, after <see cref="ApplyCollisions"/>.</param>
-        /// <param name="direction">Side of the wall: 1 right, -1 left, 0 none.</param>
-        public bool CanGrabLedge(in MoveResult result, out int direction)
-        {
-            direction = result.HitWallRight ? 1 : result.HitWallLeft ? -1 : 0;
-            if (direction == 0 || IsGrounded)
-                return false;
-            if (CurrentAction != MovementAction.None && CurrentAction != MovementAction.AirDash)
-                return false;
-            return Velocity.y <= 0f;
-        }
-
-        /// <summary>
-        /// Starts the climb from <paramref name="from"/> to <paramref name="to"/> (collider centres),
-        /// taking <see cref="PlayerMovementConfig.LedgeClimbTime"/>. Ends an air-dash in progress.
-        /// </summary>
-        public void BeginLedgeClimb(Vector2 from, Vector2 to)
-        {
-            if (IsDodging) _dodgeCooldownLeft = _config.DodgeCooldown;
-
-            int dir = to.x >= from.x ? 1 : -1;
-            CurrentAction = MovementAction.LedgeClimb;
-            _actionElapsed = 0f;
-            _actionDirection = dir;
-            FacingDirection = dir;
-            _climbFrom = from;
-            _climbTo = to;
-            _climbPosition = from;
-            _canCutJump = false;
-            _airPeakY = float.NaN; // climbing up is not a fall
-            Velocity = Vector2.zero;
-            LedgeClimbStarted?.Invoke(dir);
-        }
-
-        /// <summary>
-        /// Position on the climb path at progress <paramref name="t"/> (0-1): rise straight up
-        /// for the first <paramref name="riseFraction"/> of the climb, then move over the ledge.
-        /// </summary>
-        public static Vector2 LedgeClimbPath(Vector2 from, Vector2 to, float t, float riseFraction)
-        {
-            riseFraction = Mathf.Clamp(riseFraction, 0.01f, 0.99f);
-            float rise = Mathf.Clamp01(t / riseFraction);
-            float over = Mathf.Clamp01((t - riseFraction) / (1f - riseFraction));
-            return new Vector2(Mathf.Lerp(from.x, to.x, over), Mathf.Lerp(from.y, to.y, rise));
-        }
-
-        private Vector2 TickLedgeClimb(float deltaTime)
-        {
-            _actionElapsed += deltaTime;
-            bool done = _actionElapsed >= _config.LedgeClimbTime - TIME_EPSILON;
-            float t = done ? 1f : _actionElapsed / _config.LedgeClimbTime;
-
-            Vector2 next = LedgeClimbPath(_climbFrom, _climbTo, t, _config.LedgeClimbRiseFraction);
-            Vector2 delta = next - _climbPosition;
-            _climbPosition = next;
-            Velocity = Vector2.zero;
-
-            if (done)
-            {
-                // The next ApplyCollisions finds the ledge top and lands (Landed with 0 fall height).
-                CurrentAction = MovementAction.None;
-                _actionElapsed = 0f;
-            }
-
-            return delta;
         }
 
         private void FinishExpiredAction(ref Vector2 v)

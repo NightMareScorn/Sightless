@@ -65,7 +65,7 @@ namespace Sightless.Player
     /// vertical), stopping at walls with a small skin gap. Adds the two forgiving
     /// corrections of GDD 2.8: corner correction (rising into the edge of a ceiling
     /// nudges sideways) and ledge pop (feet catching a ledge top in the air step up).
-    /// Also finds grabbable ledges (GDD 2.1) and lands on one-way platforms.
+    /// Also lands on one-way platforms.
     /// </summary>
     public sealed class KinematicMover2D
     {
@@ -74,7 +74,6 @@ namespace Sightless.Player
         private readonly IBoxCaster _caster;
         private readonly PlayerMovementConfig _config;
         private readonly Vector2 _castSize;
-        private readonly Vector2 _colliderSize;
 
         /// <summary>Creates a mover for a box of <paramref name="colliderSize"/> units.</summary>
         public KinematicMover2D(IBoxCaster caster, Vector2 colliderSize, PlayerMovementConfig config)
@@ -83,7 +82,6 @@ namespace Sightless.Player
             _config = config != null ? config : throw new ArgumentNullException(nameof(config));
 
             float skin = config.SkinWidth;
-            _colliderSize = colliderSize;
             _castSize = new Vector2(colliderSize.x - 2f * skin, colliderSize.y - 2f * skin);
         }
 
@@ -158,50 +156,6 @@ namespace Sightless.Player
             }
 
             return pos - new Vector2(0f, dy);
-        }
-
-        /// <summary>
-        /// Looks for a ledge the Disciple can grab (GDD 2.1): a wall right in front on
-        /// <paramref name="direction"/> whose top lies within
-        /// <see cref="PlayerMovementConfig.LedgeGrabReach"/> of the hands (the top of the
-        /// collider), with room to rise and to stand on the ledge. Only solids count;
-        /// one-way platforms are never grabbed.
-        /// </summary>
-        /// <param name="center">Collider centre now.</param>
-        /// <param name="direction">1 for a wall on the right, -1 on the left.</param>
-        /// <param name="standCenter">Collider centre standing on the ledge, the end of the climb.</param>
-        public bool TryFindLedge(Vector2 center, int direction, out Vector2 standCenter)
-        {
-            standCenter = center;
-            if (direction == 0)
-                return false;
-
-            float skin = _config.SkinWidth;
-            float reach = _config.LedgeGrabReach;
-            var side = new Vector2(direction > 0 ? 1f : -1f, 0f);
-
-            // 1. A wall right in front (the mover leaves the inner box one skin away from it).
-            if (!_caster.Cast(center, _castSize, side, 3f * skin, out _))
-                return false;
-
-            // 2. Room to rise until the feet clear the highest grabbable ledge top (hands + reach).
-            float rise = _colliderSize.y + reach + skin;
-            if (_caster.Cast(center, _castSize, Vector2.up, rise + skin, out _))
-                return false;
-            Vector2 raised = center + Vector2.up * rise;
-
-            // 3. Room to move over the ledge far enough for the whole collider to stand on it.
-            float over = _colliderSize.x + 2f * skin;
-            if (_caster.Cast(raised, _castSize, side, over + skin, out _))
-                return false;
-            Vector2 above = raised + side * over;
-
-            // 4. The ledge top must also be no lower than hands - reach.
-            if (!_caster.Cast(above, _castSize, Vector2.down, 2f * reach + 2f * skin, out float hit))
-                return false;
-
-            standCenter = above - new Vector2(0f, Mathf.Max(0f, hit - skin));
-            return true;
         }
 
         /// <summary>

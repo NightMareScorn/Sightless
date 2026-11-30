@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Sightless.Tests.Player
 {
     /// <summary>
-    /// DEV-03: roll and air-dash (GDD 2.2), hard landing, drop-through and ledge climb
+    /// DEV-03: roll and air-dash (GDD 2.2), hard landing and drop-through
     /// (GDD 2.1), against the default config. Ground is a flat floor at y = 0; positions
     /// fed back to the model are tracked here from the returned displacements.
     /// </summary>
@@ -19,7 +19,6 @@ namespace Sightless.Tests.Player
         private const int DASH_IFRAME_STEPS = 7;  // 0.12 s rounds down to 7 steps (0.117 s)
         private const int COOLDOWN_STEPS = 21;    // 0.35 s
         private const int STUN_STEPS = 15;        // 0.25 s
-        private const int CLIMB_STEPS = 12;       // 0.2 s
         private const int DROP_STEPS = 12;        // 0.2 s
         private const int HOLD_STEPS = 18;        // 0.3 s hold to drop through (GDD 2.9)
         private const int ROLL_CANCEL_OPEN_STEP = 14; // first step starting at >= 0.3 × (1 - 0.33) = 0.201 s
@@ -464,90 +463,6 @@ namespace Sightless.Tests.Player
             for (int i = 0; i < 3; i++) StepInAir(In()); // one spare step for float rounding
 
             Assert.IsFalse(_model.IsDroppingThrough);
-        }
-
-        // ---------- ledge grab and climb (GDD 2.1) ----------
-
-        [Test]
-        public void CanGrabLedge_FallingAgainstWall_True()
-        {
-            StartAirborneAt(5f);
-            StepInAir(In(moveX: 1f));
-
-            bool can = _model.CanGrabLedge(new MoveResult { HitWallRight = true }, out int dir);
-
-            Assert.IsTrue(can);
-            Assert.AreEqual(1, dir);
-        }
-
-        [Test]
-        public void CanGrabLedge_RisingOrGroundedOrNoWall_False()
-        {
-            StartAirborneAt(0f);
-            _model.ResetState(grounded: true);
-            Step(In(jump: true, held: true)); // rising
-            Assert.IsFalse(_model.CanGrabLedge(new MoveResult { HitWallRight = true }, out _), "rising");
-
-            _model.ResetState(grounded: true);
-            Assert.IsFalse(_model.CanGrabLedge(new MoveResult { HitWallLeft = true, Grounded = true }, out _), "grounded");
-
-            StartAirborneAt(5f);
-            StepInAir(In());
-            Assert.IsFalse(_model.CanGrabLedge(new MoveResult(), out _), "no wall");
-        }
-
-        [Test]
-        public void LedgeClimb_Reaches_Target_In02Seconds_ThenFree()
-        {
-            StartAirborneAt(5f);
-            StepInAir(In());
-            var from = new Vector2(0f, 5f);
-            var to = new Vector2(0.63f, 6.9f);
-            _model.BeginLedgeClimb(from, to);
-            Vector2 pos = from;
-
-            for (int i = 0; i < CLIMB_STEPS - 1; i++)
-            {
-                pos += _model.Tick(In(moveX: -1f, jump: true), DT); // input ignored
-                _model.ApplyCollisions(new MoveResult { Position = pos });
-            }
-            Assert.AreEqual(MovementAction.LedgeClimb, _model.CurrentAction);
-
-            pos += _model.Tick(In(), DT);
-            _model.ApplyCollisions(new MoveResult { Position = pos, Grounded = true });
-
-            Assert.AreEqual(to.x, pos.x, 1e-4f);
-            Assert.AreEqual(to.y, pos.y, 1e-4f);
-            Assert.AreEqual(MovementAction.None, _model.CurrentAction);
-            Assert.IsTrue(_model.IsGrounded);
-            Assert.AreEqual(1, _model.FacingDirection);
-        }
-
-        [Test]
-        public void LedgeClimbPath_RisesFirstThenMovesOver()
-        {
-            var from = new Vector2(0f, 0f);
-            var to = new Vector2(1f, 2f);
-
-            Vector2 mid = PlayerMovementModel.LedgeClimbPath(from, to, 0.5f, 0.5f);
-            Vector2 quarter = PlayerMovementModel.LedgeClimbPath(from, to, 0.25f, 0.5f);
-
-            Assert.AreEqual(new Vector2(0f, 2f), mid);
-            Assert.AreEqual(new Vector2(0f, 1f), quarter);
-            Assert.AreEqual(to, PlayerMovementModel.LedgeClimbPath(from, to, 1f, 0.5f));
-        }
-
-        [Test]
-        public void LedgeClimb_DuringAirDash_EndsDashAndStartsCooldown()
-        {
-            StartAirborneAt(5f);
-            StepInAir(In(dodge: true));
-
-            _model.BeginLedgeClimb(_pos, _pos + new Vector2(0.6f, 1f));
-
-            Assert.AreEqual(MovementAction.LedgeClimb, _model.CurrentAction);
-            Assert.AreEqual(_config.DodgeCooldown, _model.DodgeCooldownRemaining, 1e-5f);
-            Assert.IsFalse(_model.IsInvulnerable);
         }
     }
 }

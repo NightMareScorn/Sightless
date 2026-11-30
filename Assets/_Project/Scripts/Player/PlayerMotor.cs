@@ -8,7 +8,7 @@ namespace Sightless.Player
     /// <see cref="PlayerMovementModel"/> and <see cref="KinematicMover2D"/> in FixedUpdate
     /// and moves a kinematic Rigidbody2D. The motor never reads devices; input arrives through
     /// <see cref="SetMoveInput"/>, <see cref="PressJump"/>, <see cref="SetJumpHeld"/>,
-    /// <see cref="PressDodge"/> and <see cref="SetDownHeld"/>. Ledge grab is automatic.
+    /// <see cref="PressDodge"/> and <see cref="SetDownHeld"/>.
     /// The transform origin is the Disciple's feet (sprite pivot Bottom).
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D), typeof(BoxCollider2D))]
@@ -41,9 +41,6 @@ namespace Sightless.Player
         /// <summary>A Dodge started: <see cref="MovementAction.Roll"/> on the ground or <see cref="MovementAction.AirDash"/> in the air.</summary>
         public event Action<MovementAction> DodgeStarted;
 
-        /// <summary>A ledge was grabbed and the climb started; the argument is the ledge side (1 right, -1 left).</summary>
-        public event Action<int> LedgeClimbStarted;
-
         /// <summary>Holding Down dropped through a one-way platform.</summary>
         public event Action DroppedThrough;
 
@@ -59,7 +56,7 @@ namespace Sightless.Player
         /// <summary>1 facing right, -1 facing left.</summary>
         public int FacingDirection => _model.FacingDirection;
 
-        /// <summary>The action the Disciple is locked into (roll, air-dash, ledge climb, hard landing) or None.</summary>
+        /// <summary>The action the Disciple is locked into (roll, air-dash, hard landing) or None.</summary>
         public MovementAction CurrentAction => _model.CurrentAction;
 
         /// <summary>True during roll or air-dash i-frames (GDD 2.2). Combat ignores hits while true.</summary>
@@ -128,7 +125,6 @@ namespace Sightless.Player
             _model.Jumped += OnModelJumped;
             _model.Landed += OnModelLanded;
             _model.DodgeStarted += OnModelDodgeStarted;
-            _model.LedgeClimbStarted += OnModelLedgeClimbStarted;
             _model.DroppedThrough += OnModelDroppedThrough;
             _model.HardLanded += OnModelHardLanded;
         }
@@ -139,7 +135,6 @@ namespace Sightless.Player
             _model.Jumped -= OnModelJumped;
             _model.Landed -= OnModelLanded;
             _model.DodgeStarted -= OnModelDodgeStarted;
-            _model.LedgeClimbStarted -= OnModelLedgeClimbStarted;
             _model.DroppedThrough -= OnModelDroppedThrough;
             _model.HardLanded -= OnModelHardLanded;
         }
@@ -159,24 +154,12 @@ namespace Sightless.Player
 
             Vector2 offset = _box.offset;
             Vector2 center = _body.position + offset;
-            bool climbing = _model.IsClimbingLedge;
 
             Vector2 delta = _model.Tick(input, Time.fixedDeltaTime);
             UpdateRollThrough(center);
 
-            // The climb path goes round the ledge corner, so it is applied without collision;
-            // the zero-length move only probes for ground at the new position.
-            MoveResult result = climbing
-                ? _mover.Move(center + delta, Vector2.zero, airborne: false)
-                : _mover.Move(center, delta, airborne: !_model.IsGrounded, includeOneWay: !_model.IsDroppingThrough);
-
+            MoveResult result = _mover.Move(center, delta, airborne: !_model.IsGrounded, includeOneWay: !_model.IsDroppingThrough);
             _model.ApplyCollisions(result);
-
-            if (_model.CanGrabLedge(result, out int ledgeSide)
-                && _mover.TryFindLedge(result.Position, ledgeSide, out Vector2 standCenter))
-            {
-                _model.BeginLedgeClimb(result.Position, standCenter);
-            }
 
             _body.MovePosition(result.Position - offset);
         }
@@ -200,7 +183,6 @@ namespace Sightless.Player
         private void OnModelJumped(bool isAirJump) => Jumped?.Invoke(isAirJump);
         private void OnModelLanded(float fallHeight) => Landed?.Invoke(fallHeight);
         private void OnModelDodgeStarted(MovementAction kind) => DodgeStarted?.Invoke(kind);
-        private void OnModelLedgeClimbStarted(int side) => LedgeClimbStarted?.Invoke(side);
         private void OnModelDroppedThrough() => DroppedThrough?.Invoke();
         private void OnModelHardLanded() => HardLanded?.Invoke();
     }

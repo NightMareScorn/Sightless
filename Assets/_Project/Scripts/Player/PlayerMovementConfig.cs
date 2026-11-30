@@ -4,7 +4,7 @@ namespace Sightless.Player
 {
     /// <summary>
     /// Every tunable value of the Disciple's movement, so playtests can retune it
-    /// without touching code. Defaults are the starting values of GDD 2.1 (run, jump, ledge,
+    /// without touching code. Defaults are the starting values of GDD 2.1 (run, jump,
     /// one-way platforms, hard landing), GDD 2.2 (roll and air-dash) and GDD 2.8 (hidden assists). Units: 1 u = 1 tile = 32 px; seconds; u/s; u/s².
     /// </summary>
     [CreateAssetMenu(fileName = "PlayerMovementConfig", menuName = "Sightless/Player Movement Config")]
@@ -63,14 +63,6 @@ namespace Sightless.Player
         [SerializeField, Min(0f)] private float hardLandingStunTime = 0.25f;
         [Tooltip("A Dodge pressed this close to touchdown (before or after) rolls instead of staggering, s. GDD: 'Dodge right as you land'.")]
         [SerializeField, Min(0f)] private float hardLandingDodgeWindow = 0.10f;
-
-        [Header("Ledge grab (GDD 2.1)")]
-        [Tooltip("Auto-grab when the hands (top of the collider) are within this distance of a ledge top, above or below, u.")]
-        [SerializeField, Min(0f)] private float ledgeGrabReach = 0.3f;
-        [Tooltip("Time to climb from the grab to standing on the ledge, s.")]
-        [SerializeField, Min(0.01f)] private float ledgeClimbTime = 0.2f;
-        [Tooltip("Share of the climb spent rising before moving over the ledge (0-1).")]
-        [SerializeField, Range(0.05f, 0.95f)] private float ledgeClimbRiseFraction = 0.5f;
 
         [Header("One-way platforms (GDD 2.1)")]
         [Tooltip("Hold Down this long while standing on a one-way platform to drop through it, s (GDD 2.9). Short taps of Down never drop.")]
@@ -152,12 +144,6 @@ namespace Sightless.Player
         public float HardLandingStunTime => hardLandingStunTime;
         /// <summary>Dodge window around touchdown that replaces the stagger with a roll, s.</summary>
         public float HardLandingDodgeWindow => hardLandingDodgeWindow;
-        /// <summary>Hands-to-ledge distance for an automatic grab, u.</summary>
-        public float LedgeGrabReach => ledgeGrabReach;
-        /// <summary>Climb time from grab to standing on the ledge, s.</summary>
-        public float LedgeClimbTime => ledgeClimbTime;
-        /// <summary>Share of the climb spent rising before moving over, 0-1.</summary>
-        public float LedgeClimbRiseFraction => ledgeClimbRiseFraction;
         /// <summary>How long Down must be held on a one-way platform to drop through it, s (GDD 2.9).</summary>
         public float DropThroughHoldTime => dropThroughHoldTime;
         /// <summary>How long one-way platforms are ignored after a drop-through, s.</summary>
