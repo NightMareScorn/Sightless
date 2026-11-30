@@ -205,7 +205,7 @@ namespace Sightless.EditorTools
             Block(level, "Platform 2.5u", 25, 2.5f, 28, 3, block, unlit);
             Block(level, "Platform 2u (ledge pop)", 38, 0, 41, 2, block, unlit);
 
-            // DEV-03 room: pit 4 u wide (5 u deep, climb out with double jump + ledge grab),
+            // DEV-03 room: pit 4 u wide (5 u deep, climb out with jump + double jump),
             // step 5 u high, one-way platforms 2.5 u apart, tower top 10 u (hard landing).
             var room2 = new GameObject("DEV-03 Room").transform;
             room2.SetParent(level, false);

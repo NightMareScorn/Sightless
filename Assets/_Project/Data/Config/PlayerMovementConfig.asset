@@ -34,9 +34,6 @@ MonoBehaviour:
   hardLandingHeight: 8
   hardLandingStunTime: 0.25
   hardLandingDodgeWindow: 0.1
-  ledgeGrabReach: 0.3
-  ledgeClimbTime: 0.2
-  ledgeClimbRiseFraction: 0.5
   dropThroughHoldTime: 0.3
   dropThroughTime: 0.2
   rollDistance: 4
