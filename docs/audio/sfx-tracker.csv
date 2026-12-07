@@ -3,13 +3,13 @@ A001,sfx_saber_tell1_a.wav,tell,Saber Tell 1: rút đao khỏi vỏ (kim loại 
 A002,sfx_saber_tell1_b.wav,tell,"Saber Tell 1, biến thể b",như a; lệch cao độ ±3%,P0,AUD-02,Trong game,opengameart.org,CC0 1.0,Ben Jaszczak and Brian Nelson (submitted by MedicineStorm),https://opengameart.org/content/medieval-sound-effects-weapon-textures,Katana Draw Fast.wav; lấy 3.14–3.56 s; cắt dưới 200 Hz; cắt còn 345 ms; đỉnh -3.6 dBFS
 A003,sfx_saber_tell2_a.wav,tell,"Saber Tell 2: whoosh trầm, dài",~200–800 Hz; ~0.4 s; T−0.25 s,P0,AUD-02,Trong game,opengameart.org,CC0 1.0,Ben Jaszczak and Brian Nelson (submitted by MedicineStorm),https://opengameart.org/content/medieval-sound-effects-weapon-textures,Axe Swing.wav; lấy 4.95–5.75 s; chậm 1.8 lần; cắt dưới 260 Hz; cắt trên 850 Hz; cắt còn 426 ms; đỉnh -3.3 dBFS (ý tưởng cũ: foley: que tre quất gió)
 A004,sfx_saber_tell2_b.wav,tell,"Saber Tell 2, biến thể b",như a; ±3%,P0,AUD-02,Trong game,opengameart.org,CC0 1.0,Ben Jaszczak and Brian Nelson (submitted by MedicineStorm),https://opengameart.org/content/medieval-sound-effects-weapon-textures,Axe Swing.wav; lấy 2.42–2.90 s; chậm 2 lần; cắt dưới 260 Hz; cắt trên 850 Hz; cắt còn 426 ms; đỉnh -2.4 dBFS
-A005,sfx_spear_tell1_a.wav,tell,Spear Tell 1: giậm chân + tiếng hét ngắn,,P0,AUD-03,Chưa tìm,,,,,
-A006,sfx_spear_tell1_b.wav,tell,"Spear Tell 1, biến thể b",±3%,P0,AUD-03,Chưa tìm,,,,,
-A007,sfx_spear_tell2_a.wav,tell,"Spear Tell 2: rít cao, ngắn",~2–4 kHz; ~0.15 s,P0,AUD-03,Chưa tìm,,,,,
-A008,sfx_spear_tell2_b.wav,tell,"Spear Tell 2, biến thể b",±3%,P0,AUD-03,Chưa tìm,,,,,
-A009,sfx_spear_warning.wav,tell,Nốt cảnh báo trầm của Spear (ý đòn 危 của Sekiro),"chỉ dùng cho Spear, không dùng cho đòn nào khác",P0,AUD-03,Chưa tìm,,,,,
-A010,sfx_darts_tell1.wav,tell,Darts Tell 1: leng keng chùm phi tiêu trong tay,,P0,AUD-03,Chưa tìm,,,,,foley: chùm chìa khóa
-A011,sfx_darts_tell2.wav,tell,"Darts Tell 2: 'vút' cao, tụt cao độ dần đến lúc tới",~4–8 kHz tụt dần; ~0.3 s; KHÔNG lệch cao độ,P0,AUD-03,Chưa tìm,,,,,cao độ là thông tin
+A005,sfx_spear_tell1_a.wav,tell,"Spear Tell 1: xoay thương 3 vòng (""vù vù vù"")","~200–800 Hz, khác Saber ở nhịp 3 lần; ≤ 500 ms; ≥ T−0.6 s",P0,AUD-03,Đã chỉnh,pixabay.com,Pixabay Content License,floraphonic,,complex-movements-whoosh-3 (Pixabay ID 239354); nâng vòng giữa +9 dB; cắt dưới 120 Hz; 455 ms; đỉnh -3 dBFS. Đổi 08/12: bỏ giậm chân + hét
+A006,sfx_spear_tell1_b.wav,tell,"Spear Tell 1, biến thể b",±3%,P0,AUD-03,Đã chỉnh,pixabay.com,Pixabay Content License,floraphonic,,"cùng nguồn A005 (Pixabay ID 239354), quay nhanh 7%, giảm 2 dB ở 600 Hz; đỉnh -3.5 dBFS"
+A007,sfx_spear_tell2_a.wav,tell,Spear Tell 2: tiếng gió cú đâm thương,~2–4 kHz; chỗ to nhất ở 150 ms (= T); ~0.2 s,P0,AUD-03,Đã chỉnh,pixabay.com,Pixabay Content License,yodguard,,"spear_thrust-1 (Pixabay ID 382402); cắt dưới 1400 Hz, +4 dB ở 3 kHz; cắt đuôi ngân; 210 ms; đỉnh -3 dBFS"
+A008,sfx_spear_tell2_b.wav,tell,"Spear Tell 2, biến thể b",±3%,P0,AUD-03,Đã chỉnh,pixabay.com,Pixabay Content License,yodguard,,spear_thrust-3 (Pixabay ID 382407); xử lý như A007
+A009,sfx_spear_warning.wav,tell,Nốt cảnh báo trầm của Spear (ý đòn 危 của Sekiro),"chỉ dùng cho Spear, không dùng cho đòn nào khác",P0,AUD-03,Bỏ,,,,,Bỏ 08/12/2026 (AUD-03): Spear Tell 1 đổi thành tiếng xoay thương (GDD 3.2)
+A010,sfx_darts_tell1.wav,tell,Darts Tell 1: leng keng chùm phi tiêu trong tay,,P0,AUD-03,Đã chỉnh,pixabay.com,Pixabay Content License,xpmonster,,jingling-keys (Pixabay ID 419578); lấy 0.17–0.48 s; cắt dưới 1500 Hz; 300 ms; tăng lên đỉnh -1.5 dBFS
+A011,sfx_darts_tell2.wav,tell,"Darts Tell 2: 'vút' cao, tụt cao độ dần đến lúc tới",~4–8 kHz tụt dần; ~0.15 s; chỗ to nhất ~115 ms (= T); KHÔNG lệch cao độ,P0,AUD-03,Đã chỉnh,pixabay.com,Pixabay Content License,djartmusic,,arrow-swish_03 (Pixabay ID 306040); kéo chậm với tốc độ 0.95→0.62 (cao độ tụt); cắt dưới 1500 Hz; 145 ms; đỉnh -3 dBFS
 A012,sfx_hound_tell1.wav,tell,"Hound Tell 1: chân chạy dồn, thở gấp, nhịp nhanh dần",,P0,AUD-07,Chưa tìm,,,,,
 A013,sfx_hound_tell2_growl.wav,tell,Hound Tell 2: gầm ngắn,~100–400 Hz,P0,AUD-07,Chưa tìm,,,,,
 A014,sfx_hound_tell2_snap.wav,tell,Hound Tell 2: tiếng táp,~0.3 s cả gầm + táp,P0,AUD-07,Chưa tìm,,,,,
@@ -23,10 +23,10 @@ A021,sfx_partial_a.wav,result,"Partial: 'cạch' đục, ngắn, trầm hơn, bi
 A022,sfx_partial_b.wav,result,"Partial: 'cạch' đục, ngắn, trầm hơn, biến thể b",không có tiếng ngân,P0,AUD-02,Trong game,opengameart.org,CC0 1.0,BMacZero,https://opengameart.org/content/metal-impact-sounds,thud2.wav; cắt dưới 200 Hz; cắt trên 2600 Hz; cắt còn 116 ms; đỉnh -4 dBFS
 A023,sfx_whiff_a.wav,result,"Vung kiếm nhẹ, không va chạm, biến thể a",,P0,AUD-02,Trong game,opengameart.org,CC0 1.0,Ben Jaszczak and Brian Nelson (submitted by MedicineStorm),https://opengameart.org/content/medieval-sound-effects-weapon-textures,Katana Swing.wav; lấy 7.90–8.20 s; cắt dưới 700 Hz; cắt trên 3500 Hz; cắt còn 198 ms; đỉnh -8 dBFS
 A024,sfx_whiff_b.wav,result,"Vung kiếm nhẹ, không va chạm, biến thể b",,P0,AUD-02,Trong game,opengameart.org,CC0 1.0,Ben Jaszczak and Brian Nelson (submitted by MedicineStorm),https://opengameart.org/content/medieval-sound-effects-weapon-textures,Seax Swing.wav; lấy 3.26–3.50 s; chậm 1.4 lần; cắt dưới 700 Hz; cắt trên 3500 Hz; cắt còn 198 ms; đỉnh -9.9 dBFS
-A025,sfx_dodge_spear.wav,result,Dodge qua Spear: lướt vải + mũi thương rít qua,,P0,AUD-03,Chưa tìm,,,,,
-A026,sfx_darts_cut_a.wav,result,"Chém rơi Darts: 2–3 tiếng 'tinh' nhỏ, biến thể a",các tiếng lệch nhau ~40 ms,P0,AUD-03,Chưa tìm,,,,,
-A027,sfx_darts_cut_b.wav,result,"Chém rơi Darts: 2–3 tiếng 'tinh' nhỏ, biến thể b",các tiếng lệch nhau ~40 ms,P0,AUD-03,Chưa tìm,,,,,
-A028,sfx_stagger.wav,result,Địch bị Stagger: 'boong' nặng + tiếng rên ngắn,báo cửa sổ Counter,P0,AUD-03,Chưa tìm,,,,,
+A025,sfx_dodge_spear.wav,result,Dodge qua Spear: tiếng roll,,P0,AUD-03,Đã chỉnh,pixabay.com,Pixabay Content License,chrysalyn,,"cùng file A047 (minimalist-light-whoosh-fx, Pixabay ID 547374); tiếng mũi thương đã có trong Tell 2"
+A026,sfx_darts_cut_a.wav,result,"Chém rơi Darts: 1 tiếng va kim loại, biến thể a",các tiếng lệch nhau ~40 ms,P0,AUD-03,Đã chỉnh,pixabay.com,Pixabay Content License,kebabus16,,bullet-ricochet-on-a-metal-surface-3 (Pixabay ID 432483); cắt dưới 800 Hz; cắt đuôi còn 240 ms; giảm còn đỉnh -10 dBFS
+A027,sfx_darts_cut_b.wav,result,"Chém rơi Darts: 3 tiếng va lệch nhau ~40 ms, biến thể b",các tiếng lệch nhau ~40 ms,P0,AUD-03,Đã chỉnh,pixabay.com,Pixabay Content License,kebabus16,,"cùng nguồn A026; chồng 3 lần ở 0/40/85 ms, cao độ ±5%; đỉnh -10 dBFS"
+A028,sfx_stagger_a.wav,result,"Địch bị Stagger: tiếng rên ngắn, biến thể a",báo cửa sổ Counter; với Darts phát khi ám khí bay ngược tới nơi,P0,AUD-03,Đã chỉnh,pixabay.com,Pixabay Content License,freesound_community,,male-grunting-in-pain (Pixabay ID 45746); ~0.4 s; -21 LUFS. Đổi 08/12: bỏ tiếng boong
 A029,sfx_hit_a.wav,result,"Trúng đòn: tiếng thịt + 'bùm' trầm, biến thể a",mọi âm khác lọc đục 0.3 s (mixer),P0,AUD-04,Chưa tìm,,,,,
 A030,sfx_hit_b.wav,result,"Trúng đòn: tiếng thịt + 'bùm' trầm, biến thể b",mọi âm khác lọc đục 0.3 s (mixer),P0,AUD-04,Chưa tìm,,,,,
 A031,sfx_hud_heartbeat.wav,result,HUD: nhịp tim nhỏ khi máu ≤ 20%,không được che tell (art bible §7),P0,AUD-05,Chưa tìm,,,,,
@@ -45,7 +45,7 @@ A043,sfx_player_jump.wav,player,Nhảy,pan 0,P0,,Chưa tìm,,,,,chưa có task
 A044,sfx_player_double_jump.wav,player,Nhảy đôi,pan 0,P0,,Chưa tìm,,,,,chưa có task
 A045,sfx_player_land.wav,player,Tiếp đất,pan 0; nguồn Echo 5 u,P0,,Chưa tìm,,,,,chưa có task
 A046,sfx_player_ledge_grab.wav,player,Bám mép,pan 0,P0,,Chưa tìm,,,,,chưa có task
-A047,sfx_player_roll.wav,player,Roll,pan 0,P0,,Chưa tìm,,,,,chưa có task
+A047,sfx_player_roll.wav,player,Roll,pan 0,P0,AUD-03,Đã chỉnh,pixabay.com,Pixabay Content License,chrysalyn,,minimalist-light-whoosh-fx (Pixabay ID 547374); cắt dưới 70 Hz; 450 ms; hạ còn đỉnh -6 dBFS (gốc vượt 0 dBFS)
 A048,sfx_player_tea_drink.wav,player,Uống Tea,pan 0,P0,,Chưa tìm,,,,,chưa có task; DEV-08 (S2) cần
 A049,sfx_player_flask_empty.wav,player,Bình rỗng khi uống lượt Tea cuối,pan 0,P0,AUD-05,Chưa tìm,,,,,
 A050,sfx_player_death.wav,player,Chết,pan 0,P0,,Chưa tìm,,,,,chưa có task
@@ -58,8 +58,8 @@ A056,sfx_spikes_hum.wav,echo,Gai ngân khi có gió,pan theo vị trí; loop,P0,
 A057,sfx_pit_wind.wav,echo,Gió hút lên từ vực,pan theo vị trí; loop,P0,AUD-10,Chưa tìm,,,,,
 A058,sfx_platform_creak.wav,echo,Nền di động kẽo kẹt,pan theo vị trí; loop; tự hiện qua Echo,P0,AUD-10,Chưa tìm,,,,,
 A059,sfx_roof_collapse.wav,echo,Mái sập (A1-R5),,P0,AUD-10,Chưa tìm,,,,,
-A060,sfx_blip_master_a.wav,blip,Blip Master: tiếng mõ gỗ 'tốc' nhẹ,"~1–1.5 kHz; Elder dùng chung, hạ cao độ 20%",P0,AUD-03,Chưa tìm,,,,,foley: gõ hộp gỗ
-A061,sfx_blip_master_b.wav,blip,"Blip Master, biến thể b",±5% cao độ ở code,P0,AUD-03,Chưa tìm,,,,,
+A060,sfx_blip_master_a.wav,blip,Blip Master: tiếng mõ gỗ 'tốc' nhẹ,"~1–1.5 kHz; Elder dùng chung, hạ cao độ 20%",P0,AUD-03,Đã chỉnh,Tự tổng hợp,Tự tổng hợp,Sightless,,"mõ gỗ tổng hợp ~1180 Hz (make_aud03.py, folder Thiết kế game/AUD-03-candidates); 65 ms; đỉnh -6 dBFS"
+A061,sfx_blip_master_b.wav,blip,"Blip Master, biến thể b",±5% cao độ ở code,P0,AUD-03,Đã chỉnh,Tự tổng hợp,Tự tổng hợp,Sightless,,mõ gỗ tổng hợp ~1260 Hz; như A060
 A062,sfx_blip_sectleader_a.wav,blip,Blip Sect Leader: nốt sáo ngắn có hơi thở,báo trước tiếng sáo ở trận cuối,P0,AUD-08,Chưa tìm,,,,,kế hoạch chưa ghi rõ task; đề xuất AUD-08
 A063,sfx_blip_sectleader_b.wav,blip,"Blip Sect Leader, biến thể b",,P0,AUD-08,Chưa tìm,,,,,
 A064,sfx_blip_gatekeeper.wav,blip,Blip Gatekeeper: tiếng gõ kim loại trầm,,P0,AUD-06,Chưa tìm,,,,,
@@ -78,7 +78,7 @@ A076,sfx_b3_flute_4.wav,boss,B3 Sect Leader: câu sáo 4,phase 2: nằm trong d�
 A077,sfx_b3_feint.wav,boss,B3: đòn nhử (rút đao giữ 0.9 s),,P0,AUD-08,Chưa tìm,,,,,
 A078,sfx_b3_phase.wav,boss,B3: chuyển phase,,P0,AUD-08,Chưa tìm,,,,,
 A079,sfx_b3_death.wav,boss,B3: chết,,P0,AUD-08,Chưa tìm,,,,,
-A080,amb_prologue_fire.ogg,ambience,Lửa cháy (Prologue),loop; không giống chữ ký đòn,P0,AUD-03,Chưa tìm,,,,,
+A080,amb_prologue_fire.ogg,ambience,Lửa cháy (Prologue),loop; không giống chữ ký đòn,P0,AUD-03,Đã chỉnh,Tự tổng hợp,Tự tổng hợp,Sightless,,lửa tổng hợp (make_aud03.py): ù trầm + xì + lách tách lọc dưới 2.8 kHz; 12 s lặp liền; stereo; ~-29 LUFS
 A081,amb_hub.ogg,ambience,Hub Ash Shrine (chuông gió),loop,P0,,Chưa tìm,,,,,chưa có task
 A082,amb_listening_hall.ogg,ambience,Listening Hall,loop; rất nhỏ để dễ nghe tell,P0,,Chưa tìm,,,,,chưa có task
 A083,amb_a1_courtyard.ogg,ambience,Sân cháy (Area 1),loop,P0,AUD-05,Chưa tìm,,,,,
@@ -101,3 +101,5 @@ A099,bgm_ending.ogg,bgm,Nhạc màn kết thúc,,P1,AUD-08,Chưa tìm,,,,,
 A100,bgm_a1.ogg,bgm,Nhạc riêng A1,drone trầm,P1,,Chưa tìm,,,,,
 A101,bgm_a2.ogg,bgm,Nhạc riêng A2,drone trầm,P1,,Chưa tìm,,,,,
 A102,bgm_a3.ogg,bgm,Nhạc riêng A3,drone trầm,P1,,Chưa tìm,,,,,
+A103,sfx_stagger_b.wav,result,"Địch bị Stagger: tiếng rên ngắn, biến thể b",,P0,AUD-03,Đã chỉnh,pixabay.com,Pixabay Content License,freesound_community,,male_hurt7 (Pixabay ID 48124); ~0.4 s; -21 LUFS
+A104,sfx_darts_return.wav,result,Perfect với Darts: ám khí vút bay ngược về tên ném,"nhỏ dần, cao độ tụt; ~0.33 s = 10 u ở 30 u/s; pan trượt về phía tên ném (code)",P0,AUD-03,Đã chỉnh,pixabay.com,Pixabay Content License,djartmusic,,"arrow-swish_03 (Pixabay ID 306040), lấy từ chỗ to nhất trở đi; kéo chậm 0.75→0.45; 340 ms; đỉnh -4 dBFS"
