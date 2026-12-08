@@ -37,6 +37,9 @@ namespace Sightless.Audio
         [SerializeField] private AudioClip earlyWhiffClip;
         [Tooltip("Hit taken: flesh + low boom.")]
         [SerializeField] private AudioClip hitTakenClip;
+        [Tooltip("An enemy's Stagger starts: its own stagger, panned to the enemy (GDD 3.5). No \"boong\". " +
+                 "One variant is picked per Stagger, never the same twice in a row.")]
+        [SerializeField] private AudioClip[] staggerClips = Array.Empty<AudioClip>();
 
         [Tooltip("Volume of all three Perfect layers. The AUD-02 files are levelled against each other, so result " +
                  "sounds and tells can share one value; about -4 dB leaves room for Tell 2 and the clang, which " +
@@ -49,6 +52,8 @@ namespace Sightless.Audio
                  "+260…+400 ms before T, right on top of Tell 2 (T − 0.25 s).")]
         [SerializeField, Range(-40f, 6f)] private float earlyWhiffVolumeDb = -18f;
         [SerializeField, Range(-24f, 6f)] private float hitTakenVolumeDb = 0f;
+        [Tooltip("Stagger volume before distance attenuation (dB).")]
+        [SerializeField, Range(-24f, 6f)] private float staggerVolumeDb = -4f;
 
         [Tooltip("Clash and hit sounds lean this fraction of the attack's pan toward the attacker, to confirm the side. " +
                  "Not in the GDD: 0 = always centred. The whiff is always centred (player sound).")]
@@ -85,6 +90,10 @@ namespace Sightless.Audio
             earlyWhiffClip != null ? earlyWhiffClip : (whiffClips.Length > 0 ? whiffClips[0] : null);
         /// <summary>Hit-taken clip.</summary>
         public AudioClip HitTakenClip => hitTakenClip;
+        /// <summary>Stagger variants.</summary>
+        public IReadOnlyList<AudioClip> StaggerClips => staggerClips;
+        /// <summary>Stagger volume (dB).</summary>
+        public float StaggerVolumeDb => staggerVolumeDb;
         /// <summary>Perfect volume (dB).</summary>
         public float PerfectVolumeDb => perfectVolumeDb;
         /// <summary>Partial volume (dB).</summary>

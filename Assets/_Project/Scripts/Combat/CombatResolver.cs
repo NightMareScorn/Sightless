@@ -13,7 +13,8 @@ namespace Sightless.Combat
     /// <list type="bullet">
     /// <item>Δ = t_active - (t_input - t_audio_offset); positive = early.</item>
     /// <item>A press is matched against pending attacks whose Δ lies in [-late, window + partial].
-    /// Among those, an attack the press answers correctly (right response AND right side) wins;
+    /// Among those, an attack the press answers correctly (right response AND right side, unless the
+    /// attack does not require facing, e.g. the Spear) wins;
     /// ties go to the earliest Active time. Correct → Perfect or Partial by Δ.</item>
     /// <item>If attacks are in range but none is answered correctly, the earliest one resolves as
     /// Hit (WrongResponse or WrongSide).</item>
@@ -187,7 +188,7 @@ namespace Sightless.Combat
                 }
 
                 if (earliest == null || a.ActiveTime < earliest.ActiveTime) earliest = a;
-                bool correct = a.Spec.CorrectResponse == response && a.Side == facing;
+                bool correct = a.Spec.IsAnsweredBy(response, facing, a.Side);
                 if (correct && (best == null || a.ActiveTime < best.ActiveTime)) best = a;
             }
 

@@ -26,6 +26,9 @@ namespace Sightless.EditorTools
         private const string RHYTHM_PATH = DATA_DIR + "/Rhythm_SaberBandit.asset";
         private const string JUDGEMENT_PATH = DATA_DIR + "/CombatJudgementConfig.asset";
         private const string AUDIO_CONFIG_PATH = DATA_DIR + "/CombatAudioConfig.asset";
+        private const string ENEMY_DIR = "Assets/_Project/Data/Enemies";
+        private const string SABER_PROFILE_PATH = ENEMY_DIR + "/Enemy_SaberBandit.asset";
+        private const int SABER_HEALTH = 40;
         private const string SFX_DIR = "Assets/_Project/Audio/SFX";
         private const string PLACEHOLDER_DIR = SFX_DIR + "/_placeholder";
         private const string SCENE_PATH = "Assets/_Project/Scenes/Sandbox/CombatSandbox.unity";
@@ -44,6 +47,10 @@ namespace Sightless.EditorTools
         [MenuItem("Sightless/Build Combat Sandbox")]
         public static void Build()
         {
+            // New scene first: NewScene(Single) unloads assets nothing references, which would turn the
+            // unmodified data assets loaded below into dead references in batchmode.
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
             AttackDefinition attack = GetOrCreate<AttackDefinition>(ATTACK_PATH);
             FillClips(attack, "tell1Clips", "sfx_saber_tell1_a.wav", "sfx_saber_tell1_b.wav");
             FillClips(attack, "tell2Clips", "sfx_saber_tell2_a.wav", "sfx_saber_tell2_b.wav");
@@ -60,6 +67,9 @@ namespace Sightless.EditorTools
             FillClips(audio, "whiffClips", "sfx_whiff_a.wav", "sfx_whiff_b.wav");
             FillClip(audio, "earlyWhiffClip", $"{PLACEHOLDER_DIR}/sfx_sword_whiff_early_ph.wav");
             FillClip(audio, "hitTakenClip", $"{PLACEHOLDER_DIR}/sfx_hit_taken_ph.wav");
+            FillClips(audio, "staggerClips", "sfx_stagger_a.wav", "sfx_stagger_b.wav");
+
+            EnemyCombatProfile saberProfile = GetOrCreateProfile(SABER_PROFILE_PATH, SABER_HEALTH);
 
             var unlit = AssetDatabase.LoadAssetAtPath<Material>(UNLIT_MATERIAL_PATH);
             if (unlit == null) throw new InvalidOperationException($"Missing {UNLIT_MATERIAL_PATH}");
@@ -67,7 +77,7 @@ namespace Sightless.EditorTools
             if (block == null)
                 Debug.LogWarning($"[CombatSandboxBuilder] {BLOCK_TEXTURE_PATH} missing; run Sightless → Build Movement Sandbox once. Blocks will be invisible.");
 
-            BuildScene(attack, rhythm, judgement, audio, block, unlit);
+            BuildScene(scene, attack, rhythm, saberProfile, judgement, audio, block, unlit);
             AssetDatabase.SaveAssets();
             Debug.Log($"[CombatSandboxBuilder] built {SCENE_PATH}");
         }
@@ -87,11 +97,10 @@ namespace Sightless.EditorTools
             }
         }
 
-        private static void BuildScene(AttackDefinition attack, EnemyRhythm rhythm, CombatJudgementConfig judgement,
+        private static void BuildScene(UnityEngine.SceneManagement.Scene scene, AttackDefinition attack, EnemyRhythm rhythm, EnemyCombatProfile saberProfile,
+            CombatJudgementConfig judgement,
             CombatAudioConfig audio, Sprite block, Material unlit)
         {
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-
             // Camera + the only AudioListener.
             var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
             camGo.transform.position = new Vector3(0f, 2f, -10f);
@@ -164,14 +173,14 @@ namespace Sightless.EditorTools
             SetRef(readout, "combat", director);
 
             // Two bandits, one per side.
-            Bandit("Saber Bandit (Left)", -BANDIT_DISTANCE, 0f, attack, rhythm, director, block, unlit);
-            Bandit("Saber Bandit (Right)", BANDIT_DISTANCE, RIGHT_PHASE_OFFSET, attack, rhythm, director, block, unlit);
+            Bandit("Saber Bandit (Left)", -BANDIT_DISTANCE, 0f, attack, rhythm, saberProfile, director, block, unlit);
+            Bandit("Saber Bandit (Right)", BANDIT_DISTANCE, RIGHT_PHASE_OFFSET, attack, rhythm, saberProfile, director, block, unlit);
 
             EditorSceneManager.SaveScene(scene, SCENE_PATH);
         }
 
         private static void Bandit(string name, float x, float phase, AttackDefinition attack, EnemyRhythm rhythm,
-            CombatDirector director, Sprite block, Material unlit)
+            EnemyCombatProfile profile, CombatDirector director, Sprite block, Material unlit)
         {
             var go = new GameObject(name);
             go.transform.position = new Vector3(x, 0f, 0f);
@@ -188,6 +197,7 @@ namespace Sightless.EditorTools
             var bandit = go.AddComponent<SaberBandit>();
             SetRef(bandit, "attack", attack);
             SetRef(bandit, "rhythm", rhythm);
+            SetRef(bandit, "profile", profile);
             SetRef(bandit, "combat", director);
             SetRef(bandit, "body", sr);
             var so = new SerializedObject(bandit);
@@ -220,6 +230,20 @@ namespace Sightless.EditorTools
             asset = ScriptableObject.CreateInstance<T>();
             AssetDatabase.CreateAsset(asset, path);
             return asset;
+        }
+
+        /// <summary>Loads an enemy profile, or creates it with <paramref name="maxHealth"/> (GDD 5.6) and the GDD windows.</summary>
+        private static EnemyCombatProfile GetOrCreateProfile(string path, int maxHealth)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<EnemyCombatProfile>(path);
+            if (existing != null) return existing;
+            if (!AssetDatabase.IsValidFolder(ENEMY_DIR)) AssetDatabase.CreateFolder("Assets/_Project/Data", "Enemies");
+            EnemyCombatProfile profile = GetOrCreate<EnemyCombatProfile>(path);
+            var so = new SerializedObject(profile);
+            so.FindProperty("maxHealth").intValue = maxHealth;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(profile);
+            return profile;
         }
 
         /// <summary>Assigns a clip only when the slot is empty, so clips chosen by hand are never overwritten.</summary>

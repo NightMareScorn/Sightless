@@ -151,6 +151,18 @@ namespace Sightless.Tests.Combat
         }
 
         [Test]
+        public void AttackThatDoesNotRequireFacing_IsAnsweredFacingAway()
+        {
+            var unfaced = new AttackSpec("Spear", CombatResponse.Dodge, SABER_DAMAGE, requiresFacing: false);
+            _resolver.RegisterAttack(unfaced, CombatSide.Right, T);
+            _clock.Now = T;
+
+            JudgementRecord r = _resolver.Submit(CombatResponse.Dodge, CombatSide.Left, T);
+
+            Assert.AreEqual(CombatResult.Perfect, r.Result);
+        }
+
+        [Test]
         public void TwoSides_PressPicksTheAttackItAnswers()
         {
             IncomingAttack left = SaberFromLeft();

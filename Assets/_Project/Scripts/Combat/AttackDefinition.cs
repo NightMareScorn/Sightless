@@ -7,7 +7,8 @@ namespace Sightless.Combat
     /// <summary>
     /// One enemy attack type (tech doc §2.3 "AttackSO"): which response is correct (GDD 2.3), the
     /// sound schedule of one attack (GDD 3.1: Tell 1 at T - lead, Tell 2 at T - 0.25 s), the tell
-    /// clips (GDD 3.2) and what happens on Perfect / Hit (GDD 2.4, 2.6).
+    /// clips (GDD 3.2) and the damage it deals (GDD 2.6) and its own result sounds (GDD 3.5).
+    /// Stagger and damage windows belong to the enemy (EnemyCombatProfile), not to the attack.
     /// Assets: Assets/_Project/Data/Attacks/ (e.g. Attack_Saber.asset).
     /// </summary>
     [CreateAssetMenu(menuName = "Sightless/Combat/Attack Definition", fileName = "Attack_")]
@@ -46,8 +47,17 @@ namespace Sightless.Combat
         [Tooltip("Damage to the player when it connects. GDD 2.6: normal attack 20, boss heavy 40.")]
         [SerializeField, Min(0)] private int damage = 20;
 
-        [Tooltip("Enemy stagger after a Perfect (s). GDD 2.4: 0.6.")]
-        [SerializeField, Min(0f)] private float staggerSeconds = 0.6f;
+        [Tooltip("The response must face the attacker (GDD 2.3). Spear: false, a Dodge works facing either way.")]
+        [SerializeField] private bool requiresFacing = true;
+
+        [Header("Result sounds of this attack (GDD 3.5; empty = the shared Parry sounds)")]
+        [Tooltip("Played instead of the clang + ring + sparks on a Perfect (no streak pitch). " +
+                 "Spear: the roll past the spear; Darts: three darts cut down. One variant is picked per Perfect.")]
+        [SerializeField] private AudioClip[] perfectResultClips = Array.Empty<AudioClip>();
+        [Tooltip("Played instead of the clack on a Partial. Spear: the roll; Darts: the darts knocked down.")]
+        [SerializeField] private AudioClip[] partialResultClips = Array.Empty<AudioClip>();
+        [Tooltip("Volume of this attack's own result sounds (dB).")]
+        [SerializeField, Range(-24f, 6f)] private float resultVolumeDb = -4f;
 
         /// <summary>Attack name.</summary>
         public string AttackName => attackName;
@@ -67,11 +77,40 @@ namespace Sightless.Combat
         public float TellVolumeDb => tellVolumeDb;
         /// <summary>Damage on hit.</summary>
         public int Damage => damage;
-        /// <summary>Stagger duration after a Perfect (s).</summary>
-        public float StaggerSeconds => staggerSeconds;
+        /// <summary>True when the response must face the attacker.</summary>
+        public bool RequiresFacing => requiresFacing;
+        /// <summary>Perfect sounds of this attack; empty = the shared Parry sounds.</summary>
+        public IReadOnlyList<AudioClip> PerfectResultClips => perfectResultClips;
+        /// <summary>Partial sounds of this attack; empty = the shared Parry sounds.</summary>
+        public IReadOnlyList<AudioClip> PartialResultClips => partialResultClips;
+        /// <summary>Volume of this attack's own result sounds (dB).</summary>
+        public float ResultVolumeDb => resultVolumeDb;
 
         /// <summary>The resolver's view of this attack.</summary>
-        public AttackSpec ToSpec() => new AttackSpec(attackName, correctResponse, damage);
+        public AttackSpec ToSpec() => new AttackSpec(attackName, correctResponse, damage, requiresFacing);
+
+        /// <summary>
+        /// Pitch factor for one tell: 1 ± <paramref name="variation"/>, uniform. Exactly 1 when the variation is 0
+        /// (Darts: pitch is information, GDD 3.2) and then no random number is drawn.
+        /// </summary>
+        public static float RandomPitch(float variation, System.Random rng)
+        {
+            if (variation <= 0f || rng == null) return 1f;
+            return 1f + (float)(rng.NextDouble() * 2.0 - 1.0) * variation;
+        }
+
+        /// <summary>
+        /// This attack's own result sounds for <paramref name="result"/>, or null when it uses the shared Parry
+        /// sounds (no list for that result, or not a Perfect / Partial).
+        /// </summary>
+        public static IReadOnlyList<AudioClip> OwnResultClips(AttackDefinition attack, CombatResult result)
+        {
+            if (attack == null) return null;
+            IReadOnlyList<AudioClip> clips = result == CombatResult.Perfect ? attack.perfectResultClips
+                : result == CombatResult.Partial ? attack.partialResultClips
+                : null;
+            return clips != null && clips.Count > 0 ? clips : null;
+        }
 
         private void OnValidate()
         {

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Sightless.Audio;
 using Sightless.Core.Timing;
 using UnityEngine;
@@ -32,9 +33,40 @@ namespace Sightless.Combat
 
         private IGameClock _clock;
         private CombatResolver _resolver;
+        private readonly List<IStrikeTarget> _targets = new List<IStrikeTarget>();
 
         /// <summary>Raised for every judgement (Perfect, Partial, Hit, Whiff). Telemetry hook (tech doc §4).</summary>
         public event Action<JudgementRecord> Judged;
+
+        /// <summary>An enemy's Stagger started (GDD 3.5: the Stagger sound, panned to the enemy).</summary>
+        public event Action<IStrikeTarget> EnemyStaggered;
+
+        /// <summary>A Strike reached an enemy (also raised for 0 damage when it guarded).</summary>
+        public event Action<IStrikeTarget, StrikeOutcome> EnemyStruck;
+
+        /// <summary>An enemy reached 0 health and left the fight.</summary>
+        public event Action<IStrikeTarget> EnemyDied;
+
+        /// <summary>Enemies the player's Strike can reach, in registration order.</summary>
+        public IReadOnlyList<IStrikeTarget> Targets => _targets;
+
+        /// <summary>Adds an enemy to the fight (called by the enemy when enabled).</summary>
+        public void Register(IStrikeTarget target)
+        {
+            if (target != null && !_targets.Contains(target)) _targets.Add(target);
+        }
+
+        /// <summary>Removes an enemy from the fight (disabled or dead).</summary>
+        public void Unregister(IStrikeTarget target) => _targets.Remove(target);
+
+        /// <summary>Called by an enemy when its Stagger starts.</summary>
+        public void ReportStagger(IStrikeTarget target) => EnemyStaggered?.Invoke(target);
+
+        /// <summary>Called by an enemy after a Strike reached it.</summary>
+        public void ReportStruck(IStrikeTarget target, StrikeOutcome outcome) => EnemyStruck?.Invoke(target, outcome);
+
+        /// <summary>Called by an enemy when it dies.</summary>
+        public void ReportDeath(IStrikeTarget target) => EnemyDied?.Invoke(target);
 
         /// <summary>The resolver. Valid after Awake.</summary>
         public CombatResolver Resolver => _resolver;

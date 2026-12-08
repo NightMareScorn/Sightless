@@ -91,14 +91,24 @@ namespace Sightless.Combat
         public readonly CombatResponse CorrectResponse;
         /// <summary>Damage dealt to the player when the attack connects (GDD 2.6: normal attack 20).</summary>
         public readonly int Damage;
+        /// <summary>
+        /// True when the response must face the attacker (GDD 2.3). False for the Spear: a Dodge works
+        /// facing either way (DEV-07 spec D).
+        /// </summary>
+        public readonly bool RequiresFacing;
 
         /// <summary>Creates a spec.</summary>
-        public AttackSpec(string name, CombatResponse correctResponse, int damage)
+        public AttackSpec(string name, CombatResponse correctResponse, int damage, bool requiresFacing = true)
         {
             Name = name ?? string.Empty;
             CorrectResponse = correctResponse;
             Damage = damage;
+            RequiresFacing = requiresFacing;
         }
+
+        /// <summary>True when <paramref name="response"/> facing <paramref name="facing"/> answers an attack from <paramref name="side"/>.</summary>
+        public bool IsAnsweredBy(CombatResponse response, CombatSide facing, CombatSide side) =>
+            response == CorrectResponse && (!RequiresFacing || facing == side);
     }
 
     /// <summary>

@@ -20,6 +20,7 @@ namespace Sightless.Tests.Combat
         private const int RING_VARIANTS = 2;
         private const int PARTIAL_VARIANTS = 2;
         private const int WHIFF_VARIANTS = 2;
+        private const int STAGGER_VARIANTS = 2;
 
         private static void AssertFilled(IReadOnlyList<AudioClip> clips, int expected, string what)
         {
@@ -45,6 +46,7 @@ namespace Sightless.Tests.Combat
             AssertFilled(cfg.WhiffClips, WHIFF_VARIANTS, "whiffClips");
             Assert.IsNotNull(cfg.EarlyWhiffClip, "earlyWhiffClip");
             Assert.IsNotNull(cfg.HitTakenClip, "hitTakenClip");
+            AssertFilled(cfg.StaggerClips, STAGGER_VARIANTS, "staggerClips");
         }
 
         [Test]
