@@ -4,7 +4,7 @@ namespace Sightless.Combat
 {
     /// <summary>
     /// The player's Strike (GDD 2.5): three-hit ground combo, air Strike, Counter, chain window and reach.
-    /// Asset: Assets/_Project/Data/Player/StrikeConfig.asset.
+    /// Asset: Assets/_Project/Data/Config/StrikeConfig.asset (next to PlayerMovementConfig).
     /// </summary>
     [CreateAssetMenu(menuName = "Sightless/Combat/Strike Config", fileName = "StrikeConfig")]
     public sealed class StrikeConfig : ScriptableObject

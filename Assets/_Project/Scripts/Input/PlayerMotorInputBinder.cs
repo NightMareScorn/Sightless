@@ -1,3 +1,5 @@
+using Sightless.Combat;
+using Sightless.Core;
 using Sightless.Player;
 using UnityEngine;
 
@@ -14,6 +16,11 @@ namespace Sightless.Input
     /// (roll on the ground, air-dash in the air, GDD 2.2).
     /// </para>
     /// <para>
+    /// With a <see cref="PlayerStrike"/> (DEV-07): while a ground Strike runs the Disciple does not walk, turn
+    /// or jump (jump does not cancel Recovery, user decision Q6); Dodge cancels the Strike's Recovery, and a
+    /// Dodge pressed in Startup or Active starts when Active ends.
+    /// </para>
+    /// <para>
     /// TODO(DEV-dive, P1): StrikePressed while DownHeld in air → dive (GDD 2.5, P1). Parry, Strike, Tap, Tea and
     /// Interact go to the combat / state machine / Echo / health / interaction systems, not to the motor.
     /// </para>
@@ -23,6 +30,10 @@ namespace Sightless.Input
     {
         [Tooltip("Input source. If empty, an InputReader on this GameObject is used.")]
         [SerializeField] private InputReader reader;
+
+        [Tooltip("Optional: the player's Strike, which locks walking and delays or cancels Dodge (DEV-07).")]
+        [OptionalReference]
+        [SerializeField] private PlayerStrike strike;
 
         private PlayerMotor _motor;
 
@@ -41,6 +52,7 @@ namespace Sightless.Input
             if (reader == null) return;
             reader.JumpPressed += OnJumpPressed;
             reader.DodgePressed += OnDodgePressed;
+            if (strike != null) strike.DodgeReleased += OnDodgeReleased;
         }
 
         private void OnDisable()
@@ -48,6 +60,7 @@ namespace Sightless.Input
             if (reader == null) return;
             reader.JumpPressed -= OnJumpPressed;
             reader.DodgePressed -= OnDodgePressed;
+            if (strike != null) strike.DodgeReleased -= OnDodgeReleased;
             if (_motor != null)
             {
                 _motor.SetMoveInput(0f);
@@ -58,16 +71,26 @@ namespace Sightless.Input
 
         private void Update()
         {
-            _motor.SetMoveInput(Mathf.Clamp(reader.Move.x, -1f, 1f));
+            bool locked = StrikeLocksMovement;
+            _motor.SetMoveInput(locked ? 0f : Mathf.Clamp(reader.Move.x, -1f, 1f));
             _motor.SetJumpHeld(reader.JumpHeld);
             _motor.SetDownHeld(reader.DownHeld);
         }
 
+        private bool StrikeLocksMovement => strike != null && strike.BlocksGroundMovement;
+
         private void OnJumpPressed(double pressDspTime)
         {
+            if (StrikeLocksMovement) return;
             _motor.PressJump();
         }
 
-        private void OnDodgePressed(double pressDspTime) => _motor.PressDodge();
+        private void OnDodgePressed(double pressDspTime)
+        {
+            if (strike != null && strike.PressDodge(pressDspTime) == StrikeDodgeResult.Deferred) return;
+            _motor.PressDodge();
+        }
+
+        private void OnDodgeReleased() => _motor.PressDodge();
     }
 }

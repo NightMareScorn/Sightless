@@ -29,6 +29,7 @@ namespace Sightless.EditorTools
         private const string ENEMY_DIR = "Assets/_Project/Data/Enemies";
         private const string SABER_PROFILE_PATH = ENEMY_DIR + "/Enemy_SaberBandit.asset";
         private const int SABER_HEALTH = 40;
+        private const string STRIKE_CONFIG_PATH = "Assets/_Project/Data/Config/StrikeConfig.asset";
         private const string SFX_DIR = "Assets/_Project/Audio/SFX";
         private const string PLACEHOLDER_DIR = SFX_DIR + "/_placeholder";
         private const string SCENE_PATH = "Assets/_Project/Scenes/Sandbox/CombatSandbox.unity";
@@ -70,6 +71,7 @@ namespace Sightless.EditorTools
             FillClips(audio, "staggerClips", "sfx_stagger_a.wav", "sfx_stagger_b.wav");
 
             EnemyCombatProfile saberProfile = GetOrCreateProfile(SABER_PROFILE_PATH, SABER_HEALTH);
+            StrikeConfig strikeConfig = GetOrCreate<StrikeConfig>(STRIKE_CONFIG_PATH);
 
             var unlit = AssetDatabase.LoadAssetAtPath<Material>(UNLIT_MATERIAL_PATH);
             if (unlit == null) throw new InvalidOperationException($"Missing {UNLIT_MATERIAL_PATH}");
@@ -77,7 +79,7 @@ namespace Sightless.EditorTools
             if (block == null)
                 Debug.LogWarning($"[CombatSandboxBuilder] {BLOCK_TEXTURE_PATH} missing; run Sightless → Build Movement Sandbox once. Blocks will be invisible.");
 
-            BuildScene(scene, attack, rhythm, saberProfile, judgement, audio, block, unlit);
+            BuildScene(scene, attack, rhythm, saberProfile, strikeConfig, judgement, audio, block, unlit);
             AssetDatabase.SaveAssets();
             Debug.Log($"[CombatSandboxBuilder] built {SCENE_PATH}");
         }
@@ -98,7 +100,7 @@ namespace Sightless.EditorTools
         }
 
         private static void BuildScene(UnityEngine.SceneManagement.Scene scene, AttackDefinition attack, EnemyRhythm rhythm, EnemyCombatProfile saberProfile,
-            CombatJudgementConfig judgement,
+            StrikeConfig strikeConfig, CombatJudgementConfig judgement,
             CombatAudioConfig audio, Sprite block, Material unlit)
         {
             // Camera + the only AudioListener.
@@ -168,6 +170,17 @@ namespace Sightless.EditorTools
             SetRef(glue, "input", reader);
             SetRef(glue, "combat", director);
             SetRef(glue, "motor", motor);
+
+            // The player's Strike (DEV-07): combo, Counter, hits enemies; the binder locks walking during it.
+            if (motor != null)
+            {
+                var strike = player.AddComponent<PlayerStrike>();
+                SetRef(strike, "input", reader);
+                SetRef(strike, "combat", director);
+                SetRef(strike, "motor", motor);
+                SetRef(strike, "config", strikeConfig);
+                if (binder != null) SetRef(binder, "strike", strike);
+            }
 
             var readout = combatGo.AddComponent<CombatDebugReadout>();
             SetRef(readout, "combat", director);

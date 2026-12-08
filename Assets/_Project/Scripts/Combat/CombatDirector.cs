@@ -47,6 +47,16 @@ namespace Sightless.Combat
         /// <summary>An enemy reached 0 health and left the fight.</summary>
         public event Action<IStrikeTarget> EnemyDied;
 
+        /// <summary>
+        /// Asked when an attack connects: true while the player cannot be hurt by a Strike move (the Counter's
+        /// i-frames, plan Q7). The judgement is still a Hit for telemetry; enemies just do not raise PlayerHit.
+        /// Roll i-frames are not included: a wrong Dodge is still a Hit (GDD 2.3).
+        /// </summary>
+        public Func<bool> PlayerInvulnerable { get; set; }
+
+        /// <summary>True while <see cref="PlayerInvulnerable"/> says so.</summary>
+        public bool IsPlayerInvulnerable => PlayerInvulnerable != null && PlayerInvulnerable();
+
         /// <summary>Enemies the player's Strike can reach, in registration order.</summary>
         public IReadOnlyList<IStrikeTarget> Targets => _targets;
 

@@ -260,6 +260,11 @@ namespace Sightless.Enemies
                     break;
                 case CombatResult.Hit:
                     _vulnerability.OnHit();
+                    if (combat.IsPlayerInvulnerable)
+                    {
+                        Debug.Log($"[{GetType().Name}] {name}: hit absorbed (Counter i-frames).", this);
+                        break;
+                    }
                     Debug.Log($"[{GetType().Name}] {name} hit the player for {r.Attack.Spec.Damage} ({r.Reason}).", this);
                     PlayerHit?.Invoke(r);
                     break;
