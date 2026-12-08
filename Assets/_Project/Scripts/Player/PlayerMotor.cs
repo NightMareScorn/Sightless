@@ -93,6 +93,22 @@ namespace Sightless.Player
         /// </summary>
         public void PressDodge() => _dodgePressed = true;
 
+        /// <summary>
+        /// Perfect Dodge against the Spear (DEV-07, user decision Q5-A): the roll that answers it goes toward the
+        /// enemy at <paramref name="enemyX"/> and far enough to come out behind it, in the usual roll time.
+        /// Only on the ground; the air-dash is unchanged. Ignored when no roll starts (e.g. during cooldown).
+        /// </summary>
+        /// <returns>The roll distance requested, or 0 when not applied (in the air).</returns>
+        public float RequestDodgeThrough(float enemyX, float enemyHalfWidth, float margin)
+        {
+            if (!_model.IsGrounded) return 0f;
+            float dx = enemyX - (_body.position.x + _box.offset.x);
+            float distance = PlayerMovementModel.DodgeThroughDistance(dx, _box.size.x * 0.5f, enemyHalfWidth, margin,
+                config.RollDistance);
+            _model.RequestRollOverride(dx < 0f ? -1 : 1, distance);
+            return distance;
+        }
+
         /// <summary>Sets whether Down is held. Held long enough on a one-way platform, it drops through (GDD 2.9).</summary>
         public void SetDownHeld(bool held) => _downHeld = held;
 

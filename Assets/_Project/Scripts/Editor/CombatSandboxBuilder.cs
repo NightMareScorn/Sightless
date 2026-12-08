@@ -29,6 +29,13 @@ namespace Sightless.EditorTools
         private const string ENEMY_DIR = "Assets/_Project/Data/Enemies";
         private const string SABER_PROFILE_PATH = ENEMY_DIR + "/Enemy_SaberBandit.asset";
         private const int SABER_HEALTH = 40;
+        private const string SPEAR_ATTACK_PATH = DATA_DIR + "/Attack_Spear.asset";
+        private const string SPEAR_RHYTHM_PATH = DATA_DIR + "/Rhythm_Spearman.asset";
+        private const string SPEAR_PROFILE_PATH = ENEMY_DIR + "/Enemy_Spearman.asset";
+        private const int SPEAR_HEALTH = 50;
+        private const float SPEAR_TELL2_OFFSET = 0.150f;     // loudest point of sfx_spear_tell2_a/b (DEV-07 spec D)
+        private const float TELL_VOLUME_DB = -4f;            // same level as Attack_Saber
+        private const float ENEMY_INTERVAL = 4f;
         private const string STRIKE_CONFIG_PATH = "Assets/_Project/Data/Config/StrikeConfig.asset";
         private const string SFX_DIR = "Assets/_Project/Audio/SFX";
         private const string PLACEHOLDER_DIR = SFX_DIR + "/_placeholder";
@@ -72,6 +79,16 @@ namespace Sightless.EditorTools
 
             EnemyCombatProfile saberProfile = GetOrCreateProfile(SABER_PROFILE_PATH, SABER_HEALTH);
             StrikeConfig strikeConfig = GetOrCreate<StrikeConfig>(STRIKE_CONFIG_PATH);
+
+            // Spearman (GDD 2.3, 3.2, 5.6): Dodge, facing either way; Tell 2 loudest at 150 ms; ±3% pitch.
+            AttackDefinition spear = GetOrCreateAttack(SPEAR_ATTACK_PATH, "Spear", CombatResponse.Dodge,
+                SPEAR_TELL2_OFFSET, 0.03f, requiresFacing: false);
+            FillClips(spear, "tell1Clips", "sfx_spear_tell1_a.wav", "sfx_spear_tell1_b.wav");
+            FillClips(spear, "tell2Clips", "sfx_spear_tell2_a.wav", "sfx_spear_tell2_b.wav");
+            FillClips(spear, "perfectResultClips", "sfx_dodge_spear.wav");
+            FillClips(spear, "partialResultClips", "sfx_dodge_spear.wav");
+            EnemyRhythm spearRhythm = GetOrCreateRhythm(SPEAR_RHYTHM_PATH, ENEMY_INTERVAL);
+            EnemyCombatProfile spearProfile = GetOrCreateProfile(SPEAR_PROFILE_PATH, SPEAR_HEALTH);
 
             var unlit = AssetDatabase.LoadAssetAtPath<Material>(UNLIT_MATERIAL_PATH);
             if (unlit == null) throw new InvalidOperationException($"Missing {UNLIT_MATERIAL_PATH}");
@@ -243,6 +260,38 @@ namespace Sightless.EditorTools
             asset = ScriptableObject.CreateInstance<T>();
             AssetDatabase.CreateAsset(asset, path);
             return asset;
+        }
+
+        /// <summary>Loads an attack, or creates it with these values (later edits in the asset are kept).</summary>
+        private static AttackDefinition GetOrCreateAttack(string path, string attackName, CombatResponse response,
+            float tell2Offset, float pitchVariation, bool requiresFacing)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<AttackDefinition>(path);
+            if (existing != null) return existing;
+            AttackDefinition attack = GetOrCreate<AttackDefinition>(path);
+            var so = new SerializedObject(attack);
+            so.FindProperty("attackName").stringValue = attackName;
+            so.FindProperty("correctResponse").enumValueIndex = (int)response;
+            so.FindProperty("tell2OffsetSeconds").floatValue = tell2Offset;
+            so.FindProperty("pitchVariation").floatValue = pitchVariation;
+            so.FindProperty("tellVolumeDb").floatValue = TELL_VOLUME_DB;
+            so.FindProperty("requiresFacing").boolValue = requiresFacing;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(attack);
+            return attack;
+        }
+
+        /// <summary>Loads a rhythm, or creates a single-attack rhythm repeating every <paramref name="interval"/> s.</summary>
+        private static EnemyRhythm GetOrCreateRhythm(string path, float interval)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<EnemyRhythm>(path);
+            if (existing != null) return existing;
+            EnemyRhythm rhythm = GetOrCreate<EnemyRhythm>(path);
+            var so = new SerializedObject(rhythm);
+            so.FindProperty("comboIntervalSeconds").floatValue = interval;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(rhythm);
+            return rhythm;
         }
 
         /// <summary>Loads an enemy profile, or creates it with <paramref name="maxHealth"/> (GDD 5.6) and the GDD windows.</summary>

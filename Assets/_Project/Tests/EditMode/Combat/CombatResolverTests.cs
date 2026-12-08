@@ -162,6 +162,42 @@ namespace Sightless.Tests.Combat
             Assert.AreEqual(CombatResult.Perfect, r.Result);
         }
 
+        // ---------- Spear (DEV-07 spec D): only Dodge, facing either way ----------
+
+        private static readonly AttackSpec SPEAR_UNFACED =
+            new AttackSpec("Spear", CombatResponse.Dodge, SABER_DAMAGE, requiresFacing: false);
+
+        [TestCase(CombatResponse.Parry)]
+        [TestCase(CombatResponse.Strike)]
+        public void Spear_AnsweredWithoutDodge_IsHitWrongResponse(CombatResponse response)
+        {
+            _resolver.RegisterAttack(SPEAR_UNFACED, CombatSide.Right, T);
+            _clock.Now = T;
+
+            JudgementRecord r = _resolver.Submit(response, CombatSide.Right, T);
+
+            Assert.AreEqual(CombatResult.Hit, r.Result);
+            Assert.AreEqual(HitReason.WrongResponse, r.Reason);
+        }
+
+        [TestCase(CombatSide.Right)]
+        [TestCase(CombatSide.Left)]
+        public void Spear_Dodge_IsPerfect_FacingEitherWay(CombatSide facing)
+        {
+            _resolver.RegisterAttack(SPEAR_UNFACED, CombatSide.Right, T);
+            _clock.Now = T;
+            Assert.AreEqual(CombatResult.Perfect, _resolver.Submit(CombatResponse.Dodge, facing, T).Result);
+        }
+
+        [Test]
+        public void Spear_DodgeInThePartialBand_IsPartial_FacingAway()
+        {
+            _resolver.RegisterAttack(SPEAR_UNFACED, CombatSide.Right, T);
+            double press = T - WINDOW - PARTIAL_EXTENSION;
+            _clock.Now = press;
+            Assert.AreEqual(CombatResult.Partial, _resolver.Submit(CombatResponse.Dodge, CombatSide.Left, press).Result);
+        }
+
         [Test]
         public void TwoSides_PressPicksTheAttackItAnswers()
         {
