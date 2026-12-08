@@ -34,6 +34,11 @@ namespace Sightless.EditorTools
         private const string SPEAR_PROFILE_PATH = ENEMY_DIR + "/Enemy_Spearman.asset";
         private const int SPEAR_HEALTH = 50;
         private const float SPEAR_TELL2_OFFSET = 0.150f;     // loudest point of sfx_spear_tell2_a/b (DEV-07 spec D)
+        private const string DARTS_ATTACK_PATH = DATA_DIR + "/Attack_Darts.asset";
+        private const string DARTS_RHYTHM_PATH = DATA_DIR + "/Rhythm_DartThrower.asset";
+        private const string DARTS_PROFILE_PATH = ENEMY_DIR + "/Enemy_DartThrower.asset";
+        private const int DARTS_HEALTH = 25;
+        private const float DARTS_TELL2_OFFSET = 0.112f;     // loudest point of sfx_darts_tell2, measured (plan Q1)
         private const float TELL_VOLUME_DB = -4f;            // same level as Attack_Saber
         private const float ENEMY_INTERVAL = 4f;
         private const string STRIKE_CONFIG_PATH = "Assets/_Project/Data/Config/StrikeConfig.asset";
@@ -89,6 +94,17 @@ namespace Sightless.EditorTools
             FillClips(spear, "partialResultClips", "sfx_dodge_spear.wav");
             EnemyRhythm spearRhythm = GetOrCreateRhythm(SPEAR_RHYTHM_PATH, ENEMY_INTERVAL);
             EnemyCombatProfile spearProfile = GetOrCreateProfile(SPEAR_PROFILE_PATH, SPEAR_HEALTH);
+
+            // Dart Thrower (GDD 2.3, 3.2, 3.5): Strike facing it; no pitch variation (pitch is information).
+            AttackDefinition darts = GetOrCreateAttack(DARTS_ATTACK_PATH, "Darts", CombatResponse.Strike,
+                DARTS_TELL2_OFFSET, 0f, requiresFacing: true);
+            FillClips(darts, "tell1Clips", "sfx_darts_tell1.wav");
+            FillClips(darts, "tell2Clips", "sfx_darts_tell2.wav");
+            FillClips(darts, "perfectResultClips", "sfx_darts_cut_b.wav");
+            FillClips(darts, "partialResultClips", "sfx_darts_cut_a.wav");
+            EnemyRhythm dartsRhythm = GetOrCreateRhythm(DARTS_RHYTHM_PATH, ENEMY_INTERVAL);
+            EnemyCombatProfile dartsProfile = GetOrCreateProfile(DARTS_PROFILE_PATH, DARTS_HEALTH);
+            FillClip(dartsProfile, "reflectedDarts.returnClip", $"{SFX_DIR}/sfx_darts_return.wav");
 
             var unlit = AssetDatabase.LoadAssetAtPath<Material>(UNLIT_MATERIAL_PATH);
             if (unlit == null) throw new InvalidOperationException($"Missing {UNLIT_MATERIAL_PATH}");

@@ -48,6 +48,49 @@ namespace Sightless.Enemies
     }
 
     /// <summary>
+    /// The darts a Perfect Strike sends back at a Dart Thrower (DEV-07 spec E; later also the Huntress).
+    /// Only enemies that throw darts read it.
+    /// </summary>
+    [Serializable]
+    public struct ReflectedDartsSettings
+    {
+        [Tooltip("Flight speed back to the thrower (u/s). GDD: 30, i.e. 0.27-0.4 s at 8-12 u.")]
+        [SerializeField, Min(1f)] private float speed;
+        [Tooltip("Damage when the darts arrive (bypasses the damage windows). GDD: 15.")]
+        [SerializeField, Min(0)] private int damage;
+        [Tooltip("Perfect to launch (s), after the peak of the cut sound. User decision Q9: 0.1.")]
+        [SerializeField, Range(0f, 0.5f)] private float launchDelaySeconds;
+        [Tooltip("Played when the darts leave; its pan slides from the centre to the thrower during the flight.")]
+        [SerializeField] private AudioClip returnClip;
+        [Tooltip("Volume of the return sound before distance attenuation (dB).")]
+        [SerializeField, Range(-24f, 6f)] private float returnVolumeDb;
+
+        /// <summary>Creates settings (no clip).</summary>
+        public ReflectedDartsSettings(float speed, int damage, float launchDelaySeconds, float returnVolumeDb)
+        {
+            this.speed = speed;
+            this.damage = damage;
+            this.launchDelaySeconds = launchDelaySeconds;
+            returnClip = null;
+            this.returnVolumeDb = returnVolumeDb;
+        }
+
+        /// <summary>DEV-07 values.</summary>
+        public static ReflectedDartsSettings GddDefault => new ReflectedDartsSettings(30f, 15, 0.1f, -4f);
+
+        /// <summary>Flight speed (u/s).</summary>
+        public float Speed => speed;
+        /// <summary>Damage on arrival.</summary>
+        public int Damage => damage;
+        /// <summary>Perfect to launch (s).</summary>
+        public float LaunchDelaySeconds => launchDelaySeconds;
+        /// <summary>Return sound.</summary>
+        public AudioClip ReturnClip => returnClip;
+        /// <summary>Return sound volume (dB).</summary>
+        public float ReturnVolumeDb => returnVolumeDb;
+    }
+
+    /// <summary>
     /// One enemy type's health and damage windows (GDD 2.5, 5.6).
     /// Assets: Assets/_Project/Data/Enemies/Enemy_*.asset.
     /// </summary>
@@ -59,10 +102,16 @@ namespace Sightless.Enemies
 
         [SerializeField] private DamageWindowSettings windows = DamageWindowSettings.GddDefault;
 
+        [Header("Dart throwers only")]
+        [SerializeField] private ReflectedDartsSettings reflectedDarts = ReflectedDartsSettings.GddDefault;
+
         /// <summary>Health.</summary>
         public int MaxHealth => maxHealth;
 
         /// <summary>Damage windows.</summary>
         public DamageWindowSettings Windows => windows;
+
+        /// <summary>Reflected darts (Dart Thrower).</summary>
+        public ReflectedDartsSettings ReflectedDarts => reflectedDarts;
     }
 }

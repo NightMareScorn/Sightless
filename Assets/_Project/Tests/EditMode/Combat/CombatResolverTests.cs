@@ -198,6 +198,59 @@ namespace Sightless.Tests.Combat
             Assert.AreEqual(CombatResult.Partial, _resolver.Submit(CombatResponse.Dodge, CombatSide.Left, press).Result);
         }
 
+        // ---------- Darts (DEV-07 spec E): Strike facing the thrower, same GDD 2.4 table ----------
+
+        private static readonly AttackSpec DARTS = new AttackSpec("Darts", CombatResponse.Strike, SABER_DAMAGE);
+        private const double STRIKE_STARTUP = 4.0 / 60.0;
+
+        private JudgementRecord StrikeDarts(CombatSide facing, double pressTime)
+        {
+            _resolver.RegisterAttack(DARTS, CombatSide.Left, T);
+            _clock.Now = pressTime;
+            return _resolver.Submit(CombatResponse.Strike, facing, pressTime);
+        }
+
+        [Test]
+        public void Darts_StrikeOnTheTell2Peak_IsPerfect_StartupIsNotAdded()
+        {
+            // Plan Q1-A: Δ is taken from the press; the blade is Active 4 frames later, which the judgement ignores.
+            JudgementRecord r = StrikeDarts(CombatSide.Left, T);
+            Assert.AreEqual(CombatResult.Perfect, r.Result);
+            Assert.AreEqual(0, r.DeltaMs);
+            Assert.Greater(STRIKE_STARTUP, LATE_TOLERANCE, "adding the Startup would have made this a late Hit");
+        }
+
+        [TestCase(-LATE_TOLERANCE, CombatResult.Perfect)]
+        [TestCase(WINDOW, CombatResult.Perfect)]
+        [TestCase(WINDOW + 0.001, CombatResult.Partial)]
+        [TestCase(WINDOW + PARTIAL_EXTENSION, CombatResult.Partial)]
+        [TestCase(-LATE_TOLERANCE - 0.001, CombatResult.Hit)]
+        public void Darts_Strike_UsesTheGdd24Table(double delta, CombatResult expected)
+        {
+            StrikeDarts(CombatSide.Left, T - delta);
+            // A late press is itself a Whiff; the attack's own judgement (Hit TooLate) is raised through Judged.
+            JudgementRecord darts = _judged.Find(j => j.Attack != null && j.Attack.Spec.Name == "Darts");
+            Assert.AreEqual(expected, darts.Result);
+        }
+
+        [Test]
+        public void Darts_StrikeFacingAway_IsHitWrongSide()
+        {
+            JudgementRecord r = StrikeDarts(CombatSide.Right, T);
+            Assert.AreEqual(CombatResult.Hit, r.Result);
+            Assert.AreEqual(HitReason.WrongSide, r.Reason);
+        }
+
+        [TestCase(CombatResponse.Parry)]
+        [TestCase(CombatResponse.Dodge)]
+        public void Darts_AnsweredWithoutStrike_IsHitWrongResponse(CombatResponse response)
+        {
+            _resolver.RegisterAttack(DARTS, CombatSide.Left, T);
+            _clock.Now = T;
+            JudgementRecord r = _resolver.Submit(response, CombatSide.Left, T);
+            Assert.AreEqual(HitReason.WrongResponse, r.Reason);
+        }
+
         [Test]
         public void TwoSides_PressPicksTheAttackItAnswers()
         {

@@ -36,6 +36,7 @@ namespace Sightless.Tests.Enemies
 
         [TestCase("Enemy_SaberBandit.asset", 40)]
         [TestCase("Enemy_Spearman.asset", 50)]
+        [TestCase("Enemy_DartThrower.asset", 25)]
         public void Profile_HasGddHealth_AndOrdinaryWindows(string file, int health)
         {
             var profile = Load<EnemyCombatProfile>(ENEMIES + file);
@@ -60,6 +61,33 @@ namespace Sightless.Tests.Enemies
             AssertClips(spear.Tell2Clips, "sfx_spear_tell2_a", "sfx_spear_tell2_b");
             AssertClips(spear.PerfectResultClips, "sfx_dodge_spear");
             AssertClips(spear.PartialResultClips, "sfx_dodge_spear");
+        }
+
+        [Test]
+        public void Darts_IsAStrikeFacingTheThrower_WithNoPitchVariation()
+        {
+            var darts = Load<AttackDefinition>(ATTACKS + "Attack_Darts.asset");
+
+            Assert.AreEqual(CombatResponse.Strike, darts.CorrectResponse);
+            Assert.IsTrue(darts.RequiresFacing);
+            Assert.AreEqual(1f, darts.LeadTimeSeconds, EPS);
+            Assert.AreEqual(0.112f, darts.Tell2OffsetSeconds, EPS);
+            Assert.AreEqual(0f, darts.PitchVariation, "pitch is information (GDD 3.2)");
+            AssertClips(darts.Tell1Clips, "sfx_darts_tell1");
+            AssertClips(darts.Tell2Clips, "sfx_darts_tell2");
+            AssertClips(darts.PerfectResultClips, "sfx_darts_cut_b");
+            AssertClips(darts.PartialResultClips, "sfx_darts_cut_a");
+        }
+
+        [Test]
+        public void DartThrower_ReflectsAt30_For15_WithTheReturnSound()
+        {
+            ReflectedDartsSettings s = Load<EnemyCombatProfile>(ENEMIES + "Enemy_DartThrower.asset").ReflectedDarts;
+            Assert.AreEqual(30f, s.Speed, EPS);
+            Assert.AreEqual(15, s.Damage);
+            Assert.AreEqual(0.1f, s.LaunchDelaySeconds, EPS);
+            Assert.IsNotNull(s.ReturnClip);
+            Assert.AreEqual("sfx_darts_return", s.ReturnClip.name);
         }
 
         [Test]
