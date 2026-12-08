@@ -12,9 +12,10 @@ using UnityEngine;
 namespace Sightless.EditorTools
 {
     /// <summary>
-    /// Builds the DEV-05 combat test room Sandbox/CombatSandbox: the player standing between two Saber
-    /// Bandits (left and right), the combat director, cue scheduler, result sounds, a judgement readout
-    /// and the F1 "eyes closed" blackout. Data assets in Data/Attacks are created only when missing
+    /// Builds the combat test room Sandbox/CombatSandbox (DEV-05, DEV-07): the player with a Saber Bandit at
+    /// x = −4, a Spearman at +3 and a Dart Thrower at −10 (plan Q15; only the Saber Bandit is on at start, keys
+    /// 1/2/3 switch them, 0 respawns all), the combat director, cue scheduler, result sounds, the player's
+    /// Strike, the readout (health and damage windows) and the F1 "eyes closed" blackout. Data assets in Data/Attacks are created only when missing
     /// (tuned values survive) and empty clip slots are filled with the placeholder SFX from
     /// tools/audio/gen_placeholder_sfx.py. The scene is rebuilt every time.
     /// Menu: Sightless → Build Combat Sandbox.
@@ -52,9 +53,12 @@ namespace Sightless.EditorTools
 
         private static readonly Color VOID = new Color32(0x0b, 0x0a, 0x12, 0xff);
         private static readonly Vector2 PLAYER_SPAWN = new Vector2(0f, 0.01f);
-        private const float BANDIT_DISTANCE = 4f;      // |dx| = 4 u → |pan| = 0.8 (GDD 3.3)
-        private const float RIGHT_PHASE_OFFSET = 2f;   // with a 4 s interval the bandits alternate every 2 s
-        private static readonly Vector2 BANDIT_SIZE = new Vector2(0.8f, 1.8f);
+        private const float SABER_X = -4f;     // |dx| = 4 u → |pan| = 0.8 (GDD 3.3)
+        private const float SPEAR_X = 3f;      // the thrust reaches 3 u (GDD 2.3)
+        private const float DARTS_X = -10f;    // throws from 8-12 u (GDD 2.3)
+        private const float SPEAR_PHASE = 2f;  // with all three on, the attacks interleave at first
+        private const float DARTS_PHASE = 1.2f;
+        private static readonly Vector2 ENEMY_SIZE = new Vector2(0.8f, 1.8f);
 
         /// <summary>Creates missing assets and rebuilds the scene.</summary>
         [MenuItem("Sightless/Build Combat Sandbox")]
@@ -112,7 +116,13 @@ namespace Sightless.EditorTools
             if (block == null)
                 Debug.LogWarning($"[CombatSandboxBuilder] {BLOCK_TEXTURE_PATH} missing; run Sightless → Build Movement Sandbox once. Blocks will be invisible.");
 
-            BuildScene(scene, attack, rhythm, saberProfile, strikeConfig, judgement, audio, block, unlit);
+            var enemies = new[]
+            {
+                new EnemyKit(typeof(SaberBandit), "Saber Bandit", SABER_X, 0f, attack, rhythm, saberProfile, true),
+                new EnemyKit(typeof(Spearman), "Spearman", SPEAR_X, SPEAR_PHASE, spear, spearRhythm, spearProfile, false),
+                new EnemyKit(typeof(DartThrower), "Dart Thrower", DARTS_X, DARTS_PHASE, darts, dartsRhythm, dartsProfile, false),
+            };
+            BuildScene(scene, enemies, strikeConfig, judgement, audio, block, unlit);
             AssetDatabase.SaveAssets();
             Debug.Log($"[CombatSandboxBuilder] built {SCENE_PATH}");
         }
@@ -132,7 +142,33 @@ namespace Sightless.EditorTools
             }
         }
 
-        private static void BuildScene(UnityEngine.SceneManagement.Scene scene, AttackDefinition attack, EnemyRhythm rhythm, EnemyCombatProfile saberProfile,
+        /// <summary>One enemy of the room.</summary>
+        private readonly struct EnemyKit
+        {
+            public readonly Type Type;
+            public readonly string Name;
+            public readonly float X;
+            public readonly float Phase;
+            public readonly AttackDefinition Attack;
+            public readonly EnemyRhythm Rhythm;
+            public readonly EnemyCombatProfile Profile;
+            public readonly bool OnAtStart;
+
+            public EnemyKit(Type type, string name, float x, float phase, AttackDefinition attack, EnemyRhythm rhythm,
+                EnemyCombatProfile profile, bool onAtStart)
+            {
+                Type = type;
+                Name = name;
+                X = x;
+                Phase = phase;
+                Attack = attack;
+                Rhythm = rhythm;
+                Profile = profile;
+                OnAtStart = onAtStart;
+            }
+        }
+
+        private static void BuildScene(UnityEngine.SceneManagement.Scene scene, EnemyKit[] enemies,
             StrikeConfig strikeConfig, CombatJudgementConfig judgement,
             CombatAudioConfig audio, Sprite block, Material unlit)
         {
@@ -215,40 +251,73 @@ namespace Sightless.EditorTools
                 if (binder != null) SetRef(binder, "strike", strike);
             }
 
+            // Enemies (plan Q15), switched by keys 1/2/3; only the first is on at start.
+            var keys = combatGo.AddComponent<CombatSandboxKeys>();
+            var keyed = new SerializedObject(keys);
+            SerializedProperty list = keyed.FindProperty("enemies");
+            list.arraySize = enemies.Length;
+            for (int i = 0; i < enemies.Length; i++)
+                list.GetArrayElementAtIndex(i).objectReferenceValue = Enemy(enemies[i], director, block, unlit);
+            keyed.ApplyModifiedPropertiesWithoutUndo();
+
             var readout = combatGo.AddComponent<CombatDebugReadout>();
             SetRef(readout, "combat", director);
-
-            // Two bandits, one per side.
-            Bandit("Saber Bandit (Left)", -BANDIT_DISTANCE, 0f, attack, rhythm, saberProfile, director, block, unlit);
-            Bandit("Saber Bandit (Right)", BANDIT_DISTANCE, RIGHT_PHASE_OFFSET, attack, rhythm, saberProfile, director, block, unlit);
+            SetRef(readout, "enemyKeys", keys);
+            SetRef(readout, "strike", player.GetComponent<PlayerStrike>());
 
             EditorSceneManager.SaveScene(scene, SCENE_PATH);
         }
 
-        private static void Bandit(string name, float x, float phase, AttackDefinition attack, EnemyRhythm rhythm,
-            EnemyCombatProfile profile, CombatDirector director, Sprite block, Material unlit)
+        private static RhythmEnemy Enemy(in EnemyKit kit, CombatDirector director, Sprite block, Material unlit)
         {
-            var go = new GameObject(name);
-            go.transform.position = new Vector3(x, 0f, 0f);
+            var go = new GameObject(kit.Name);
+            go.transform.position = new Vector3(kit.X, 0f, 0f);
 
-            var bodyGo = new GameObject("Body (placeholder)");
-            bodyGo.transform.SetParent(go.transform, false);
-            bodyGo.transform.localPosition = new Vector3(0f, BANDIT_SIZE.y * 0.5f, 0f);
-            bodyGo.transform.localScale = new Vector3(BANDIT_SIZE.x, BANDIT_SIZE.y, 1f);
-            var sr = bodyGo.AddComponent<SpriteRenderer>();
+            SpriteRenderer sr = Box(go.transform, "Body (placeholder)", new Vector2(0f, ENEMY_SIZE.y * 0.5f), ENEMY_SIZE,
+                block, unlit, 5);
+
+            var enemy = (RhythmEnemy)go.AddComponent(kit.Type);
+            SetRef(enemy, "attack", kit.Attack);
+            SetRef(enemy, "rhythm", kit.Rhythm);
+            SetRef(enemy, "profile", kit.Profile);
+            SetRef(enemy, "combat", director);
+            SetRef(enemy, "body", sr);
+            var so = new SerializedObject(enemy);
+            so.FindProperty("phaseOffsetSeconds").floatValue = kit.Phase;
+            so.FindProperty("bodyHalfWidth").floatValue = ENEMY_SIZE.x * 0.5f;
+            so.FindProperty("bodyHeight").floatValue = ENEMY_SIZE.y;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            if (enemy is Spearman)
+            {
+                // A thin spear on the side it faces (its back is to the player while staggered).
+                SpriteRenderer spear = Box(go.transform, "Spear (placeholder)", new Vector2(-0.9f, 1.1f), new Vector2(1.2f, 0.08f),
+                    block, unlit, 6);
+                SetRef(enemy, "spear", spear.transform);
+            }
+            else if (enemy is DartThrower)
+            {
+                SpriteRenderer dart = Box(go.transform, "Reflected darts (placeholder)", new Vector2(0f, 0.9f),
+                    new Vector2(0.3f, 0.3f), block, unlit, 7);
+                SetRef(enemy, "dartVisual", dart.transform);
+            }
+
+            go.SetActive(kit.OnAtStart);
+            return enemy;
+        }
+
+        private static SpriteRenderer Box(Transform parent, string name, Vector2 localPosition, Vector2 size, Sprite block,
+            Material unlit, int order)
+        {
+            var child = new GameObject(name);
+            child.transform.SetParent(parent, false);
+            child.transform.localPosition = localPosition;
+            child.transform.localScale = new Vector3(size.x, size.y, 1f);
+            var sr = child.AddComponent<SpriteRenderer>();
             sr.sprite = block;
             sr.sharedMaterial = unlit;
-            sr.sortingOrder = 5;
-
-            var bandit = go.AddComponent<SaberBandit>();
-            SetRef(bandit, "attack", attack);
-            SetRef(bandit, "rhythm", rhythm);
-            SetRef(bandit, "profile", profile);
-            SetRef(bandit, "combat", director);
-            SetRef(bandit, "body", sr);
-            var so = new SerializedObject(bandit);
-            so.FindProperty("phaseOffsetSeconds").floatValue = phase;
-            so.ApplyModifiedPropertiesWithoutUndo();
+            sr.sortingOrder = order;
+            return sr;
         }
 
         private static void Block(Transform parent, string name, float xMin, float yMin, float xMax, float yMax,
