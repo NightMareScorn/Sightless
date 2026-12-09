@@ -19,6 +19,10 @@ namespace Sightless.Enemies
     /// respawns it at full health.
     /// </para>
     /// <para>
+    /// Several enemies take turns (GDD 5.6, <see cref="AttackTokenScheduler"/> on the director): a combo is planned
+    /// only once this enemy has the turn.
+    /// </para>
+    /// <para>
     /// Reach (GDD 2.3, 5.6; DEV-07 S3b): each attack is registered with a reach test the resolver asks once at T.
     /// A Front attack lands on the side the enemy faced when it was planned; a thrown attack is aimed at where the
     /// player stood when its Tell 2 started. Out of reach = Miss for both sides (no Hit, no window, no result sound).
@@ -187,6 +191,7 @@ namespace Sightless.Enemies
             combat.Judged -= OnJudged;
             combat.Answered -= OnAnsweredRelay;
             combat.Unregister(this);
+            combat.AttackTurns?.Release(this, Now);
             CancelLive();
         }
 
@@ -228,8 +233,21 @@ namespace Sightless.Enemies
             if (_vulnerability.StateAt(now) == VulnerabilityState.Staggered) return;
 
             _planned.Clear();
-            if (_planner.TryPlanCombo(now, _planned))
-                foreach (PlannedAttack p in _planned) PlanAttack(p);
+            AttackTokenScheduler turns = combat.AttackTurns;
+            if (turns == null)
+            {
+                if (_planner.TryPlanCombo(now, _planned))
+                    foreach (PlannedAttack p in _planned) PlanAttack(p);
+                return;
+            }
+
+            // Attack turns (GDD 5.6): wait for the turn, then plan the combo at the Tell 1 it grants.
+            if (!_planner.IsDue(now)) return;
+            double ahead = rhythm.ScheduleAheadSeconds;
+            turns.Request(this, _planner.DesiredTell1 - ahead);
+            if (!turns.TryTake(this, now, _planner.DesiredTell1, ahead, out double tell1)) return;
+            turns.Hold(this, _planner.PlanComboAt(tell1, _planned));
+            foreach (PlannedAttack p in _planned) PlanAttack(p);
         }
 
         protected virtual void LateUpdate()
@@ -378,6 +396,7 @@ namespace Sightless.Enemies
             PerfectReaction reaction = _vulnerability.OnPerfect(t, isLastHit);
             bool interrupted = (reaction.CutsCombo || isLastHit) && CancelLive();
             _planner.OnStagger(t + reaction.StaggerSeconds, interrupted);
+            combat.AttackTurns?.Release(this, Now); // a staggered enemy gives the turn back (GDD 5.6)
             Debug.Log($"[{GetType().Name}] {name} staggered for {reaction.StaggerSeconds:0.0#} s" +
                       (interrupted ? ", combo dropped." : "."), this);
             combat.ReportStagger(this);

@@ -33,6 +33,7 @@ namespace Sightless.Combat
 
         private IGameClock _clock;
         private CombatResolver _resolver;
+        private AttackTokenScheduler _turns;
         private readonly List<IStrikeTarget> _targets = new List<IStrikeTarget>();
 
         /// <summary>Raised for every judgement (Perfect, Partial, Hit, Whiff, Miss). Telemetry hook (tech doc §4).</summary>
@@ -81,6 +82,12 @@ namespace Sightless.Combat
         /// <summary>Called by an enemy when it dies.</summary>
         public void ReportDeath(IStrikeTarget target) => EnemyDied?.Invoke(target);
 
+        /// <summary>
+        /// Attack turns between enemies (GDD 5.6), or null when the config switches them off. Valid after Awake.
+        /// </summary>
+        public AttackTokenScheduler AttackTurns =>
+            judgementConfig == null || judgementConfig.AttackTurns ? _turns : null;
+
         /// <summary>The resolver. Valid after Awake.</summary>
         public CombatResolver Resolver => _resolver;
         /// <summary>The shared game clock. Valid after Awake.</summary>
@@ -109,6 +116,10 @@ namespace Sightless.Combat
             _resolver = new CombatResolver(_clock, windows, grace, lockout) { AudioOffsetSeconds = audioOffsetMs / 1000.0 };
             _resolver.Judged += Relay;
             _resolver.Answered += RelayAnswered;
+            _turns = judgementConfig != null
+                ? new AttackTokenScheduler(judgementConfig.AttackTurnGapSeconds, judgementConfig.AttackTurnJitterSeconds,
+                    judgementConfig.AttackTurnSeed)
+                : new AttackTokenScheduler();
             if (scheduler != null) scheduler.SetClock(_clock);
         }
 
@@ -130,6 +141,8 @@ namespace Sightless.Combat
                 _resolver.Windows = judgementConfig.Windows;
                 _resolver.UnansweredGraceSeconds = judgementConfig.UnansweredGraceSeconds;
                 _resolver.EarlyPressLockoutSeconds = judgementConfig.EarlyPressLockoutSeconds;
+                _turns.MinGapSeconds = judgementConfig.AttackTurnGapSeconds;
+                _turns.MaxJitterSeconds = judgementConfig.AttackTurnJitterSeconds;
             }
             _resolver.AudioOffsetSeconds = audioOffsetMs / 1000.0;
             _resolver.Tick();

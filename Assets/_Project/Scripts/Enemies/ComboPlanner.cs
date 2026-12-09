@@ -108,6 +108,33 @@ namespace Sightless.Enemies
             return true;
         }
 
+        /// <summary>Tell 1 of the next combo as the rhythm wants it (NaN before <see cref="Start"/>).</summary>
+        public double DesiredTell1 => _nextOpener - LeadSeconds;
+
+        /// <summary>
+        /// True when the next combo is due for planning at <paramref name="now"/> (its Tell 1 is at most
+        /// <see cref="ScheduleAheadSeconds"/> away, or already past). Does not skip anything.
+        /// </summary>
+        public bool IsDue(double now) =>
+            !double.IsNaN(_nextOpener) && _nextOpener - LeadSeconds - ScheduleAheadSeconds <= now + EPSILON;
+
+        /// <summary>
+        /// Plans the next combo with its Tell 1 at <paramref name="tell1"/> (granted by the attack turns, GDD 5.6) and
+        /// moves the rhythm on from its last hit. Returns the T of the last hit.
+        /// </summary>
+        public double PlanComboAt(double tell1, List<PlannedAttack> output)
+        {
+            double opener = tell1 + LeadSeconds;
+            double t = opener;
+            for (int i = 0; i < HitsPerCombo; i++)
+            {
+                if (i > 0) t += _gaps[i - 1];
+                output?.Add(new PlannedAttack(t, i, i == HitsPerCombo - 1, i == 0, LeadSeconds + (t - opener)));
+            }
+            _nextOpener = t + ComboIntervalSeconds;
+            return t;
+        }
+
         /// <summary>
         /// A Stagger runs until <paramref name="staggerEnd"/>. When it cut the combo short
         /// (<paramref name="comboInterrupted"/>), the next combo comes one interval after the Stagger; otherwise

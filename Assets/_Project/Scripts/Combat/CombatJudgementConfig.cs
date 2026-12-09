@@ -21,6 +21,25 @@ namespace Sightless.Combat
                  "presses during it are ignored, the next press after it is judged normally. User decision on DEV-05.")]
         [SerializeField, Range(0f, 1f)] private float earlyPressLockoutSeconds = 0.12f;
 
+        [Header("Attack turns (GDD 5.6, several enemies)")]
+        [Tooltip("Only one enemy attacks at a time. Off: every enemy follows its own rhythm (attacks may overlap).")]
+        [SerializeField] private bool attackTurns = true;
+        [Tooltip("Another enemy's Tell 1 starts at least this long after the T of the last hit of the previous combo (s). GDD 5.6: 0.8.")]
+        [SerializeField, Range(0f, 3f)] private float attackTurnGapSeconds = 0.8f;
+        [Tooltip("Random extra delay added to that gap, 0..this (s). GDD 5.6: 0.4.")]
+        [SerializeField, Range(0f, 2f)] private float attackTurnJitterSeconds = 0.4f;
+        [Tooltip("Seed of the turn order and jitter (fixed = the same order every run).")]
+        [SerializeField] private int attackTurnSeed = 0;
+
+        /// <summary>True when only one enemy attacks at a time.</summary>
+        public bool AttackTurns => attackTurns;
+        /// <summary>Gap between two enemies' attacks (s).</summary>
+        public float AttackTurnGapSeconds => attackTurnGapSeconds;
+        /// <summary>Random extra gap (s).</summary>
+        public float AttackTurnJitterSeconds => attackTurnJitterSeconds;
+        /// <summary>Seed of the attack turns.</summary>
+        public int AttackTurnSeed => attackTurnSeed;
+
         /// <summary>Timing windows.</summary>
         public JudgementWindows Windows => windows;
 
