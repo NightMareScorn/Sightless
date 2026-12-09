@@ -1,11 +1,12 @@
 using System;
+using UnityEngine;
 
 namespace Sightless.Combat
 {
     /// <summary>The three player responses to an enemy attack (GDD 2.3).</summary>
     public enum CombatResponse
     {
-        /// <summary>Correct against Saber and Hound, facing the attacker.</summary>
+        /// <summary>Correct against Saber, facing the attacker.</summary>
         Parry = 0,
         /// <summary>Correct against Spear (unblockable).</summary>
         Dodge = 1,
@@ -42,6 +43,128 @@ namespace Sightless.Combat
         /// does not extend the lockout and does not count for anti-mash.
         /// </summary>
         Ignored = 4,
+        /// <summary>
+        /// The player was out of the attack's reach when it landed (T): it missed both ways (GDD 2.3, 5.6; DEV-07
+        /// S3b). No damage, no Perfect or Partial even if a press was on time, no Stagger, no Opening and no result
+        /// sound (only the attack's own tells were heard).
+        /// </summary>
+        Miss = 5,
+    }
+
+    /// <summary>Where an attack can land (GDD 2.3, 5.6).</summary>
+    public enum AttackReachShape
+    {
+        /// <summary>
+        /// A blade or a spear: lands on the side the enemy faces (fixed when the attack is planned), out to the reach
+        /// plus both half bodies, |dx| centre to centre. Saber 2 u, Spear 3 u.
+        /// </summary>
+        Front = 0,
+        /// <summary>
+        /// Thrown: aimed at where the player stood at Tell 1 (the thrower takes aim and swings, DEV-07 T2) and spread
+        /// ± the reach around that point, plus the player's half body. Darts ± 1.5 u.
+        /// </summary>
+        AroundAimPoint = 1,
+    }
+
+    /// <summary>How far a player position is from an attack's reach (debug readout, DEV-07 U2).</summary>
+    public readonly struct ReachReport
+    {
+        /// <summary>Gap to the enemy's body (Front) or to the aim point (thrown), half widths taken off, u (≥ 0).</summary>
+        public readonly float Distance;
+        /// <summary>The attack's reach (Front) or spread (thrown), u.</summary>
+        public readonly float Reach;
+        /// <summary>Front attack and the player is behind the enemy (never in reach).</summary>
+        public readonly bool Behind;
+        /// <summary>The result of the reach test.</summary>
+        public readonly bool InReach;
+        /// <summary>The roll was pulled through the Spearman: always in reach (GDD 5.6).</summary>
+        public readonly bool PulledThrough;
+
+        /// <summary>Creates a report.</summary>
+        public ReachReport(float distance, float reach, bool behind, bool inReach, bool pulledThrough)
+        {
+            Distance = distance;
+            Reach = reach;
+            Behind = behind;
+            InReach = inReach;
+            PulledThrough = pulledThrough;
+        }
+
+        /// <summary>This report for a roll pulled through the Spearman (in reach).</summary>
+        public ReachReport AsPulledThrough() => new ReachReport(Distance, Reach, Behind, true, true);
+    }
+
+    /// <summary>Pure reach tests of GDD 2.3 / 5.6 (DEV-07 S3b). x values are body centres, in units.</summary>
+    public static class AttackReach
+    {
+        private const float EPSILON = 1e-4f;
+
+        /// <summary>
+        /// True when the player is on the side the enemy faces (<paramref name="enemyFacing"/>: 1 right, -1 left)
+        /// and |dx| ≤ reach + both half widths. A player exactly at the enemy's centre counts as in front.
+        /// </summary>
+        public static bool InFront(float enemyX, int enemyFacing, float playerX, float reach, float enemyHalfWidth,
+            float playerHalfWidth)
+        {
+            float dx = playerX - enemyX;
+            if (dx * (enemyFacing < 0 ? -1f : 1f) < -EPSILON) return false; // behind it
+            return Mathf.Abs(dx) <= reach + enemyHalfWidth + playerHalfWidth + EPSILON;
+        }
+
+        /// <summary>True when the player is within <paramref name="spread"/> + its half width of the aim point.</summary>
+        public static bool NearAimPoint(float aimX, float playerX, float spread, float playerHalfWidth) =>
+            Mathf.Abs(playerX - aimX) <= spread + playerHalfWidth + EPSILON;
+
+        /// <summary>
+        /// When a thrown attack takes its aim (GDD 2.3, DEV-07 T2): at Tell 1, i.e. <paramref name="leadFromTell1"/>
+        /// before T, not at Tell 2. A roll after hearing Tell 1 can leave the spread.
+        /// </summary>
+        public static double AimTime(double activeTime, double leadFromTell1) => activeTime - leadFromTell1;
+
+        /// <summary>
+        /// True when an enemy with a maximum range (<paramref name="maxRange"/> u, |dx| centre to centre; 0 = no limit)
+        /// may start an attack on a player at <paramref name="playerX"/>. Dart Thrower: 10 u (GDD 2.3, 5.6, T2); farther
+        /// away it skips its turn.
+        /// </summary>
+        public static bool WithinRange(float enemyX, float playerX, float maxRange) =>
+            maxRange <= 0f || Mathf.Abs(playerX - enemyX) <= maxRange + EPSILON;
+
+        /// <summary>
+        /// The numbers behind <see cref="IsInReach"/> for the debug readout (DEV-07 U2). Front: the gap between the two
+        /// bodies (|dx| − both half widths, 0 when they touch) and whether the player is behind the enemy; thrown: the
+        /// distance from the aim point less the player's half width. In reach ⇔ not behind and distance ≤ reach.
+        /// </summary>
+        public static ReachReport Report(AttackReachShape shape, float reach, float enemyX, int enemyFacing,
+            float enemyHalfWidth, float aimX, float playerX, float playerHalfWidth)
+        {
+            bool aim = shape == AttackReachShape.AroundAimPoint;
+            float distance = aim
+                ? Mathf.Abs(playerX - aimX) - playerHalfWidth
+                : Mathf.Abs(playerX - enemyX) - enemyHalfWidth - playerHalfWidth;
+            float dx = playerX - enemyX;
+            bool behind = !aim && dx * (enemyFacing < 0 ? -1f : 1f) < -EPSILON;
+            bool inReach = IsInReach(shape, reach, enemyX, enemyFacing, enemyHalfWidth, aimX, playerX, playerHalfWidth);
+            return new ReachReport(Mathf.Max(0f, distance), reach, behind, inReach, false);
+        }
+
+        /// <summary>
+        /// Debug line for a Dodge judged with the roll position predicted at T (DEV-07 U2), e.g.
+        /// "Dodge vs Spearman: predicted 3.4 u at T (reach 3.0) → MISS".
+        /// </summary>
+        public static string DodgeLine(string enemy, ReachReport r, CombatResult result)
+        {
+            string verdict = result.ToString().ToUpperInvariant();
+            if (r.PulledThrough) return $"Dodge vs {enemy}: roll pulled through, always in reach → {verdict}";
+            string where = r.Behind ? $"behind it, {r.Distance:0.0} u" : $"{r.Distance:0.0} u";
+            return $"Dodge vs {enemy}: predicted {where} at T (reach {r.Reach:0.0}) → {verdict}";
+        }
+
+        /// <summary>One test for either shape (<paramref name="aimX"/> is used only by <see cref="AttackReachShape.AroundAimPoint"/>).</summary>
+        public static bool IsInReach(AttackReachShape shape, float reach, float enemyX, int enemyFacing,
+            float enemyHalfWidth, float aimX, float playerX, float playerHalfWidth) =>
+            shape == AttackReachShape.AroundAimPoint
+                ? NearAimPoint(aimX, playerX, reach, playerHalfWidth)
+                : InFront(enemyX, enemyFacing, playerX, reach, enemyHalfWidth, playerHalfWidth);
     }
 
     /// <summary>Why an attack resolved as <see cref="CombatResult.Hit"/>.</summary>
@@ -91,14 +214,24 @@ namespace Sightless.Combat
         public readonly CombatResponse CorrectResponse;
         /// <summary>Damage dealt to the player when the attack connects (GDD 2.6: normal attack 20).</summary>
         public readonly int Damage;
+        /// <summary>
+        /// True when the response must face the attacker (GDD 2.3). False for the Spear: a Dodge works
+        /// facing either way (DEV-07 spec D).
+        /// </summary>
+        public readonly bool RequiresFacing;
 
         /// <summary>Creates a spec.</summary>
-        public AttackSpec(string name, CombatResponse correctResponse, int damage)
+        public AttackSpec(string name, CombatResponse correctResponse, int damage, bool requiresFacing = true)
         {
             Name = name ?? string.Empty;
             CorrectResponse = correctResponse;
             Damage = damage;
+            RequiresFacing = requiresFacing;
         }
+
+        /// <summary>True when <paramref name="response"/> facing <paramref name="facing"/> answers an attack from <paramref name="side"/>.</summary>
+        public bool IsAnsweredBy(CombatResponse response, CombatSide facing, CombatSide side) =>
+            response == CorrectResponse && (!RequiresFacing || facing == side);
     }
 
     /// <summary>
@@ -107,8 +240,10 @@ namespace Sightless.Combat
     /// </summary>
     public sealed class IncomingAttack
     {
-        internal IncomingAttack(int id, AttackSpec spec, CombatSide side, double activeTime, double leadTime, object source)
+        internal IncomingAttack(int id, AttackSpec spec, CombatSide side, double activeTime, double leadTime, object source,
+            Func<bool> inReach)
         {
+            InReach = inReach;
             Id = id;
             Spec = spec;
             Side = side;
@@ -133,6 +268,14 @@ namespace Sightless.Combat
         public bool IsResolved { get; internal set; }
         /// <summary>True if it was cancelled (e.g. the enemy was staggered) rather than judged.</summary>
         public bool IsCancelled { get; internal set; }
+        /// <summary>
+        /// Is the player within reach now? Asked once: at the press that answers the attack, or when it lands (T) if
+        /// unanswered. Null = always (no reach rule). Out of reach turns the attack into a
+        /// <see cref="CombatResult.Miss"/> (DEV-07 S3b, T7).
+        /// </summary>
+        public Func<bool> InReach { get; }
+        /// <summary>True once the reach was checked (at the press or at T).</summary>
+        public bool ReachChecked { get; internal set; }
         /// <summary>Δ of the most recent press that was too early for this attack, or NaN.</summary>
         public double LastEarlyDelta { get; internal set; } = double.NaN;
     }
@@ -191,6 +334,8 @@ namespace Sightless.Combat
         /// <inheritdoc />
         public override string ToString()
         {
+            if (Result == CombatResult.Miss)
+                return $"MISS  {(Attack == null ? "no attack" : $"{Attack.Spec.Name} from {Attack.Side}")}  out of reach (miss)";
             string attack = Attack == null ? "no attack" : $"{Attack.Spec.Name} from {Attack.Side}";
             string press = Response.HasValue ? $"{Response.Value} facing {PressSide}" : "no press";
             string delta = HasDelta ? $"Δ {(DeltaMs >= 0 ? "+" : "")}{DeltaMs} ms" : "Δ n/a";

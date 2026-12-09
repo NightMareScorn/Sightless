@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: efc6d9ea794bea34f9d4751bfdbe1a90, type: 3}
+  m_Name: Attack_Spear
+  m_EditorClassIdentifier: Sightless.Runtime::Sightless.Combat.AttackDefinition
+  attackName: Spear
+  correctResponse: 1
+  leadTimeSeconds: 1
+  tell2OffsetSeconds: 0.15
+  tell1Clips:
+  - {fileID: 8300000, guid: 44a40a081c394ac08091a7b8b105e354, type: 3}
+  - {fileID: 8300000, guid: 163a03bfea31480a94d279a61432db8c, type: 3}
+  tell2Clips:
+  - {fileID: 8300000, guid: 161946e382814b258aa11ecb302508c6, type: 3}
+  - {fileID: 8300000, guid: ab44d8dfb3ac4c2cb8f3645d5165f245, type: 3}
+  pitchVariation: 0.03
+  tellVolumeDb: -4
+  minTellLowPassHz: 5000
+  damage: 20
+  requiresFacing: 0
+  reachShape: 0
+  reachUnits: 3
+  perfectResultClips:
+  - {fileID: 8300000, guid: b0f9647bb9f1414899ce34a1896f4d0a, type: 3}
+  partialResultClips:
+  - {fileID: 8300000, guid: b0f9647bb9f1414899ce34a1896f4d0a, type: 3}
+  resultVolumeDb: -4

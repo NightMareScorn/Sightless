@@ -20,6 +20,7 @@ namespace Sightless.Tests.Combat
         private const int RING_VARIANTS = 2;
         private const int PARTIAL_VARIANTS = 2;
         private const int WHIFF_VARIANTS = 2;
+        private const int STAGGER_VARIANTS = 2;
 
         private static void AssertFilled(IReadOnlyList<AudioClip> clips, int expected, string what)
         {
@@ -45,6 +46,30 @@ namespace Sightless.Tests.Combat
             AssertFilled(cfg.WhiffClips, WHIFF_VARIANTS, "whiffClips");
             Assert.IsNotNull(cfg.EarlyWhiffClip, "earlyWhiffClip");
             Assert.IsNotNull(cfg.HitTakenClip, "hitTakenClip");
+            AssertFilled(cfg.StaggerClips, STAGGER_VARIANTS, "staggerClips");
+            Assert.AreEqual("sfx_hit_taken_ph", cfg.HitTakenClip.name, "S7: hit taken placeholder");
+        }
+
+        [Test]
+        public void StrikeSounds_AreThePlaceholders_ConnectWhenItHurts_GuardedAtZero()
+        {
+            // DEV-07 S7 (tracker A105, A106; real sounds in AUD-04).
+            var cfg = AssetDatabase.LoadAssetAtPath<CombatAudioConfig>(AUDIO_CONFIG_PATH);
+            AssertFilled(cfg.StrikeConnectClips, 1, "strikeConnectClips");
+            AssertFilled(cfg.StrikeGuardedClips, 1, "strikeGuardedClips");
+            Assert.AreEqual("sfx_strike_connect_ph", cfg.StrikeConnectClips[0].name);
+            Assert.AreEqual("sfx_strike_guarded_ph", cfg.StrikeGuardedClips[0].name);
+
+            var opening = new StrikeOutcome(10, false, VulnerabilityState.Opening);
+            var counter = new StrikeOutcome(35, true, VulnerabilityState.Staggered);
+            var guarded = new StrikeOutcome(0, false, VulnerabilityState.Normal);
+
+            Assert.AreSame(cfg.StrikeConnectClips, CombatFeedbackAudio.StrikeSound(cfg, opening, out _, out bool g1));
+            Assert.IsFalse(g1);
+            Assert.AreSame(cfg.StrikeConnectClips, CombatFeedbackAudio.StrikeSound(cfg, counter, out _, out _));
+            Assert.AreSame(cfg.StrikeGuardedClips, CombatFeedbackAudio.StrikeSound(cfg, guarded, out float db, out bool g2));
+            Assert.IsTrue(g2);
+            Assert.AreEqual(cfg.StrikeGuardedVolumeDb, db);
         }
 
         [Test]

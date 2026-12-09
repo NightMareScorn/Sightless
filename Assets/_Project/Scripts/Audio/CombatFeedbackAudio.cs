@@ -10,9 +10,16 @@ namespace Sightless.Audio
     /// consecutive Perfect, reset after 1 s), Partial clack, Hit thud, a light centred swing for a
     /// press with no attack, and a shorter, quieter swing for an early press while an attack is
     /// coming. Sounds with variants never repeat the variant played last (<see cref="VariantPicker"/>).
-    /// Listens to <see cref="CombatDirector.Judged"/>; knows nothing about input or enemies.
-    /// Not implemented yet (needs the mixer, GDD 3.5): "all other sounds muffled for 0.3 s" on Hit,
-    /// the separate Stagger "boong".
+    /// An attack with its own result sounds (<see cref="AttackDefinition.OwnResultClips"/>: the Spear's roll,
+    /// the Darts cut down) plays those instead of the Parry clang / clack, without the streak pitch.
+    /// When an enemy's Stagger starts it plays the Stagger sound panned to that enemy (GDD 3.5; there is no
+    /// separate "boong").
+    /// A player Strike that reaches an enemy plays a placeholder (DEV-07 S7, real sounds in AUD-04), panned to the
+    /// enemy: "connect" when it deals damage (Opening, Stagger, Counter), "guarded" when the enemy guards (0 damage).
+    /// The swing (whiff) of the press is unchanged.
+    /// Listens to <see cref="CombatDirector.Judged"/>, <see cref="CombatDirector.EnemyStaggered"/> and
+    /// <see cref="CombatDirector.StrikeLanded"/>.
+    /// Not implemented yet (needs the mixer, GDD 3.5): "all other sounds muffled for 0.3 s" on Hit.
     /// </summary>
     public sealed class CombatFeedbackAudio : MonoBehaviour
     {
@@ -24,15 +31,73 @@ namespace Sightless.Audio
         private int _lastRing = -1;
         private int _lastPartial = -1;
         private int _lastWhiff = -1;
+        private int _lastStagger = -1;
+        private int _lastOwnResult = -1;
+        private int _lastStrikeConnect = -1;
+        private int _lastStrikeGuarded = -1;
 
         private void OnEnable()
         {
-            if (combat != null) combat.Judged += OnJudged;
+            if (combat == null) return;
+            combat.Judged += OnJudged;
+            combat.EnemyStaggered += OnEnemyStaggered;
+            combat.StrikeLanded += OnStrikeLanded;
         }
 
         private void OnDisable()
         {
-            if (combat != null) combat.Judged -= OnJudged;
+            if (combat == null) return;
+            combat.Judged -= OnJudged;
+            combat.EnemyStaggered -= OnEnemyStaggered;
+            combat.StrikeLanded -= OnStrikeLanded;
+        }
+
+        /// <summary>
+        /// Sound of a Strike that reached an enemy: the guarded variants when it guarded (no window, 0 damage), else
+        /// the connect variants (S7). <paramref name="guarded"/> tells which, for the picker's memory.
+        /// </summary>
+        public static IReadOnlyList<AudioClip> StrikeSound(CombatAudioConfig cfg, in StrikeOutcome outcome,
+            out float volumeDb, out bool guarded)
+        {
+            guarded = outcome.Guarded;
+            volumeDb = guarded ? cfg.StrikeGuardedVolumeDb : cfg.StrikeConnectVolumeDb;
+            return guarded ? cfg.StrikeGuardedClips : cfg.StrikeConnectClips;
+        }
+
+        private void OnStrikeLanded(IStrikeTarget target, StrikeOutcome outcome)
+        {
+            CombatAudioConfig cfg = combat.AudioConfig;
+            AudioCueScheduler scheduler = combat.Scheduler;
+            if (cfg == null || scheduler == null || target == null) return;
+            IReadOnlyList<AudioClip> clips = StrikeSound(cfg, outcome, out float volumeDb, out bool guarded);
+            AudioClip clip = guarded
+                ? VariantPicker.Pick(clips, ref _lastStrikeGuarded, Random.value)
+                : VariantPicker.Pick(clips, ref _lastStrikeConnect, Random.value);
+            Vector2 offset = combat.Player != null ? target.Position - (Vector2)combat.Player.position : Vector2.right;
+            scheduler.PlayNow(clip, EnemyMix(cfg.Spatial, cfg.SwapStereo, offset, volumeDb));
+        }
+
+        /// <summary>
+        /// Mix of a sound coming from an enemy at <paramref name="enemyOffset"/> (enemy − player, units): the
+        /// GDD 3.3 rules of the tells, so the Stagger is heard where the enemy stands.
+        /// </summary>
+        /// <param name="minCutoffHz">Floor of the distance low-pass (GDD 3.3, S4); 0 = none.</param>
+        public static CueMix EnemyMix(in SpatialAudioSettings spatial, bool swapStereo, Vector2 enemyOffset, float volumeDb,
+            float minCutoffHz = 0f)
+        {
+            float dx = swapStereo ? -enemyOffset.x : enemyOffset.x;
+            int sign = (enemyOffset.x < 0f ? -1 : 1) * (swapStereo ? -1 : 1);
+            return CueSpatializer.ForEnemy(dx, enemyOffset.magnitude, sign, spatial, volumeDb, 1f, minCutoffHz);
+        }
+
+        private void OnEnemyStaggered(IStrikeTarget target)
+        {
+            CombatAudioConfig cfg = combat.AudioConfig;
+            AudioCueScheduler scheduler = combat.Scheduler;
+            if (cfg == null || scheduler == null || target == null) return;
+            Vector2 offset = combat.Player != null ? target.Position - (Vector2)combat.Player.position : Vector2.right;
+            scheduler.PlayNow(VariantPicker.Pick(cfg.StaggerClips, ref _lastStagger, Random.value),
+                EnemyMix(cfg.Spatial, cfg.SwapStereo, offset, cfg.StaggerVolumeDb));
         }
 
         /// <summary>
@@ -64,6 +129,20 @@ namespace Sightless.Audio
             {
                 float sign = (int)r.Attack.Side * (cfg.SwapStereo ? -1f : 1f);
                 sidePan = sign * cfg.ResultPanTowardAttack;
+            }
+
+            AttackDefinition attack = (r.Source as IAttackSource)?.Attack;
+            IReadOnlyList<AudioClip> own = AttackDefinition.OwnResultClips(attack, r.Result);
+            if (own != null)
+            {
+                if (r.Result == CombatResult.Perfect)
+                {
+                    _streak = combat.Clock.Now - _lastPerfectTime <= cfg.StreakResetSeconds ? _streak + 1 : 0;
+                    _lastPerfectTime = combat.Clock.Now;
+                }
+                scheduler.PlayNow(VariantPicker.Pick(own, ref _lastOwnResult, Random.value),
+                    new CueMix(sidePan, attack.ResultVolumeDb));
+                return;
             }
 
             switch (r.Result)

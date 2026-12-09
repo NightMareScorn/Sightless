@@ -46,6 +46,29 @@ namespace Sightless.EditorTools
         /// <summary>Batchmode entry: <c>-executeMethod Sightless.EditorTools.EvidenceScreenshotCapture.CaptureFromCommandLine</c>.</summary>
         public static void CaptureFromCommandLine() => CaptureAll();
 
+        /// <summary>
+        /// DEV-07 layout image: the combat sandbox with all three enemies switched on (in memory only; the scene
+        /// is not saved, so in play only the Saber Bandit is on at start). Batchmode entry:
+        /// <c>-executeMethod Sightless.EditorTools.EvidenceScreenshotCapture.CaptureCombatEnemiesFromCommandLine</c>.
+        /// </summary>
+        public static void CaptureCombatEnemiesFromCommandLine()
+        {
+            try
+            {
+                var scene = EditorSceneManager.OpenScene(COMBAT_SCENE, OpenSceneMode.Single);
+                foreach (GameObject root in scene.GetRootGameObjects())
+                    if (root.GetComponent<Sightless.Enemies.RhythmEnemy>() != null) root.SetActive(true);
+                Render("dev-07-combat-sandbox.png", new Vector2(-3.5f, 2.5f), 6.5f);
+                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                EditorApplication.Exit(0);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogException(e);
+                EditorApplication.Exit(1);
+            }
+        }
+
         private static void BuildGreyboxRoom()
         {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);

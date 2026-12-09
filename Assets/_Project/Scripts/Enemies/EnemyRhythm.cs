@@ -4,8 +4,9 @@ namespace Sightless.Enemies
 {
     /// <summary>
     /// When a standing enemy attacks: a combo of one or more slashes, repeated on a fixed interval.
-    /// All times are between Active starts (T). GDD 5.6 Saber Bandit: "1-2 Saber slashes
-    /// (rhythm 0.5 s then 0.35 s)" — e.g. slashGapsSeconds = [0.5] for a two-slash combo.
+    /// All times are between Active starts (T). GDD 5.6 Saber Bandit: 1-2 Saber slashes, the second
+    /// 0.5 s after the first (user decision Q11, 08/12) — slashGapsSeconds = [0.5]. The combo has one
+    /// Tell 1; every slash has its own Tell 2 (<see cref="ComboPlanner"/>).
     /// Asset: Assets/_Project/Data/Attacks/Rhythm_SaberBandit.asset.
     /// </summary>
     [CreateAssetMenu(menuName = "Sightless/Enemies/Enemy Rhythm", fileName = "Rhythm_")]
@@ -29,6 +30,14 @@ namespace Sightless.Enemies
         public int SlashesPerCombo => (slashGapsSeconds?.Length ?? 0) + 1;
         /// <summary>Gap after slash <paramref name="index"/> within a combo (index &lt; SlashesPerCombo - 1).</summary>
         public float GapAfter(int index) => Mathf.Max(0.05f, slashGapsSeconds[index]);
+        /// <summary>All gaps inside one combo (s), each at least 0.05 s.</summary>
+        public double[] GapsSeconds()
+        {
+            var gaps = new double[SlashesPerCombo - 1];
+            for (int i = 0; i < gaps.Length; i++) gaps[i] = GapAfter(i);
+            return gaps;
+        }
+
         /// <summary>Last slash to next combo (s).</summary>
         public float ComboIntervalSeconds => comboIntervalSeconds;
         /// <summary>Planning lookahead (s).</summary>

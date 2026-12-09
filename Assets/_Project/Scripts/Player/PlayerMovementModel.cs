@@ -56,6 +56,8 @@ namespace Sightless.Player
     {
         private const float INPUT_DEADZONE = 0.01f;
         private const float TIME_EPSILON = 1e-4f;
+        /// <summary>A roll override still applies to a roll this old (about two 60 Hz fixed steps).</summary>
+        private const float OVERRIDE_LATE_WINDOW = 0.04f;
 
         private readonly PlayerMovementConfig _config;
 
@@ -69,6 +71,9 @@ namespace Sightless.Player
         private float _dodgeCooldownLeft;
         private float _actionElapsed;
         private int _actionDirection = 1;
+        private float _rollSpeed;
+        private int _overrideDirection;
+        private float _overrideDistance;
         private float _moveX;
         private float _airPeakY = float.NaN;
 
@@ -126,10 +131,87 @@ namespace Sightless.Player
         public float DodgeCooldownRemaining => _dodgeCooldownLeft;
 
         /// <summary>
+        /// True when a Dodge pressed now would start a roll or an air-dash: the cooldown is over, no roll or
+        /// air-dash is running (a hard landing only within its Dodge window) and, in the air, an air-dash is left.
+        /// Combat counts a Dodge press only when this is true (GDD 2.2, DEV-07 S2): a press that makes no roll is
+        /// not an answer, so mashing Dodge cannot score.
+        /// </summary>
+        public bool CanStartDodge => CanStartDodgeNow() && (IsGrounded || AirDashesRemaining > 0);
+
+        /// <summary>
         /// Set by a HazardAssistZone while the Disciple is near a pit or spikes; switches
         /// coyote time to <see cref="PlayerMovementConfig.CoyoteTimeNearHazard"/>.
         /// </summary>
         public bool NearHazard { get; set; }
+
+        /// <summary>
+        /// Distance of a roll that must carry the Disciple through an enemy and out behind it (DEV-07, user
+        /// decision Q5-A): max(roll distance, |dx| + both half widths + margin).
+        /// </summary>
+        /// <param name="dx">Enemy centre x − Disciple centre x (u).</param>
+        /// <param name="playerHalfWidth">Half the Disciple's body width (u).</param>
+        /// <param name="enemyHalfWidth">Half the enemy's body width (u).</param>
+        /// <param name="margin">Clearance left behind the enemy (u).</param>
+        /// <param name="rollDistance">The normal roll distance (u).</param>
+        public static float DodgeThroughDistance(float dx, float playerHalfWidth, float enemyHalfWidth, float margin,
+            float rollDistance) =>
+            Mathf.Max(rollDistance, Mathf.Abs(dx) + playerHalfWidth + enemyHalfWidth + margin);
+
+        /// <summary>
+        /// Body centre x <paramref name="seconds"/> after a dodge starts at <paramref name="startX"/> in direction
+        /// <paramref name="direction"/>: <paramref name="distance"/> covered at constant speed in
+        /// <paramref name="duration"/>, then still (DEV-07 T7: roll 4 u / 0.3 s, air-dash 3.5 u / 0.15 s).
+        /// </summary>
+        public static float PredictDodgeX(float startX, int direction, float distance, float duration, float seconds)
+        {
+            float progress = duration > 0f ? Mathf.Clamp01(seconds / duration) : 1f;
+            return startX + (direction < 0 ? -1f : 1f) * distance * progress;
+        }
+
+        /// <summary>
+        /// GDD 5.6 (DEV-07 S3, replaces Q5-A): a Perfect Dodge against the Spear pulls the roll through and behind
+        /// the Spearman only when the roll already points at it AND it stands within <paramref name="maxPullDistance"/>
+        /// (centre to centre). Rolling away, or from farther, keeps the normal roll.
+        /// </summary>
+        /// <param name="rollDirection">1 right, -1 left: the held direction, else the facing (or the running roll's).</param>
+        /// <param name="dx">Enemy centre x − Disciple centre x (u).</param>
+        /// <param name="maxPullDistance">Largest |dx| that still pulls (u). GDD 5.6: 4.</param>
+        public static bool ShouldDodgeThrough(int rollDirection, float dx, float maxPullDistance)
+        {
+            if (Mathf.Abs(dx) > maxPullDistance + TIME_EPSILON) return false;
+            int toward = dx < 0f ? -1 : 1;
+            return rollDirection == toward;
+        }
+
+        /// <summary>
+        /// Direction of the Dodge a press makes now: the running roll's direction if one started in the last couple
+        /// of steps, else the held horizontal input, else the facing (same rule as <see cref="TryStartDodge"/>).
+        /// </summary>
+        /// <param name="heldMoveX">Horizontal input held right now (-1..1).</param>
+        public int DodgeDirectionFor(float heldMoveX)
+        {
+            if (CurrentAction == MovementAction.Roll && _actionElapsed <= OVERRIDE_LATE_WINDOW + TIME_EPSILON)
+                return _actionDirection;
+            return Mathf.Abs(heldMoveX) > INPUT_DEADZONE ? (heldMoveX > 0f ? 1 : -1) : FacingDirection;
+        }
+
+        /// <summary>
+        /// Makes the next ground roll go in <paramref name="direction"/> over at least
+        /// <paramref name="minDistance"/> in the usual roll duration (Perfect Dodge against the Spear: through and
+        /// behind it). Applies to a roll started in this step or the previous one (the request can arrive
+        /// right after the Dodge press was consumed), otherwise to a roll that starts in the next step;
+        /// it is dropped after that step either way. Air-dashes are never changed.
+        /// </summary>
+        public void RequestRollOverride(int direction, float minDistance)
+        {
+            _overrideDirection = direction < 0 ? -1 : 1;
+            _overrideDistance = minDistance;
+            if (CurrentAction == MovementAction.Roll && _actionElapsed <= OVERRIDE_LATE_WINDOW + TIME_EPSILON)
+                ApplyRollOverride();
+        }
+
+        /// <summary>Speed of the current roll, u/s (the config's roll speed unless overridden).</summary>
+        public float CurrentRollSpeed => _rollSpeed > 0f ? _rollSpeed : _config.RollSpeed;
 
         /// <summary>Creates a model that reads every value from <paramref name="config"/>.</summary>
         public PlayerMovementModel(PlayerMovementConfig config)
@@ -156,6 +238,7 @@ namespace Sightless.Player
             _downHeldOnOneWay = 0f;
             _dodgeCooldownLeft = 0f;
             _actionElapsed = 0f;
+            _overrideDirection = 0;
             _airPeakY = float.NaN;
             CurrentAction = MovementAction.None;
             AirJumpsRemaining = _config.AirJumps;
@@ -187,6 +270,7 @@ namespace Sightless.Player
 
             if (input.DodgePressed && CanStartDodgeNow())
                 TryStartDodge();
+            _overrideDirection = 0; // a roll override lives for one step
 
             // Jump may cancel a ground roll in its last RollJumpCancelFraction; an earlier press
             // stays in the jump buffer and fires once the window opens (if still buffered).
@@ -220,7 +304,7 @@ namespace Sightless.Player
             switch (CurrentAction)
             {
                 case MovementAction.Roll:
-                    v.x = _actionDirection * _config.RollSpeed;
+                    v.x = _actionDirection * CurrentRollSpeed;
                     start = v;
                     v.y = StepVertical(v.y, deltaTime); // rolling off a ledge falls
                     break;
@@ -363,10 +447,23 @@ namespace Sightless.Player
             _actionElapsed = 0f;
             _actionDirection = dir;
             FacingDirection = dir;
+            _rollSpeed = _config.RollSpeed;
+            if (kind == MovementAction.Roll && _overrideDirection != 0) ApplyRollOverride();
             _canCutJump = false;
             _timeSinceDodgePressed = float.PositiveInfinity; // press consumed
             DodgeStarted?.Invoke(kind);
             return true;
+        }
+
+        private void ApplyRollOverride()
+        {
+            // Keep the roll's duration: the distance (measured from where the Disciple is now) is covered in the
+            // time the roll has left.
+            float remaining = _config.RollDuration - _actionElapsed;
+            _actionDirection = _overrideDirection;
+            FacingDirection = _overrideDirection;
+            _rollSpeed = Mathf.Max(_config.RollSpeed, _overrideDistance / Mathf.Max(remaining, TIME_EPSILON));
+            _overrideDirection = 0;
         }
 
         private void BeginHardLanding()

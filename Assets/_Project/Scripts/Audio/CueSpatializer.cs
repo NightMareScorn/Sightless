@@ -106,10 +106,20 @@ namespace Sightless.Audio
         /// <summary>dB to linear amplitude.</summary>
         public static float DbToLinear(float db) => Mathf.Pow(10f, db / 20f);
 
-        /// <summary>Full mix for an enemy cue at horizontal offset dx and distance (units).</summary>
+        /// <summary>
+        /// GDD 3.3 (DEV-07 S4): the distance low-pass never goes below <paramref name="minCutoffHz"/>, so it cannot
+        /// swallow the band a tell is recognised by (Darts 10 kHz, Spear 5 kHz). 0 = no floor.
+        /// </summary>
+        public static float CutoffHz(float distance, in SpatialAudioSettings s, float minCutoffHz) =>
+            Mathf.Max(CutoffHz(distance, s), minCutoffHz);
+
+        /// <summary>
+        /// Full mix for an enemy cue at horizontal offset dx and distance (units). The low-pass is floored at
+        /// <paramref name="minCutoffHz"/> (0 = the plain GDD 3.3 curve); the volume still drops with distance.
+        /// </summary>
         public static CueMix ForEnemy(float dx, float distance, int signWhenZero, in SpatialAudioSettings s,
-            float baseVolumeDb = 0f, float pitch = 1f) =>
-            new CueMix(Pan(dx, signWhenZero, s), baseVolumeDb + GainDb(distance, s), CutoffHz(distance, s), pitch);
+            float baseVolumeDb = 0f, float pitch = 1f, float minCutoffHz = 0f) =>
+            new CueMix(Pan(dx, signWhenZero, s), baseVolumeDb + GainDb(distance, s), CutoffHz(distance, s, minCutoffHz), pitch);
     }
 
     /// <summary>How one cue is played: stereo pan, volume, low-pass cutoff, pitch.</summary>

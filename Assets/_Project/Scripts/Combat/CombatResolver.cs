@@ -13,7 +13,8 @@ namespace Sightless.Combat
     /// <list type="bullet">
     /// <item>Δ = t_active - (t_input - t_audio_offset); positive = early.</item>
     /// <item>A press is matched against pending attacks whose Δ lies in [-late, window + partial].
-    /// Among those, an attack the press answers correctly (right response AND right side) wins;
+    /// Among those, an attack the press answers correctly (right response AND right side, unless the
+    /// attack does not require facing, e.g. the Spear) wins;
     /// ties go to the earliest Active time. Correct → Perfect or Partial by Δ.</item>
     /// <item>If attacks are in range but none is answered correctly, the earliest one resolves as
     /// Hit (WrongResponse or WrongSide).</item>
@@ -28,6 +29,10 @@ namespace Sightless.Combat
     /// <item>A press arriving after Δ &lt; -late for a pending attack resolves that attack as Hit (TooLate).</item>
     /// <item><see cref="Tick"/> resolves attacks nobody answered as Hit once
     /// (now - offset) &gt; t_active + late + grace.</item>
+    /// <item>Reach (GDD 2.3, 5.6; DEV-07 S3b, T7): an attack registered with a reach test is checked once. A press that
+    /// answers it is checked <b>at the press</b> (the caller may pass a reach test of its own, e.g. the Dodge with the
+    /// position predicted at T), so the result and its sound come at once. An attack nobody answered is checked when
+    /// it lands (first Tick at or after T). Out of reach → <see cref="CombatResult.Miss"/> for both sides.</item>
     /// <item>Anti-mash (GDD 2.4): a Parry pressed less than MashInterval after the previous Parry
     /// gets its Perfect window scaled by MashPerfectScale. The first press after an early-press
     /// lockout ends is exempt; presses without a lockout keep the rule.</item>
@@ -39,7 +44,7 @@ namespace Sightless.Combat
         private readonly List<IncomingAttack> _pending = new List<IncomingAttack>();
         private readonly List<IncomingAttack> _scratch = new List<IncomingAttack>();
         private int _nextId = 1;
-        private double _lastParryPress = double.NegativeInfinity;
+        private readonly double[] _lastPress = { double.NegativeInfinity, double.NegativeInfinity, double.NegativeInfinity };
         private readonly double[] _lockoutUntil = NewLockouts();
         private readonly bool[] _awaitingFirstAfterLockout = new bool[NewLockouts().Length];
 
@@ -69,8 +74,23 @@ namespace Sightless.Combat
         /// <summary>Raw press time until which <paramref name="response"/> is ignored (negative infinity when not locked).</summary>
         public double LockedUntil(CombatResponse response) => _lockoutUntil[(int)response];
 
-        /// <summary>Raised for every judgement: Perfect, Partial, Hit and Whiff.</summary>
+        /// <summary>Raised for every judgement: Perfect, Partial, Hit, Whiff and Miss.</summary>
         public event Action<JudgementRecord> Judged;
+
+        /// <summary>
+        /// A press answered an attack (Perfect, Partial, or a Hit by a wrong press), raised at the press before its
+        /// reach check and before <see cref="Judged"/> (which may then be a Miss). Used for what must be decided before
+        /// the reach check (the roll pulled behind the Spearman counts as in reach).
+        /// </summary>
+        public event Action<JudgementRecord> Answered;
+
+        /// <summary>
+        /// Sandbox debug (DEV-07 S1, key F2): the next press that answers an attack correctly (right response and side)
+        /// is judged Partial whatever its timing, then this turns itself off. Wrong presses, Hits and Whiffs are not
+        /// changed and leave it armed, and so does a correct press that turns out a Miss
+        /// (out of reach, DEV-07 U4). Real Partials are only 30 ms wide, too narrow to hit by hand for testing.
+        /// </summary>
+        public bool ForceNextPartial { get; set; }
 
         /// <summary>Current timing windows. May be swapped at any time (area change, DDA).</summary>
         public JudgementWindows Windows { get; set; }
@@ -96,10 +116,14 @@ namespace Sightless.Combat
         /// <param name="activeTime">T = 0 on the game clock.</param>
         /// <param name="leadTime">Lead time of Tell 1 (telemetry only).</param>
         /// <param name="source">The enemy; results for this attack carry it back.</param>
+        /// <param name="inReach">
+        /// Is the player within reach now? Asked once: at the press that answers the attack (unless the press brings its
+        /// own test), or at T when unanswered. Null = always (no Miss).
+        /// </param>
         public IncomingAttack RegisterAttack(AttackSpec spec, CombatSide side, double activeTime,
-            double leadTime = 0.0, object source = null)
+            double leadTime = 0.0, object source = null, Func<bool> inReach = null)
         {
-            var attack = new IncomingAttack(_nextId++, spec, side, activeTime, leadTime, source);
+            var attack = new IncomingAttack(_nextId++, spec, side, activeTime, leadTime, source, inReach);
             _pending.Add(attack);
             return attack;
         }
@@ -138,7 +162,16 @@ namespace Sightless.Combat
         /// (InputReader already converts to the dsp timeline; the audio offset is applied here).
         /// Returns the record for this press (may also raise extra TooLate Hits for overdue attacks).
         /// </summary>
-        public JudgementRecord Submit(CombatResponse response, CombatSide facing, double pressTime)
+        /// <param name="response">Parry, Dodge or Strike.</param>
+        /// <param name="facing">The side the player faces.</param>
+        /// <param name="pressTime">Input timestamp on the game clock.</param>
+        /// <param name="reachAtPress">
+        /// Optional reach test for this press (T7): given the attack the press answers, is the player in reach? Null =
+        /// the attack's own test, asked now (Parry and Strike barely move the player). The Dodge passes the position
+        /// predicted at T along the roll.
+        /// </param>
+        public JudgementRecord Submit(CombatResponse response, CombatSide facing, double pressTime,
+            Func<IncomingAttack, bool> reachAtPress = null)
         {
             JudgementWindows w = Windows;
             double now = _clock.Now;
@@ -153,12 +186,15 @@ namespace Sightless.Combat
             bool firstAfterLockout = _awaitingFirstAfterLockout[(int)response];
             _awaitingFirstAfterLockout[(int)response] = false;
 
+            // Anti-mash (GDD 2.4) for Parry and Strike (DEV-07 U3): pressed again within the mash interval, the Perfect
+            // window is halved. It only matters when the press answers an attack (Strike: the Darts); a combo Strike
+            // that answers nothing stays a Whiff, its combo untouched. The Dodge has its own rule (S2: no press while it cannot start).
             bool mashed = false;
-            if (response == CombatResponse.Parry)
+            if (IsMashChecked(response))
             {
                 mashed = !firstAfterLockout
-                    && pressTime - _lastParryPress < w.MashInterval - TimingJudge.BOUNDARY_EPSILON;
-                _lastParryPress = pressTime;
+                    && pressTime - _lastPress[(int)response] < w.MashInterval - TimingJudge.BOUNDARY_EPSILON;
+                _lastPress[(int)response] = pressTime;
             }
 
             // 1. Attacks this press is too late for have connected.
@@ -168,8 +204,8 @@ namespace Sightless.Combat
             foreach (IncomingAttack a in _scratch)
             {
                 if (a.IsResolved) continue; // a handler may have cancelled it
-                Resolve(a, new JudgementRecord(CombatResult.Hit, HitReason.TooLate, a, response, facing,
-                    Delta(a, pressTime), pressTime, now, mashed));
+                Settle(a, new JudgementRecord(CombatResult.Hit, HitReason.TooLate, a, response, facing,
+                    Delta(a, pressTime), pressTime, now, mashed), reachAtPress);
             }
 
             // 2. Pick the attack this press answers.
@@ -187,7 +223,7 @@ namespace Sightless.Combat
                 }
 
                 if (earliest == null || a.ActiveTime < earliest.ActiveTime) earliest = a;
-                bool correct = a.Spec.CorrectResponse == response && a.Side == facing;
+                bool correct = a.Spec.IsAnsweredBy(response, facing, a.Side);
                 if (correct && (best == null || a.ActiveTime < best.ActiveTime)) best = a;
             }
 
@@ -198,15 +234,22 @@ namespace Sightless.Combat
                 CombatResult result = TimingJudge.Classify(d, w, mashed) == TimingBand.Perfect
                     ? CombatResult.Perfect
                     : CombatResult.Partial;
+                bool forced = ForceNextPartial;
+                if (forced)
+                {
+                    result = CombatResult.Partial;
+                    ForceNextPartial = false;
+                }
                 record = new JudgementRecord(result, HitReason.None, best, response, facing, d, pressTime, now, mashed);
-                Resolve(best, record);
+                record = Settle(best, record, reachAtPress);
+                if (forced && record.Result == CombatResult.Miss) ForceNextPartial = true; // out of reach: F2 stays armed (U4)
             }
             else if (earliest != null)
             {
                 double d = Delta(earliest, pressTime);
                 HitReason reason = earliest.Spec.CorrectResponse != response ? HitReason.WrongResponse : HitReason.WrongSide;
                 record = new JudgementRecord(CombatResult.Hit, reason, earliest, response, facing, d, pressTime, now, mashed);
-                Resolve(earliest, record);
+                record = Settle(earliest, record, reachAtPress);
             }
             else
             {
@@ -230,12 +273,17 @@ namespace Sightless.Combat
             return record;
         }
 
+        /// <summary>True for the responses with anti-mash: Parry and Strike (GDD 2.4, DEV-07 U3).</summary>
+        public static bool IsMashChecked(CombatResponse response) =>
+            response == CombatResponse.Parry || response == CombatResponse.Strike;
+
         /// <summary>
         /// Resolves attacks that went unanswered. Call once per frame, after input has been delivered.
         /// An attack expires when (now - offset) &gt; t_active + LateTolerance + grace.
         /// </summary>
         public void Tick()
         {
+            CheckReachAtActiveTime(_clock.Now);
             if (_pending.Count == 0) return;
             double now = _clock.Now;
             double perceivedNow = now - AudioOffsetSeconds;
@@ -263,7 +311,7 @@ namespace Sightless.Combat
                 a.IsCancelled = true;
             }
             _pending.Clear();
-            _lastParryPress = double.NegativeInfinity;
+            for (int i = 0; i < _lastPress.Length; i++) _lastPress[i] = double.NegativeInfinity;
             for (int i = 0; i < _lockoutUntil.Length; i++) _lockoutUntil[i] = double.NegativeInfinity;
             for (int i = 0; i < _awaitingFirstAfterLockout.Length; i++) _awaitingFirstAfterLockout[i] = false;
         }
@@ -291,6 +339,52 @@ namespace Sightless.Combat
             attack.IsResolved = true;
             _pending.Remove(attack);
             Judged?.Invoke(record);
+        }
+
+        /// <summary>
+        /// A press (or a late press) decided <paramref name="record"/> for <paramref name="attack"/>, final at once
+        /// (T7). Without a reach test, or once the reach was checked, it stands. Otherwise <see cref="Answered"/> is
+        /// raised, then the reach is checked now (with <paramref name="reachAtPress"/> when given): out of reach turns
+        /// it into a Miss. Returns the record as it stands.
+        /// </summary>
+        private JudgementRecord Settle(IncomingAttack attack, JudgementRecord record,
+            Func<IncomingAttack, bool> reachAtPress)
+        {
+            Answered?.Invoke(record);
+            if (attack.IsResolved) return record; // a handler may have cancelled it
+            if (attack.InReach != null && !attack.ReachChecked)
+            {
+                attack.ReachChecked = true;
+                bool inReach = reachAtPress != null ? reachAtPress(attack) : attack.InReach();
+                if (!inReach)
+                {
+                    var miss = new JudgementRecord(CombatResult.Miss, HitReason.None, attack, record.Response,
+                        record.PressSide, record.Delta, record.PressTime, record.ResolvedAt, record.Mashed);
+                    Resolve(attack, miss);
+                    return miss;
+                }
+            }
+            Resolve(attack, record);
+            return record;
+        }
+
+        /// <summary>Checks, at T, the reach of every unanswered attack that has landed and not been checked yet.</summary>
+        private void CheckReachAtActiveTime(double now)
+        {
+            _scratch.Clear();
+            foreach (IncomingAttack a in _pending)
+                if (a.InReach != null && !a.ReachChecked && now >= a.ActiveTime - TimingJudge.BOUNDARY_EPSILON) _scratch.Add(a);
+            _scratch.Sort((x, y) => x.ActiveTime.CompareTo(y.ActiveTime));
+
+            foreach (IncomingAttack a in _scratch)
+            {
+                if (a.IsResolved) continue; // a handler may have cancelled it
+                a.ReachChecked = true;
+                if (!a.InReach())
+                    Resolve(a, new JudgementRecord(CombatResult.Miss, HitReason.None, a, null, null, double.NaN,
+                        double.NaN, now, false));
+                // In reach: stays pending for a late press or the Unanswered Hit.
+            }
         }
     }
 }

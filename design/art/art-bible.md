@@ -69,7 +69,6 @@ holding its placeholder is incomplete; a later run fills only those.
 |---|---|
 | Saber Bandit | Vai rộng khom, lưỡi saber cong |
 | Spearman | Ngọn giáo ngang dài ≥ 2× bề ngang thân |
-| Hound | Thấp, nằm ngang, cao < ½ Disciple |
 | Dart Thrower | Nhỏ, ngồi xổm, một tay giơ cao |
 | Black Blade | Cao thẳng, bao đao dọc, vạt áo răng cưa |
 | B1 Gatekeeper | Khối vuông to, hai vũ khí chéo nhau |

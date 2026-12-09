@@ -12,9 +12,10 @@ using UnityEngine;
 namespace Sightless.EditorTools
 {
     /// <summary>
-    /// Builds the DEV-05 combat test room Sandbox/CombatSandbox: the player standing between two Saber
-    /// Bandits (left and right), the combat director, cue scheduler, result sounds, a judgement readout
-    /// and the F1 "eyes closed" blackout. Data assets in Data/Attacks are created only when missing
+    /// Builds the combat test room Sandbox/CombatSandbox (DEV-05, DEV-07): the player with a Saber Bandit at
+    /// x = −1.8, a Spearman at +2.5 and a Dart Thrower at −8 (DEV-07 S3b, S5: inside each reach; only the Saber Bandit is on at start, keys
+    /// 1/2/3 switch them, 0 respawns all), the combat director, cue scheduler, result sounds, the player's
+    /// Strike (and its reach box while it swings, S1), the readout (health and damage windows) and the F1 "eyes closed" blackout. Data assets in Data/Attacks are created only when missing
     /// (tuned values survive) and empty clip slots are filled with the placeholder SFX from
     /// tools/audio/gen_placeholder_sfx.py. The scene is rebuilt every time.
     /// Menu: Sightless → Build Combat Sandbox.
@@ -26,6 +27,22 @@ namespace Sightless.EditorTools
         private const string RHYTHM_PATH = DATA_DIR + "/Rhythm_SaberBandit.asset";
         private const string JUDGEMENT_PATH = DATA_DIR + "/CombatJudgementConfig.asset";
         private const string AUDIO_CONFIG_PATH = DATA_DIR + "/CombatAudioConfig.asset";
+        private const string ENEMY_DIR = "Assets/_Project/Data/Enemies";
+        private const string SABER_PROFILE_PATH = ENEMY_DIR + "/Enemy_SaberBandit.asset";
+        private const int SABER_HEALTH = 40;
+        private const string SPEAR_ATTACK_PATH = DATA_DIR + "/Attack_Spear.asset";
+        private const string SPEAR_RHYTHM_PATH = DATA_DIR + "/Rhythm_Spearman.asset";
+        private const string SPEAR_PROFILE_PATH = ENEMY_DIR + "/Enemy_Spearman.asset";
+        private const int SPEAR_HEALTH = 50;
+        private const float SPEAR_TELL2_OFFSET = 0.150f;     // loudest point of sfx_spear_tell2_a/b (DEV-07 spec D)
+        private const string DARTS_ATTACK_PATH = DATA_DIR + "/Attack_Darts.asset";
+        private const string DARTS_RHYTHM_PATH = DATA_DIR + "/Rhythm_DartThrower.asset";
+        private const string DARTS_PROFILE_PATH = ENEMY_DIR + "/Enemy_DartThrower.asset";
+        private const int DARTS_HEALTH = 25;
+        private const float DARTS_TELL2_OFFSET = 0.112f;     // loudest point of sfx_darts_tell2, measured (plan Q1)
+        private const float TELL_VOLUME_DB = -4f;            // same level as Attack_Saber
+        private const float ENEMY_INTERVAL = 4f;
+        private const string STRIKE_CONFIG_PATH = "Assets/_Project/Data/Config/StrikeConfig.asset";
         private const string SFX_DIR = "Assets/_Project/Audio/SFX";
         private const string PLACEHOLDER_DIR = SFX_DIR + "/_placeholder";
         private const string SCENE_PATH = "Assets/_Project/Scenes/Sandbox/CombatSandbox.unity";
@@ -36,14 +53,21 @@ namespace Sightless.EditorTools
 
         private static readonly Color VOID = new Color32(0x0b, 0x0a, 0x12, 0xff);
         private static readonly Vector2 PLAYER_SPAWN = new Vector2(0f, 0.01f);
-        private const float BANDIT_DISTANCE = 4f;      // |dx| = 4 u → |pan| = 0.8 (GDD 3.3)
-        private const float RIGHT_PHASE_OFFSET = 2f;   // with a 4 s interval the bandits alternate every 2 s
-        private static readonly Vector2 BANDIT_SIZE = new Vector2(0.8f, 1.8f);
+        private const float SABER_X = -1.8f;   // inside the Saber's 2 u reach (GDD 5.6, DEV-07 S3b)
+        private const float SPEAR_X = 2.5f;    // inside the 3 u thrust and the 4 u pull-through (GDD 5.6)
+        private const float DARTS_X = -8f;     // throws from 6-10 u (GDD 5.6)
+        private const float SPEAR_PHASE = 2f;  // with all three on, the attacks interleave at first
+        private const float DARTS_PHASE = 1.2f;
+        private static readonly Vector2 ENEMY_SIZE = new Vector2(0.8f, 1.8f);
 
         /// <summary>Creates missing assets and rebuilds the scene.</summary>
         [MenuItem("Sightless/Build Combat Sandbox")]
         public static void Build()
         {
+            // New scene first: NewScene(Single) unloads assets nothing references, which would turn the
+            // unmodified data assets loaded below into dead references in batchmode.
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
             AttackDefinition attack = GetOrCreate<AttackDefinition>(ATTACK_PATH);
             FillClips(attack, "tell1Clips", "sfx_saber_tell1_a.wav", "sfx_saber_tell1_b.wav");
             FillClips(attack, "tell2Clips", "sfx_saber_tell2_a.wav", "sfx_saber_tell2_b.wav");
@@ -60,6 +84,33 @@ namespace Sightless.EditorTools
             FillClips(audio, "whiffClips", "sfx_whiff_a.wav", "sfx_whiff_b.wav");
             FillClip(audio, "earlyWhiffClip", $"{PLACEHOLDER_DIR}/sfx_sword_whiff_early_ph.wav");
             FillClip(audio, "hitTakenClip", $"{PLACEHOLDER_DIR}/sfx_hit_taken_ph.wav");
+            FillClips(audio, "staggerClips", "sfx_stagger_a.wav", "sfx_stagger_b.wav");
+            FillClips(audio, "strikeConnectClips", "_placeholder/sfx_strike_connect_ph.wav");
+            FillClips(audio, "strikeGuardedClips", "_placeholder/sfx_strike_guarded_ph.wav");
+
+            EnemyCombatProfile saberProfile = GetOrCreateProfile(SABER_PROFILE_PATH, SABER_HEALTH);
+            StrikeConfig strikeConfig = GetOrCreate<StrikeConfig>(STRIKE_CONFIG_PATH);
+
+            // Spearman (GDD 2.3, 3.2, 5.6): Dodge, facing either way; Tell 2 loudest at 150 ms; ±3% pitch.
+            AttackDefinition spear = GetOrCreateAttack(SPEAR_ATTACK_PATH, "Spear", CombatResponse.Dodge,
+                SPEAR_TELL2_OFFSET, 0.03f, requiresFacing: false);
+            FillClips(spear, "tell1Clips", "sfx_spear_tell1_a.wav", "sfx_spear_tell1_b.wav");
+            FillClips(spear, "tell2Clips", "sfx_spear_tell2_a.wav", "sfx_spear_tell2_b.wav");
+            FillClips(spear, "perfectResultClips", "sfx_dodge_spear.wav");
+            FillClips(spear, "partialResultClips", "sfx_dodge_spear.wav");
+            EnemyRhythm spearRhythm = GetOrCreateRhythm(SPEAR_RHYTHM_PATH, ENEMY_INTERVAL);
+            EnemyCombatProfile spearProfile = GetOrCreateProfile(SPEAR_PROFILE_PATH, SPEAR_HEALTH);
+
+            // Dart Thrower (GDD 2.3, 3.2, 3.5): Strike facing it; no pitch variation (pitch is information).
+            AttackDefinition darts = GetOrCreateAttack(DARTS_ATTACK_PATH, "Darts", CombatResponse.Strike,
+                DARTS_TELL2_OFFSET, 0f, requiresFacing: true);
+            FillClips(darts, "tell1Clips", "sfx_darts_tell1.wav");
+            FillClips(darts, "tell2Clips", "sfx_darts_tell2.wav");
+            FillClips(darts, "perfectResultClips", "sfx_darts_cut_b.wav");
+            FillClips(darts, "partialResultClips", "sfx_darts_cut_a.wav");
+            EnemyRhythm dartsRhythm = GetOrCreateRhythm(DARTS_RHYTHM_PATH, ENEMY_INTERVAL);
+            EnemyCombatProfile dartsProfile = GetOrCreateProfile(DARTS_PROFILE_PATH, DARTS_HEALTH);
+            FillClip(dartsProfile, "reflectedDarts.returnClip", $"{SFX_DIR}/sfx_darts_return.wav");
 
             var unlit = AssetDatabase.LoadAssetAtPath<Material>(UNLIT_MATERIAL_PATH);
             if (unlit == null) throw new InvalidOperationException($"Missing {UNLIT_MATERIAL_PATH}");
@@ -67,7 +118,13 @@ namespace Sightless.EditorTools
             if (block == null)
                 Debug.LogWarning($"[CombatSandboxBuilder] {BLOCK_TEXTURE_PATH} missing; run Sightless → Build Movement Sandbox once. Blocks will be invisible.");
 
-            BuildScene(attack, rhythm, judgement, audio, block, unlit);
+            var enemies = new[]
+            {
+                new EnemyKit(typeof(SaberBandit), "Saber Bandit", SABER_X, 0f, attack, rhythm, saberProfile, true),
+                new EnemyKit(typeof(Spearman), "Spearman", SPEAR_X, SPEAR_PHASE, spear, spearRhythm, spearProfile, false),
+                new EnemyKit(typeof(DartThrower), "Dart Thrower", DARTS_X, DARTS_PHASE, darts, dartsRhythm, dartsProfile, false),
+            };
+            BuildScene(scene, enemies, strikeConfig, judgement, audio, block, unlit);
             AssetDatabase.SaveAssets();
             Debug.Log($"[CombatSandboxBuilder] built {SCENE_PATH}");
         }
@@ -87,11 +144,36 @@ namespace Sightless.EditorTools
             }
         }
 
-        private static void BuildScene(AttackDefinition attack, EnemyRhythm rhythm, CombatJudgementConfig judgement,
+        /// <summary>One enemy of the room.</summary>
+        private readonly struct EnemyKit
+        {
+            public readonly Type Type;
+            public readonly string Name;
+            public readonly float X;
+            public readonly float Phase;
+            public readonly AttackDefinition Attack;
+            public readonly EnemyRhythm Rhythm;
+            public readonly EnemyCombatProfile Profile;
+            public readonly bool OnAtStart;
+
+            public EnemyKit(Type type, string name, float x, float phase, AttackDefinition attack, EnemyRhythm rhythm,
+                EnemyCombatProfile profile, bool onAtStart)
+            {
+                Type = type;
+                Name = name;
+                X = x;
+                Phase = phase;
+                Attack = attack;
+                Rhythm = rhythm;
+                Profile = profile;
+                OnAtStart = onAtStart;
+            }
+        }
+
+        private static void BuildScene(UnityEngine.SceneManagement.Scene scene, EnemyKit[] enemies,
+            StrikeConfig strikeConfig, CombatJudgementConfig judgement,
             CombatAudioConfig audio, Sprite block, Material unlit)
         {
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-
             // Camera + the only AudioListener.
             var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
             camGo.transform.position = new Vector3(0f, 2f, -10f);
@@ -160,39 +242,94 @@ namespace Sightless.EditorTools
             SetRef(glue, "combat", director);
             SetRef(glue, "motor", motor);
 
+            // The player's Strike (DEV-07): combo, Counter, hits enemies; the binder locks walking during it.
+            if (motor != null)
+            {
+                var strike = player.AddComponent<PlayerStrike>();
+                SetRef(strike, "input", reader);
+                SetRef(strike, "combat", director);
+                SetRef(strike, "motor", motor);
+                SetRef(strike, "config", strikeConfig);
+                if (binder != null) SetRef(binder, "strike", strike);
+
+                // Sandbox-only: the Strike's reach box, bright while Active (S1).
+                var visualGo = new GameObject("Strike debug visual");
+                SpriteRenderer reachBox = Box(visualGo.transform, "Reach box", Vector2.zero, Vector2.one, block, unlit, 10);
+                reachBox.enabled = false;
+                var visual = visualGo.AddComponent<StrikeDebugVisual>();
+                SetRef(visual, "strike", strike);
+                SetRef(visual, "motor", motor);
+                SetRef(visual, "config", strikeConfig);
+                SetRef(visual, "box", reachBox);
+            }
+
+            // Enemies (plan Q15), switched by keys 1/2/3; only the first is on at start.
+            var keys = combatGo.AddComponent<CombatSandboxKeys>();
+            var keyed = new SerializedObject(keys);
+            SerializedProperty list = keyed.FindProperty("enemies");
+            list.arraySize = enemies.Length;
+            for (int i = 0; i < enemies.Length; i++)
+                list.GetArrayElementAtIndex(i).objectReferenceValue = Enemy(enemies[i], director, block, unlit);
+            keyed.ApplyModifiedPropertiesWithoutUndo();
+
             var readout = combatGo.AddComponent<CombatDebugReadout>();
             SetRef(readout, "combat", director);
-
-            // Two bandits, one per side.
-            Bandit("Saber Bandit (Left)", -BANDIT_DISTANCE, 0f, attack, rhythm, director, block, unlit);
-            Bandit("Saber Bandit (Right)", BANDIT_DISTANCE, RIGHT_PHASE_OFFSET, attack, rhythm, director, block, unlit);
+            SetRef(readout, "enemyKeys", keys);
+            SetRef(readout, "strike", player.GetComponent<PlayerStrike>());
 
             EditorSceneManager.SaveScene(scene, SCENE_PATH);
         }
 
-        private static void Bandit(string name, float x, float phase, AttackDefinition attack, EnemyRhythm rhythm,
-            CombatDirector director, Sprite block, Material unlit)
+        private static RhythmEnemy Enemy(in EnemyKit kit, CombatDirector director, Sprite block, Material unlit)
         {
-            var go = new GameObject(name);
-            go.transform.position = new Vector3(x, 0f, 0f);
+            var go = new GameObject(kit.Name);
+            go.transform.position = new Vector3(kit.X, 0f, 0f);
 
-            var bodyGo = new GameObject("Body (placeholder)");
-            bodyGo.transform.SetParent(go.transform, false);
-            bodyGo.transform.localPosition = new Vector3(0f, BANDIT_SIZE.y * 0.5f, 0f);
-            bodyGo.transform.localScale = new Vector3(BANDIT_SIZE.x, BANDIT_SIZE.y, 1f);
-            var sr = bodyGo.AddComponent<SpriteRenderer>();
+            SpriteRenderer sr = Box(go.transform, "Body (placeholder)", new Vector2(0f, ENEMY_SIZE.y * 0.5f), ENEMY_SIZE,
+                block, unlit, 5);
+
+            var enemy = (RhythmEnemy)go.AddComponent(kit.Type);
+            SetRef(enemy, "attack", kit.Attack);
+            SetRef(enemy, "rhythm", kit.Rhythm);
+            SetRef(enemy, "profile", kit.Profile);
+            SetRef(enemy, "combat", director);
+            SetRef(enemy, "body", sr);
+            var so = new SerializedObject(enemy);
+            so.FindProperty("phaseOffsetSeconds").floatValue = kit.Phase;
+            so.FindProperty("bodyHalfWidth").floatValue = ENEMY_SIZE.x * 0.5f;
+            so.FindProperty("bodyHeight").floatValue = ENEMY_SIZE.y;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            if (enemy is Spearman)
+            {
+                // A thin spear on the side it faces (its back is to the player while staggered).
+                SpriteRenderer spear = Box(go.transform, "Spear (placeholder)", new Vector2(-0.9f, 1.1f), new Vector2(1.2f, 0.08f),
+                    block, unlit, 6);
+                SetRef(enemy, "spear", spear.transform);
+            }
+            else if (enemy is DartThrower)
+            {
+                SpriteRenderer dart = Box(go.transform, "Reflected darts (placeholder)", new Vector2(0f, 0.9f),
+                    new Vector2(0.3f, 0.3f), block, unlit, 7);
+                SetRef(enemy, "dartVisual", dart.transform);
+            }
+
+            go.SetActive(kit.OnAtStart);
+            return enemy;
+        }
+
+        private static SpriteRenderer Box(Transform parent, string name, Vector2 localPosition, Vector2 size, Sprite block,
+            Material unlit, int order)
+        {
+            var child = new GameObject(name);
+            child.transform.SetParent(parent, false);
+            child.transform.localPosition = localPosition;
+            child.transform.localScale = new Vector3(size.x, size.y, 1f);
+            var sr = child.AddComponent<SpriteRenderer>();
             sr.sprite = block;
             sr.sharedMaterial = unlit;
-            sr.sortingOrder = 5;
-
-            var bandit = go.AddComponent<SaberBandit>();
-            SetRef(bandit, "attack", attack);
-            SetRef(bandit, "rhythm", rhythm);
-            SetRef(bandit, "combat", director);
-            SetRef(bandit, "body", sr);
-            var so = new SerializedObject(bandit);
-            so.FindProperty("phaseOffsetSeconds").floatValue = phase;
-            so.ApplyModifiedPropertiesWithoutUndo();
+            sr.sortingOrder = order;
+            return sr;
         }
 
         private static void Block(Transform parent, string name, float xMin, float yMin, float xMax, float yMax,
@@ -220,6 +357,52 @@ namespace Sightless.EditorTools
             asset = ScriptableObject.CreateInstance<T>();
             AssetDatabase.CreateAsset(asset, path);
             return asset;
+        }
+
+        /// <summary>Loads an attack, or creates it with these values (later edits in the asset are kept).</summary>
+        private static AttackDefinition GetOrCreateAttack(string path, string attackName, CombatResponse response,
+            float tell2Offset, float pitchVariation, bool requiresFacing)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<AttackDefinition>(path);
+            if (existing != null) return existing;
+            AttackDefinition attack = GetOrCreate<AttackDefinition>(path);
+            var so = new SerializedObject(attack);
+            so.FindProperty("attackName").stringValue = attackName;
+            so.FindProperty("correctResponse").enumValueIndex = (int)response;
+            so.FindProperty("tell2OffsetSeconds").floatValue = tell2Offset;
+            so.FindProperty("pitchVariation").floatValue = pitchVariation;
+            so.FindProperty("tellVolumeDb").floatValue = TELL_VOLUME_DB;
+            so.FindProperty("requiresFacing").boolValue = requiresFacing;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(attack);
+            return attack;
+        }
+
+        /// <summary>Loads a rhythm, or creates a single-attack rhythm repeating every <paramref name="interval"/> s.</summary>
+        private static EnemyRhythm GetOrCreateRhythm(string path, float interval)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<EnemyRhythm>(path);
+            if (existing != null) return existing;
+            EnemyRhythm rhythm = GetOrCreate<EnemyRhythm>(path);
+            var so = new SerializedObject(rhythm);
+            so.FindProperty("comboIntervalSeconds").floatValue = interval;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(rhythm);
+            return rhythm;
+        }
+
+        /// <summary>Loads an enemy profile, or creates it with <paramref name="maxHealth"/> (GDD 5.6) and the GDD windows.</summary>
+        private static EnemyCombatProfile GetOrCreateProfile(string path, int maxHealth)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<EnemyCombatProfile>(path);
+            if (existing != null) return existing;
+            if (!AssetDatabase.IsValidFolder(ENEMY_DIR)) AssetDatabase.CreateFolder("Assets/_Project/Data", "Enemies");
+            EnemyCombatProfile profile = GetOrCreate<EnemyCombatProfile>(path);
+            var so = new SerializedObject(profile);
+            so.FindProperty("maxHealth").intValue = maxHealth;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(profile);
+            return profile;
         }
 
         /// <summary>Assigns a clip only when the slot is empty, so clips chosen by hand are never overwritten.</summary>

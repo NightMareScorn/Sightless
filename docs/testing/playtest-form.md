@@ -22,7 +22,7 @@ người tổ chức điền trong và sau buổi.
 2. **Chỗ nào khó nhất?** (phòng, đòn, đoạn nhảy…)
    ................................................................................
 
-3. **Đòn nào khó nghe nhất?** ☐ Saber (đao) ☐ Spear (thương) ☐ Darts (ám khí) ☐ Hound (chó) ☐ Không đòn nào
+3. **Đòn nào khó nghe nhất?** ☐ Saber (đao) ☐ Spear (thương) ☐ Darts (ám khí) ☐ Không đòn nào
    Khó ở chỗ: ☐ không biết là đòn gì ☐ không biết từ phía nào ☐ không biết lúc nào tới
 
 4. **Bạn có nhìn lớp hình (bóng trắng, vòng co lại, vệt sáng ở mép màn hình) thay vì nghe không?**

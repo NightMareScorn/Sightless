@@ -7,7 +7,8 @@ namespace Sightless.Combat
     /// <summary>
     /// One enemy attack type (tech doc §2.3 "AttackSO"): which response is correct (GDD 2.3), the
     /// sound schedule of one attack (GDD 3.1: Tell 1 at T - lead, Tell 2 at T - 0.25 s), the tell
-    /// clips (GDD 3.2) and what happens on Perfect / Hit (GDD 2.4, 2.6).
+    /// clips (GDD 3.2) and the damage it deals (GDD 2.6) and its own result sounds (GDD 3.5).
+    /// Stagger and damage windows belong to the enemy (EnemyCombatProfile), not to the attack.
     /// Assets: Assets/_Project/Data/Attacks/ (e.g. Attack_Saber.asset).
     /// </summary>
     [CreateAssetMenu(menuName = "Sightless/Combat/Attack Definition", fileName = "Attack_")]
@@ -17,7 +18,7 @@ namespace Sightless.Combat
         [Tooltip("Name shown in logs, the replay hint and telemetry (\"Saber\", \"Spear\", ...).")]
         [SerializeField] private string attackName = "Saber";
 
-        [Tooltip("The only response that blocks this attack. GDD 2.3: Saber/Hound = Parry, Spear = Dodge, Darts = Strike.")]
+        [Tooltip("The only response that blocks this attack. GDD 2.3: Saber = Parry, Spear = Dodge, Darts = Strike.")]
         [SerializeField] private CombatResponse correctResponse = CombatResponse.Parry;
 
         [Header("Sound schedule (GDD 3.1)")]
@@ -42,12 +43,36 @@ namespace Sightless.Combat
         [Tooltip("Tell volume in dB before distance attenuation. Tells are never ducked (GDD 3.4).")]
         [SerializeField, Range(-24f, 6f)] private float tellVolumeDb = 0f;
 
+        [Tooltip("Lowest low-pass cutoff the distance filter may reach for this attack's sounds (Hz). GDD 3.3: the " +
+                 "filter must not swallow the tell. Darts 10000, Spear 5000 (Tell 2 at 2-4 kHz), Saber 2000 (the plain curve).")]
+        [SerializeField, Range(0f, 22000f)] private float minTellLowPassHz = 2000f;
+
         [Header("Outcome")]
         [Tooltip("Damage to the player when it connects. GDD 2.6: normal attack 20, boss heavy 40.")]
         [SerializeField, Min(0)] private int damage = 20;
 
-        [Tooltip("Enemy stagger after a Perfect (s). GDD 2.4: 0.6.")]
-        [SerializeField, Min(0f)] private float staggerSeconds = 0.6f;
+        [Tooltip("The response must face the attacker (GDD 2.3). Spear: false, a Dodge works facing either way.")]
+        [SerializeField] private bool requiresFacing = true;
+
+        [Header("Reach (GDD 2.3, 5.6)")]
+        [Tooltip("Front: lands on the side the enemy faces (Saber, Spear). Around Aim Point: thrown at where the " +
+                 "player stood at Tell 1, spread around it (Darts). Out of reach (at the press, or at T if unanswered) = the attack misses.")]
+        [SerializeField] private AttackReachShape reachShape = AttackReachShape.Front;
+        [Tooltip("Front: reach in front of the enemy (u), plus both half bodies, |dx| centre to centre. Saber 2, Spear 3. " +
+                 "Around Aim Point: spread ± around the aim point (u), plus the player's half body. Darts 1.5.")]
+        [SerializeField, Min(0f)] private float reachUnits = 2f;
+        [Tooltip("Farthest the player may be (|dx| centre to centre, u) for the enemy to start this attack when its turn " +
+                 "comes; farther away it skips the turn. 0 = no limit. Darts 10 (GDD 5.6: throws from 6-10 u).")]
+        [SerializeField, Min(0f)] private float maxRangeUnits = 0f;
+
+        [Header("Result sounds of this attack (GDD 3.5; empty = the shared Parry sounds)")]
+        [Tooltip("Played instead of the clang + ring + sparks on a Perfect (no streak pitch). " +
+                 "Spear: the roll past the spear; Darts: three darts cut down. One variant is picked per Perfect.")]
+        [SerializeField] private AudioClip[] perfectResultClips = Array.Empty<AudioClip>();
+        [Tooltip("Played instead of the clack on a Partial. Spear: the roll; Darts: the darts knocked down.")]
+        [SerializeField] private AudioClip[] partialResultClips = Array.Empty<AudioClip>();
+        [Tooltip("Volume of this attack's own result sounds (dB).")]
+        [SerializeField, Range(-24f, 6f)] private float resultVolumeDb = -4f;
 
         /// <summary>Attack name.</summary>
         public string AttackName => attackName;
@@ -65,13 +90,50 @@ namespace Sightless.Combat
         public float PitchVariation => pitchVariation;
         /// <summary>Tell volume (dB).</summary>
         public float TellVolumeDb => tellVolumeDb;
+        /// <summary>Floor of the distance low-pass for this attack's sounds (Hz).</summary>
+        public float MinTellLowPassHz => minTellLowPassHz;
         /// <summary>Damage on hit.</summary>
         public int Damage => damage;
-        /// <summary>Stagger duration after a Perfect (s).</summary>
-        public float StaggerSeconds => staggerSeconds;
+        /// <summary>True when the response must face the attacker.</summary>
+        public bool RequiresFacing => requiresFacing;
+        /// <summary>How the reach is measured.</summary>
+        public AttackReachShape ReachShape => reachShape;
+        /// <summary>Reach (Front) or spread around the aim point (u).</summary>
+        public float ReachUnits => reachUnits;
+        /// <summary>Farthest player distance at which the attack starts (u); 0 = no limit.</summary>
+        public float MaxRangeUnits => maxRangeUnits;
+        /// <summary>Perfect sounds of this attack; empty = the shared Parry sounds.</summary>
+        public IReadOnlyList<AudioClip> PerfectResultClips => perfectResultClips;
+        /// <summary>Partial sounds of this attack; empty = the shared Parry sounds.</summary>
+        public IReadOnlyList<AudioClip> PartialResultClips => partialResultClips;
+        /// <summary>Volume of this attack's own result sounds (dB).</summary>
+        public float ResultVolumeDb => resultVolumeDb;
 
         /// <summary>The resolver's view of this attack.</summary>
-        public AttackSpec ToSpec() => new AttackSpec(attackName, correctResponse, damage);
+        public AttackSpec ToSpec() => new AttackSpec(attackName, correctResponse, damage, requiresFacing);
+
+        /// <summary>
+        /// Pitch factor for one tell: 1 ± <paramref name="variation"/>, uniform. Exactly 1 when the variation is 0
+        /// (Darts: pitch is information, GDD 3.2) and then no random number is drawn.
+        /// </summary>
+        public static float RandomPitch(float variation, System.Random rng)
+        {
+            if (variation <= 0f || rng == null) return 1f;
+            return 1f + (float)(rng.NextDouble() * 2.0 - 1.0) * variation;
+        }
+
+        /// <summary>
+        /// This attack's own result sounds for <paramref name="result"/>, or null when it uses the shared Parry
+        /// sounds (no list for that result, or not a Perfect / Partial).
+        /// </summary>
+        public static IReadOnlyList<AudioClip> OwnResultClips(AttackDefinition attack, CombatResult result)
+        {
+            if (attack == null) return null;
+            IReadOnlyList<AudioClip> clips = result == CombatResult.Perfect ? attack.perfectResultClips
+                : result == CombatResult.Partial ? attack.partialResultClips
+                : null;
+            return clips != null && clips.Count > 0 ? clips : null;
+        }
 
         private void OnValidate()
         {

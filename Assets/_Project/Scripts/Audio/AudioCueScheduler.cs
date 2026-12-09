@@ -167,6 +167,34 @@ namespace Sightless.Audio
             return false;
         }
 
+        /// <summary>
+        /// Changes the pan of a cue that is scheduled or sounding (the reflected darts slide from the centre to
+        /// the thrower, DEV-07). Returns false when the cue has finished or the handle is invalid.
+        /// </summary>
+        public bool SetPan(ScheduledCue cue, float pan)
+        {
+            Voice v = Find(cue);
+            if (v == null) return false;
+            v.Source.panStereo = Mathf.Clamp(pan, -1f, 1f);
+            return true;
+        }
+
+        /// <summary>Pan of a scheduled or sounding cue, or null when it has finished or the handle is invalid.</summary>
+        public float? PanOf(ScheduledCue cue)
+        {
+            Voice v = Find(cue);
+            return v != null ? v.Source.panStereo : (float?)null;
+        }
+
+        private Voice Find(ScheduledCue cue)
+        {
+            if (!cue.IsValid) return null;
+            double now = Clock.Now;
+            foreach (Voice v in _voices)
+                if (v.CueId == cue.Id && IsBusy(v, now)) return v;
+            return null;
+        }
+
         /// <summary>Stops every voice immediately.</summary>
         public void StopAll()
         {

@@ -20,3 +20,7 @@ MonoBehaviour:
     mashPerfectScale: 0.5
   unansweredGraceSeconds: 0.05
   earlyPressLockoutSeconds: 0.12
+  attackTurns: 1
+  attackTurnGapSeconds: 0.8
+  attackTurnJitterSeconds: 0.4
+  attackTurnSeed: 0

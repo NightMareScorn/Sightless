@@ -59,6 +59,31 @@ namespace Sightless.Player
         /// <summary>The action the Disciple is locked into (roll, air-dash, hard landing) or None.</summary>
         public MovementAction CurrentAction => _model.CurrentAction;
 
+        /// <summary>Body centre x (u).</summary>
+        public float CenterX => _body != null ? _body.position.x + _box.offset.x : transform.position.x;
+
+        /// <summary>
+        /// Where the body centre would be <paramref name="seconds"/> after a Dodge pressed now starts (DEV-07 T7): a roll
+        /// on the ground, an air-dash in the air, in the direction <see cref="PlayerMovementModel.DodgeDirectionFor"/>
+        /// gives for the held input. Walls and the Spearman's pull are not taken into account.
+        /// </summary>
+        public float PredictDodgeCenterX(float seconds)
+        {
+            bool ground = _model.IsGrounded;
+            return PlayerMovementModel.PredictDodgeX(CenterX, _model.DodgeDirectionFor(_moveX),
+                ground ? config.RollDistance : config.AirDashDistance,
+                ground ? config.RollDuration : config.AirDashDuration, seconds);
+        }
+
+        /// <summary>True during a roll or air-dash.</summary>
+        public bool IsDodging => _model != null && _model.IsDodging;
+
+        /// <summary>True when a Dodge press is waiting for the next fixed step (it may still fail to start).</summary>
+        public bool DodgePending => _dodgePressed;
+
+        /// <summary>True when a Dodge pressed now would start one (see <see cref="PlayerMovementModel.CanStartDodge"/>).</summary>
+        public bool CanStartDodge => _model != null && _model.CanStartDodge;
+
         /// <summary>True during roll or air-dash i-frames (GDD 2.2). Combat ignores hits while true.</summary>
         public bool IsInvulnerable => _model.IsInvulnerable;
 
@@ -92,6 +117,23 @@ namespace Sightless.Player
         /// Consumed by the next fixed step; ignored during cooldown or another action (no buffer).
         /// </summary>
         public void PressDodge() => _dodgePressed = true;
+
+        /// <summary>
+        /// Perfect Dodge against the Spear (DEV-07; GDD 5.6, S3): when the roll points at the enemy at
+        /// <paramref name="enemyX"/> and it is within <paramref name="maxPullDistance"/>, the roll goes far enough to
+        /// come out behind it, in the usual roll time. Rolling away, standing farther, or in the air: unchanged.
+        /// </summary>
+        /// <returns>The roll distance requested, or 0 when not applied.</returns>
+        public float RequestDodgeThrough(float enemyX, float enemyHalfWidth, float margin, float maxPullDistance)
+        {
+            if (!_model.IsGrounded) return 0f;
+            float dx = enemyX - (_body.position.x + _box.offset.x);
+            if (!PlayerMovementModel.ShouldDodgeThrough(_model.DodgeDirectionFor(_moveX), dx, maxPullDistance)) return 0f;
+            float distance = PlayerMovementModel.DodgeThroughDistance(dx, _box.size.x * 0.5f, enemyHalfWidth, margin,
+                config.RollDistance);
+            _model.RequestRollOverride(dx < 0f ? -1 : 1, distance);
+            return distance;
+        }
 
         /// <summary>Sets whether Down is held. Held long enough on a one-way platform, it drops through (GDD 2.9).</summary>
         public void SetDownHeld(bool held) => _downHeld = held;

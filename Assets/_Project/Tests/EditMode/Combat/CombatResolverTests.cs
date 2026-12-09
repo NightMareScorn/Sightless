@@ -151,6 +151,107 @@ namespace Sightless.Tests.Combat
         }
 
         [Test]
+        public void AttackThatDoesNotRequireFacing_IsAnsweredFacingAway()
+        {
+            var unfaced = new AttackSpec("Spear", CombatResponse.Dodge, SABER_DAMAGE, requiresFacing: false);
+            _resolver.RegisterAttack(unfaced, CombatSide.Right, T);
+            _clock.Now = T;
+
+            JudgementRecord r = _resolver.Submit(CombatResponse.Dodge, CombatSide.Left, T);
+
+            Assert.AreEqual(CombatResult.Perfect, r.Result);
+        }
+
+        // ---------- Spear (DEV-07 spec D): only Dodge, facing either way ----------
+
+        private static readonly AttackSpec SPEAR_UNFACED =
+            new AttackSpec("Spear", CombatResponse.Dodge, SABER_DAMAGE, requiresFacing: false);
+
+        [TestCase(CombatResponse.Parry)]
+        [TestCase(CombatResponse.Strike)]
+        public void Spear_AnsweredWithoutDodge_IsHitWrongResponse(CombatResponse response)
+        {
+            _resolver.RegisterAttack(SPEAR_UNFACED, CombatSide.Right, T);
+            _clock.Now = T;
+
+            JudgementRecord r = _resolver.Submit(response, CombatSide.Right, T);
+
+            Assert.AreEqual(CombatResult.Hit, r.Result);
+            Assert.AreEqual(HitReason.WrongResponse, r.Reason);
+        }
+
+        [TestCase(CombatSide.Right)]
+        [TestCase(CombatSide.Left)]
+        public void Spear_Dodge_IsPerfect_FacingEitherWay(CombatSide facing)
+        {
+            _resolver.RegisterAttack(SPEAR_UNFACED, CombatSide.Right, T);
+            _clock.Now = T;
+            Assert.AreEqual(CombatResult.Perfect, _resolver.Submit(CombatResponse.Dodge, facing, T).Result);
+        }
+
+        [Test]
+        public void Spear_DodgeInThePartialBand_IsPartial_FacingAway()
+        {
+            _resolver.RegisterAttack(SPEAR_UNFACED, CombatSide.Right, T);
+            double press = T - WINDOW - PARTIAL_EXTENSION;
+            _clock.Now = press;
+            Assert.AreEqual(CombatResult.Partial, _resolver.Submit(CombatResponse.Dodge, CombatSide.Left, press).Result);
+        }
+
+        // ---------- Darts (DEV-07 spec E): Strike facing the thrower, same GDD 2.4 table ----------
+
+        private static readonly AttackSpec DARTS = new AttackSpec("Darts", CombatResponse.Strike, SABER_DAMAGE);
+        private const double STRIKE_STARTUP = 4.0 / 60.0;
+
+        private JudgementRecord StrikeDarts(CombatSide facing, double pressTime)
+        {
+            _resolver.RegisterAttack(DARTS, CombatSide.Left, T);
+            _clock.Now = pressTime;
+            return _resolver.Submit(CombatResponse.Strike, facing, pressTime);
+        }
+
+        [Test]
+        public void Darts_StrikeOnTheTell2Peak_IsPerfect_StartupIsNotAdded()
+        {
+            // Plan Q1-A: Δ is taken from the press; the blade is Active 4 frames later, which the judgement ignores.
+            JudgementRecord r = StrikeDarts(CombatSide.Left, T);
+            Assert.AreEqual(CombatResult.Perfect, r.Result);
+            Assert.AreEqual(0, r.DeltaMs);
+            Assert.Greater(STRIKE_STARTUP, LATE_TOLERANCE, "adding the Startup would have made this a late Hit");
+        }
+
+        [TestCase(-LATE_TOLERANCE, CombatResult.Perfect)]
+        [TestCase(WINDOW, CombatResult.Perfect)]
+        [TestCase(WINDOW + 0.001, CombatResult.Partial)]
+        [TestCase(WINDOW + PARTIAL_EXTENSION, CombatResult.Partial)]
+        [TestCase(-LATE_TOLERANCE - 0.001, CombatResult.Hit)]
+        public void Darts_Strike_UsesTheGdd24Table(double delta, CombatResult expected)
+        {
+            StrikeDarts(CombatSide.Left, T - delta);
+            // A late press is itself a Whiff; the attack's own judgement (Hit TooLate) is raised through Judged.
+            JudgementRecord darts = _judged.Find(j => j.Attack != null && j.Attack.Spec.Name == "Darts");
+            Assert.AreEqual(expected, darts.Result);
+        }
+
+        [Test]
+        public void Darts_StrikeFacingAway_IsHitWrongSide()
+        {
+            JudgementRecord r = StrikeDarts(CombatSide.Right, T);
+            Assert.AreEqual(CombatResult.Hit, r.Result);
+            Assert.AreEqual(HitReason.WrongSide, r.Reason);
+        }
+
+        [TestCase(CombatResponse.Parry)]
+        [TestCase(CombatResponse.Dodge)]
+        public void Darts_AnsweredWithoutStrike_IsHitWrongResponse(CombatResponse response)
+        {
+            _resolver.RegisterAttack(DARTS, CombatSide.Left, T);
+            _clock.Now = T;
+            JudgementRecord r = _resolver.Submit(response, CombatSide.Left, T);
+            Assert.AreEqual(HitReason.WrongResponse, r.Reason);
+        }
+
+        [Test]
         public void TwoSides_PressPicksTheAttackItAnswers()
         {
             IncomingAttack left = SaberFromLeft();
@@ -230,6 +331,80 @@ namespace Sightless.Tests.Combat
             JudgementRecord r = Parry(CombatSide.Left, second);
             Assert.IsTrue(r.Mashed);
             Assert.AreEqual(CombatResult.Partial, r.Result);
+        }
+
+        // ---------- anti-mash for Strike against the Darts (DEV-07 U3, GDD 2.4) ----------
+
+        private JudgementRecord Strike(double pressTime)
+        {
+            _clock.Now = pressTime;
+            return _resolver.Submit(CombatResponse.Strike, CombatSide.Left, pressTime);
+        }
+
+        [Test]
+        public void StrikeSpam_BeforeTheDarts_HalvesThePerfectWindow()
+        {
+            // Arrange: a Strike 0.2 s before the one that answers the Darts (nothing pending yet: no lockout).
+            Strike(T - 0.35);
+            _resolver.RegisterAttack(DARTS, CombatSide.Left, T);
+
+            // Act: Δ 150 ms is Perfect normally, beyond the halved 110 ms.
+            JudgementRecord r = Strike(T - 0.15);
+
+            // Assert
+            Assert.IsTrue(r.Mashed);
+            Assert.AreEqual(CombatResult.Partial, r.Result);
+        }
+
+        [Test]
+        public void SingleStrike_OnTheDarts_KeepsTheFullPerfectWindow()
+        {
+            Strike(T - 0.15 - MASH_INTERVAL);
+            _resolver.RegisterAttack(DARTS, CombatSide.Left, T);
+
+            JudgementRecord r = Strike(T - 0.15);
+
+            Assert.IsFalse(r.Mashed);
+            Assert.AreEqual(CombatResult.Perfect, r.Result);
+        }
+
+        [Test]
+        public void StrikeAndParry_KeepSeparateMashHistories()
+        {
+            // Arrange: a Strike (combo, nothing to answer yet) 0.1 s before an on-time Parry.
+            Strike(T - 0.25);
+            SaberFromLeft();
+
+            // Act
+            JudgementRecord r = Parry(CombatSide.Left, T - 0.15);
+
+            // Assert
+            Assert.IsFalse(r.Mashed);
+            Assert.AreEqual(CombatResult.Perfect, r.Result);
+        }
+
+        [Test]
+        public void FirstStrikeAfterLockout_ExemptFromMash()
+        {
+            // Arrange: Tell 1 heard (lead 1 s), Strike far too early → Whiff and lockout 0.12 s.
+            _resolver.RegisterAttack(DARTS, CombatSide.Left, T, 1.0);
+            double early = T - 0.2 - LOCKOUT;
+            Assert.AreEqual(CombatResult.Whiff, Strike(early).Result);
+
+            // Act: 0.12 s later (inside the mash interval), Δ 200 ms.
+            JudgementRecord r = Strike(early + LOCKOUT);
+
+            // Assert
+            Assert.IsFalse(r.Mashed);
+            Assert.AreEqual(CombatResult.Perfect, r.Result);
+        }
+
+        [TestCase(CombatResponse.Parry, true)]
+        [TestCase(CombatResponse.Strike, true)]
+        [TestCase(CombatResponse.Dodge, false)]
+        public void MashCheck_ParryAndStrikeOnly(CombatResponse response, bool expected)
+        {
+            Assert.AreEqual(expected, CombatResolver.IsMashChecked(response));
         }
 
         [Test]
