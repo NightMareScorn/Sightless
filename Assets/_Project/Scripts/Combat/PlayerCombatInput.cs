@@ -50,8 +50,14 @@ namespace Sightless.Combat
                 return;
             }
             if (combat == null || combat.Resolver == null) return;
-            combat.Resolver.Submit(CombatResponse.Dodge, Facing, time, motor != null ? DodgeReach : null);
+            _dodgeReachSource = null;
+            JudgementRecord r = combat.Resolver.Submit(CombatResponse.Dodge, Facing, time, motor != null ? DodgeReach : null);
+            if (_dodgeReachSource != null) // the reach was judged with the predicted roll: show the numbers (U2)
+                combat.Note(AttackReach.DodgeLine(_dodgeReachSource, _dodgeReach, r.Result));
         }
+
+        private string _dodgeReachSource;
+        private ReachReport _dodgeReach;
 
         /// <summary>
         /// GDD 2.3, DEV-07 T7: a Dodge is judged at the press against where the roll will be when the attack lands
@@ -62,7 +68,10 @@ namespace Sightless.Combat
             if (!(attack.Source is IAttackSource source)) return attack.InReach == null || attack.InReach();
             double now = combat.Clock != null ? combat.Clock.Now : attack.ActiveTime;
             float ahead = (float)System.Math.Max(0.0, attack.ActiveTime - now);
-            return source.IsInReachAt(attack, motor.PredictDodgeCenterX(ahead));
+            ReachReport report = source.ReachAt(attack, motor.PredictDodgeCenterX(ahead));
+            _dodgeReach = report;
+            _dodgeReachSource = source is IStrikeTarget t ? t.DisplayName : attack.Spec.Name;
+            return report.InReach;
         }
         private void OnStrike(double time) => Submit(CombatResponse.Strike, time);
 

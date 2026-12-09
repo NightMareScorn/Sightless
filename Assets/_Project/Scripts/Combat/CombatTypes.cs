@@ -66,6 +66,34 @@ namespace Sightless.Combat
         AroundAimPoint = 1,
     }
 
+    /// <summary>How far a player position is from an attack's reach (debug readout, DEV-07 U2).</summary>
+    public readonly struct ReachReport
+    {
+        /// <summary>Gap to the enemy's body (Front) or to the aim point (thrown), half widths taken off, u (≥ 0).</summary>
+        public readonly float Distance;
+        /// <summary>The attack's reach (Front) or spread (thrown), u.</summary>
+        public readonly float Reach;
+        /// <summary>Front attack and the player is behind the enemy (never in reach).</summary>
+        public readonly bool Behind;
+        /// <summary>The result of the reach test.</summary>
+        public readonly bool InReach;
+        /// <summary>The roll was pulled through the Spearman: always in reach (GDD 5.6).</summary>
+        public readonly bool PulledThrough;
+
+        /// <summary>Creates a report.</summary>
+        public ReachReport(float distance, float reach, bool behind, bool inReach, bool pulledThrough)
+        {
+            Distance = distance;
+            Reach = reach;
+            Behind = behind;
+            InReach = inReach;
+            PulledThrough = pulledThrough;
+        }
+
+        /// <summary>This report for a roll pulled through the Spearman (in reach).</summary>
+        public ReachReport AsPulledThrough() => new ReachReport(Distance, Reach, Behind, true, true);
+    }
+
     /// <summary>Pure reach tests of GDD 2.3 / 5.6 (DEV-07 S3b). x values are body centres, in units.</summary>
     public static class AttackReach
     {
@@ -100,6 +128,36 @@ namespace Sightless.Combat
         /// </summary>
         public static bool WithinRange(float enemyX, float playerX, float maxRange) =>
             maxRange <= 0f || Mathf.Abs(playerX - enemyX) <= maxRange + EPSILON;
+
+        /// <summary>
+        /// The numbers behind <see cref="IsInReach"/> for the debug readout (DEV-07 U2). Front: the gap between the two
+        /// bodies (|dx| − both half widths, 0 when they touch) and whether the player is behind the enemy; thrown: the
+        /// distance from the aim point less the player's half width. In reach ⇔ not behind and distance ≤ reach.
+        /// </summary>
+        public static ReachReport Report(AttackReachShape shape, float reach, float enemyX, int enemyFacing,
+            float enemyHalfWidth, float aimX, float playerX, float playerHalfWidth)
+        {
+            bool aim = shape == AttackReachShape.AroundAimPoint;
+            float distance = aim
+                ? Mathf.Abs(playerX - aimX) - playerHalfWidth
+                : Mathf.Abs(playerX - enemyX) - enemyHalfWidth - playerHalfWidth;
+            float dx = playerX - enemyX;
+            bool behind = !aim && dx * (enemyFacing < 0 ? -1f : 1f) < -EPSILON;
+            bool inReach = IsInReach(shape, reach, enemyX, enemyFacing, enemyHalfWidth, aimX, playerX, playerHalfWidth);
+            return new ReachReport(Mathf.Max(0f, distance), reach, behind, inReach, false);
+        }
+
+        /// <summary>
+        /// Debug line for a Dodge judged with the roll position predicted at T (DEV-07 U2), e.g.
+        /// "Dodge vs Spearman: predicted 3.4 u at T (reach 3.0) → MISS".
+        /// </summary>
+        public static string DodgeLine(string enemy, ReachReport r, CombatResult result)
+        {
+            string verdict = result.ToString().ToUpperInvariant();
+            if (r.PulledThrough) return $"Dodge vs {enemy}: roll pulled through, always in reach → {verdict}";
+            string where = r.Behind ? $"behind it, {r.Distance:0.0} u" : $"{r.Distance:0.0} u";
+            return $"Dodge vs {enemy}: predicted {where} at T (reach {r.Reach:0.0}) → {verdict}";
+        }
 
         /// <summary>One test for either shape (<paramref name="aimX"/> is used only by <see cref="AttackReachShape.AroundAimPoint"/>).</summary>
         public static bool IsInReach(AttackReachShape shape, float reach, float enemyX, int enemyFacing,

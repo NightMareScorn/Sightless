@@ -15,5 +15,11 @@ namespace Sightless.Combat
         /// DEV-07 T7).
         /// </summary>
         bool IsInReachAt(IncomingAttack attack, float playerX);
+
+        /// <summary>
+        /// <see cref="IsInReachAt"/> with its numbers (distance, reach), for the debug readout of a Dodge (DEV-07 U2).
+        /// <see cref="ReachReport.InReach"/> always equals <see cref="IsInReachAt"/>.
+        /// </summary>
+        ReachReport ReachAt(IncomingAttack attack, float playerX);
     }
 }

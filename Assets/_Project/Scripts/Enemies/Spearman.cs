@@ -56,8 +56,11 @@ namespace Sightless.Enemies
         }
 
         /// <summary>A roll pulled through the Spearman answers its thrust wherever it ends up (GDD 5.6).</summary>
-        public override bool IsInReachAt(IncomingAttack a, float playerX) =>
-            (a != null && ReferenceEquals(a, _pulledThrough)) || base.IsInReachAt(a, playerX);
+        public override ReachReport ReachAt(IncomingAttack a, float playerX)
+        {
+            ReachReport r = base.ReachAt(a, playerX);
+            return a != null && ReferenceEquals(a, _pulledThrough) ? r.AsPulledThrough() : r;
+        }
 
         protected override void LateUpdate()
         {

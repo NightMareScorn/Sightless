@@ -94,6 +94,7 @@ namespace Sightless.Combat
             combat.Judged += OnJudged;
             combat.EnemyStruck += OnStruck;
             combat.EnemyDied += OnDied;
+            combat.Noted += Add;
         }
 
         private void OnDisable()
@@ -102,6 +103,7 @@ namespace Sightless.Combat
             combat.Judged -= OnJudged;
             combat.EnemyStruck -= OnStruck;
             combat.EnemyDied -= OnDied;
+            combat.Noted -= Add;
         }
 
         private void Update()

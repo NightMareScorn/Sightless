@@ -176,12 +176,15 @@ namespace Sightless.Enemies
         /// lands on the side the enemy faced when it was planned; a thrown one around its aim point (taken at Tell 1, or
         /// the given position if not taken yet). The resolver asks it at the press (T7) or at T when unanswered.
         /// </summary>
-        public virtual bool IsInReachAt(IncomingAttack a, float playerX)
+        public virtual bool IsInReachAt(IncomingAttack a, float playerX) => ReachAt(a, playerX).InReach;
+
+        /// <inheritdoc />
+        public virtual ReachReport ReachAt(IncomingAttack a, float playerX)
         {
-            if (combat == null || combat.Player == null) return true;
+            if (combat == null || combat.Player == null) return new ReachReport(0f, attack.ReachUnits, false, true, false);
             int facing = a != null && _attackFacing.TryGetValue(a, out int f) ? f : (playerX < transform.position.x ? -1 : 1);
             float aimX = a != null && _aimX.TryGetValue(a, out float x) ? x : playerX;
-            return AttackReach.IsInReach(attack.ReachShape, attack.ReachUnits, transform.position.x, facing,
+            return AttackReach.Report(attack.ReachShape, attack.ReachUnits, transform.position.x, facing,
                 bodyHalfWidth, aimX, playerX, PlayerHalfWidth);
         }
 

@@ -57,6 +57,19 @@ namespace Sightless.Combat
         /// <summary>An enemy reached 0 health and left the fight.</summary>
         public event Action<IStrikeTarget> EnemyDied;
 
+        /// <summary>A debug line for the sandbox readout (e.g. the predicted Dodge distance, DEV-07 U2).</summary>
+        public event Action<string> Noted;
+
+        /// <summary>
+        /// Shows <paramref name="line"/> on the sandbox readout (which also logs it); logs it to the console when no
+        /// readout listens.
+        /// </summary>
+        public void Note(string line)
+        {
+            if (Noted != null) Noted(line);
+            else Debug.Log(line, this);
+        }
+
         /// <summary>
         /// Asked when an attack connects: true while the player cannot be hurt by a Strike move (the Counter's
         /// i-frames, plan Q7). The judgement is still a Hit for telemetry; enemies just do not raise PlayerHit.

@@ -372,5 +372,79 @@ namespace Sightless.Tests.Combat
 
         private static float PlayerMovementModelPredict(float startX, int dir, float seconds) =>
             Sightless.Player.PlayerMovementModel.PredictDodgeX(startX, dir, ROLL, 0.3f, seconds);
+        // ---- U2: the numbers behind a Dodge's reach, for the readout ----
+
+        [Test]
+        public void DodgeLine_RollStillInReach_ShowsTheGapAndPerfect()
+        {
+            // Arrange: Spearman at 0 facing right; the roll is predicted 2.1 u from its body at T.
+            float playerX = ENEMY_HALF + PLAYER_HALF + 2.1f;
+
+            // Act
+            ReachReport r = AttackReach.Report(AttackReachShape.Front, SPEAR_REACH, 0f, 1, ENEMY_HALF, 0f, playerX, PLAYER_HALF);
+
+            // Assert
+            Assert.IsTrue(r.InReach);
+            Assert.AreEqual("Dodge vs Spearman: predicted 2.1 u at T (reach 3.0) → PERFECT",
+                AttackReach.DodgeLine("Spearman", r, CombatResult.Perfect));
+        }
+
+        [Test]
+        public void DodgeLine_RollOutOfReach_ShowsTheGapAndMiss()
+        {
+            float playerX = ENEMY_HALF + PLAYER_HALF + 3.4f;
+
+            ReachReport r = AttackReach.Report(AttackReachShape.Front, SPEAR_REACH, 0f, 1, ENEMY_HALF, 0f, playerX, PLAYER_HALF);
+
+            Assert.IsFalse(r.InReach);
+            Assert.AreEqual("Dodge vs Spearman: predicted 3.4 u at T (reach 3.0) → MISS",
+                AttackReach.DodgeLine("Spearman", r, CombatResult.Miss));
+        }
+
+        [Test]
+        public void DodgeLine_BehindTheEnemy_SaysSo()
+        {
+            ReachReport r = AttackReach.Report(AttackReachShape.Front, SPEAR_REACH, 0f, 1, ENEMY_HALF, 0f, -1.7f, PLAYER_HALF);
+
+            Assert.IsTrue(r.Behind);
+            Assert.IsFalse(r.InReach);
+            Assert.AreEqual("Dodge vs Spearman: predicted behind it, 1.0 u at T (reach 3.0) → MISS",
+                AttackReach.DodgeLine("Spearman", r, CombatResult.Miss));
+        }
+
+        [Test]
+        public void DodgeLine_PulledThrough_AlwaysInReach()
+        {
+            ReachReport r = AttackReach.Report(AttackReachShape.Front, SPEAR_REACH, 0f, 1, ENEMY_HALF, 0f, -1.7f, PLAYER_HALF)
+                .AsPulledThrough();
+
+            Assert.IsTrue(r.InReach);
+            Assert.AreEqual("Dodge vs Spearman: roll pulled through, always in reach → PERFECT",
+                AttackReach.DodgeLine("Spearman", r, CombatResult.Perfect));
+        }
+
+        [Test]
+        public void Report_Thrown_DistanceFromTheAimPoint()
+        {
+            ReachReport r = AttackReach.Report(AttackReachShape.AroundAimPoint, DARTS_SPREAD, -8f, 1, ENEMY_HALF, 0f, 2.0f,
+                PLAYER_HALF);
+
+            Assert.AreEqual(1.7f, r.Distance, 1e-4f);
+            Assert.IsFalse(r.InReach);
+        }
+
+        [Test]
+        public void Report_InReach_AlwaysAgreesWithIsInReach()
+        {
+            foreach (AttackReachShape shape in new[] { AttackReachShape.Front, AttackReachShape.AroundAimPoint })
+                foreach (int facing in new[] { -1, 1 })
+                    for (float x = -6f; x <= 6f; x += 0.05f)
+                    {
+                        bool expected = AttackReach.IsInReach(shape, SPEAR_REACH, 0f, facing, ENEMY_HALF, 0.5f, x, PLAYER_HALF);
+                        ReachReport r = AttackReach.Report(shape, SPEAR_REACH, 0f, facing, ENEMY_HALF, 0.5f, x, PLAYER_HALF);
+                        Assert.AreEqual(expected, r.InReach, $"{shape} facing {facing} x {x}");
+                        if (!r.Behind) Assert.AreEqual(expected, r.Distance <= SPEAR_REACH + 1e-3f, $"{shape} facing {facing} x {x}");
+                    }
+        }
     }
 }
