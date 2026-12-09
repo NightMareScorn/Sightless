@@ -270,7 +270,10 @@ namespace Sightless.Enemies
             if (step == EnemyTurnStep.OutOfRange) LogOutOfRange(); // too far to throw (T2): skips its turn
             else if (withinRange) _loggedOutOfRange = false;
             if (step == EnemyTurnStep.Planned)
+            {
                 foreach (PlannedAttack p in _planned) PlanAttack(p);
+                LogTurn(now);
+            }
         }
 
         protected virtual void LateUpdate()
@@ -303,6 +306,18 @@ namespace Sightless.Enemies
         private bool PlayerWithinRange =>
             combat == null || combat.Player == null
             || AttackReach.WithinRange(transform.position.x, PlayerCenterX, attack.MaxRangeUnits);
+
+        /// <summary>Console line for each turn the attack turns give (V2: shows which turn of the block this is).</summary>
+        private void LogTurn(double now)
+        {
+            AttackTokenScheduler turns = combat.AttackTurns;
+            if (turns == null || !turns.DecidesTurns || _planned.Count == 0) return;
+            var names = new List<string>(turns.Block.Count);
+            foreach (object e in turns.Block) names.Add(e is IStrikeTarget t ? t.DisplayName : e?.ToString());
+            double tell1 = _planned[0].ActiveTime - _planned[0].LeadFromTell1;
+            Debug.Log($"[Turns] {name} attacks, Tell 1 in {tell1 - now:0.00} s. {CombatDebugReadout.TurnsLine(names, turns.BlockPosition)}",
+                this);
+        }
 
         private void LogOutOfRange()
         {
@@ -442,9 +457,14 @@ namespace Sightless.Enemies
             PerfectReaction reaction = _vulnerability.OnPerfect(t, isLastHit);
             bool interrupted = (reaction.CutsCombo || isLastHit) && CancelLive();
             _planner.OnStagger(t + reaction.StaggerSeconds, interrupted);
-            combat.AttackTurns?.Release(this, Now); // a staggered enemy gives the turn back (GDD 5.6)
+            AttackTokenScheduler turns = combat.AttackTurns;
+            turns?.Release(this, Now); // a staggered enemy gives the turn back (GDD 5.6); the block is kept (V2)
+            turns?.RestUntil(this, t + reaction.StaggerSeconds); // its own next turn: after the Stagger + the gap
+            string next = turns != null && turns.DecidesTurns
+                ? turns.NextInBlock is IStrikeTarget n ? $" Next turn: {n.DisplayName}." : " Next turn: a new block."
+                : string.Empty;
             Debug.Log($"[{GetType().Name}] {name} staggered for {reaction.StaggerSeconds:0.0#} s" +
-                      (interrupted ? ", combo dropped." : "."), this);
+                      (interrupted ? ", combo dropped." : ".") + next, this);
             combat.ReportStagger(this);
             OnStaggerStarted(t);
         }

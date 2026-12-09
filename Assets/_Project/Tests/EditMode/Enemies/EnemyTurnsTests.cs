@@ -28,6 +28,8 @@ namespace Sightless.Tests.Enemies
             public string Name;
             public ComboPlanner Planner;
             public bool InRange = true;
+            /// <summary>No frame runs while staggered (RhythmEnemy.Update returns early).</summary>
+            public double StaggerEnd = double.NegativeInfinity;
             public override string ToString() => Name;
         }
 
@@ -58,6 +60,7 @@ namespace Sightless.Tests.Enemies
             for (double now = from; now < to; now += FRAME)
                 foreach (Fighter f in fighters)
                 {
+                    if (now < f.StaggerEnd) continue;
                     output.Clear();
                     if (EnemyTurns.Step(turns, f, f.Planner, now, AHEAD, f.InRange, output) != EnemyTurnStep.Planned) continue;
                     into.Add(new Combo
@@ -182,6 +185,46 @@ namespace Sightless.Tests.Enemies
             Assert.IsFalse(engagedWhileFar, "not one of the N while out of range");
             Assert.Greater(combos.Count - before, 10, "the other two keep attacking");
             Assert.IsTrue(combos.GetRange(back, combos.Count - back).Exists(c => c.Who == darts), "throws again once back");
+        }
+
+        [Test]
+        public void PerfectOnHit1OfTheFirstOfTwoTurns_SameEnemyStillGetsTheNextTurn_AfterTheStagger()
+        {
+            // Arrange: Saber + Spear, frame by frame until the Saber starts the first of its two turns of a block.
+            const double STAGGER = 1.0;
+            var turns = new AttackTokenScheduler(GAP, JITTER, SEED);
+            Fighter saber = Saber();
+            var fighters = new List<Fighter> { saber, Spear() };
+            var combos = new List<Combo>();
+            double now = 0.0;
+            bool found = false;
+            while (!found && now < 120.0)
+            {
+                int count = combos.Count;
+                Run(turns, fighters, now, now + FRAME, combos);
+                now += FRAME;
+                found = combos.Count > count && combos[count].Who == saber && turns.DecidesTurns
+                        && turns.BlockPosition < turns.Block.Count && ReferenceEquals(turns.Block[turns.BlockPosition], saber);
+            }
+            Assert.IsTrue(found, "the Saber never starts a double turn");
+            Combo first = combos[combos.Count - 1];
+            double hit1 = first.Tell1 + LEAD;
+            Run(turns, fighters, now, hit1, combos);
+            int before = combos.Count;
+
+            // Act: Perfect on hit 1 (as RhythmEnemy.BeginStagger: Stagger, combo dropped, turn given back).
+            saber.StaggerEnd = hit1 + STAGGER;
+            saber.Planner.OnStagger(saber.StaggerEnd, comboInterrupted: true);
+            turns.Release(saber, hit1);
+            turns.RestUntil(saber, saber.StaggerEnd);
+            Assert.AreSame(saber, turns.NextInBlock, "a Stagger keeps the block");
+            Run(turns, fighters, hit1, hit1 + 6.0, combos);
+
+            // Assert
+            Assert.Greater(combos.Count, before);
+            Combo next = combos[before];
+            Assert.AreSame(saber, next.Who, "the block said Saber Saber: its second turn is not lost");
+            Assert.AreEqual(saber.StaggerEnd + GAP, next.Tell1, FRAME + EPS, "Tell 1 = end of the Stagger + the gap");
         }
     }
 }

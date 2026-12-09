@@ -19,6 +19,8 @@ namespace Sightless.Combat
     /// (0.4 s) when the enemy changes. Two turns in a row of one enemy: the gap, no jitter.</item>
     /// <item>When the engaged enemies change (one dies, is switched off or on, or the Dart Thrower is out of range) a new
     /// block for the new N starts at the next turn. A turn cut short by a Stagger counts as done.</item>
+    /// <item>A Stagger keeps the block (V2): the staggered enemy's turn counts as done and, if the block gives it the next
+    /// turn too, that turn's Tell 1 comes no sooner than the end of the Stagger plus the gap (<see cref="RestUntil"/>).</item>
     /// <item>An enemy alone (N = 1) keeps its own rhythm: its desired Tell 1 is used, and after its own turn no gap
     /// and no jitter are added.</item>
     /// </list>
@@ -34,6 +36,7 @@ namespace Sightless.Combat
         private readonly List<object> _engaged = new List<object>();
         private readonly List<object> _block = new List<object>();
         private readonly List<object> _order = new List<object>();
+        private readonly Dictionary<object, double> _restUntil = new Dictionary<object, double>();
         private System.Random _rng;
         private int _blockPos;
         private bool _rebuild = true;
@@ -70,6 +73,12 @@ namespace Sightless.Combat
         public IReadOnlyList<object> Block => _block;
         /// <summary>Turns of <see cref="Block"/> already given.</summary>
         public int BlockPosition => _blockPos;
+
+        /// <summary>
+        /// The enemy the current block gives the next turn to, or null when the next turn starts a new block (block used
+        /// up, or the engaged enemies changed). A Stagger does not change it (DEV-07 V2).
+        /// </summary>
+        public object NextInBlock => !DecidesTurns || _rebuild || _blockPos >= _block.Count ? null : _block[_blockPos];
 
         /// <summary>Restarts the random sequence.</summary>
         public void Reseed(int seed) => _rng = new System.Random(seed);
@@ -130,6 +139,12 @@ namespace Sightless.Combat
                     tell1 = Math.Max(tell1, _lastActive + MinGapSeconds);
             }
 
+            if (_restUntil.TryGetValue(enemy, out double rest))
+            {
+                _restUntil.Remove(enemy);
+                if (decides) tell1 = Math.Max(tell1, rest + MinGapSeconds);
+            }
+
             if (decides) _blockPos++;
             _lastGranted = enemy;
             Holder = enemy;
@@ -157,12 +172,23 @@ namespace Sightless.Combat
         }
 
         /// <summary>
+        /// <paramref name="enemy"/> cannot attack before <paramref name="until"/> (the end of its Stagger): with two or more
+        /// enemies its next turn's Tell 1 comes no sooner than <paramref name="until"/> + the gap (GDD 5.6, DEV-07 V2). The
+        /// block is not changed: whose turn is next stays as it was.
+        /// </summary>
+        public void RestUntil(object enemy, double until)
+        {
+            if (enemy != null) _restUntil[enemy] = until;
+        }
+
+        /// <summary>
         /// <paramref name="enemy"/> leaves the turns (dead, despawned, out of range): <see cref="Release"/>, it no longer
         /// counts toward N, and the next turn starts a new block.
         /// </summary>
         public void Disengage(object enemy, double now)
         {
             Release(enemy, now);
+            _restUntil.Remove(enemy);
             if (_engaged.Remove(enemy)) _rebuild = true;
         }
 
@@ -170,6 +196,7 @@ namespace Sightless.Combat
         public void Clear()
         {
             _engaged.Clear();
+            _restUntil.Clear();
             _block.Clear();
             _blockPos = 0;
             _rebuild = true;
