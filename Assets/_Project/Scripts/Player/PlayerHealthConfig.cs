@@ -62,5 +62,16 @@ namespace Sightless.Player
         public bool InvulnerabilityBlocksSpikes => invulnerabilityBlocksSpikes;
         /// <summary>Invulnerability protects from pits.</summary>
         public bool InvulnerabilityBlocksPits => invulnerabilityBlocksPits;
+
+        /// <summary>The timing part, for <see cref="PlayerLifeModel"/>.</summary>
+        public LifeTimings Timings => new LifeTimings
+        {
+            DeathSeconds = deathSeconds,
+            RespawnInvulnerableSeconds = respawnInvulnerableSeconds,
+            EnemyHoldSeconds = enemyHoldSeconds,
+            HazardReturnSeconds = hazardReturnSeconds,
+            HazardInvulnerableSeconds = hazardInvulnerableSeconds,
+            TeaLockSeconds = tea.LockSeconds,
+        };
     }
 }
