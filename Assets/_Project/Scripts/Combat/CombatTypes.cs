@@ -5,7 +5,7 @@ namespace Sightless.Combat
     /// <summary>The three player responses to an enemy attack (GDD 2.3).</summary>
     public enum CombatResponse
     {
-        /// <summary>Correct against Saber and Hound, facing the attacker.</summary>
+        /// <summary>Correct against Saber, facing the attacker.</summary>
         Parry = 0,
         /// <summary>Correct against Spear (unblockable).</summary>
         Dodge = 1,

@@ -18,7 +18,7 @@ namespace Sightless.Combat
         [Tooltip("Name shown in logs, the replay hint and telemetry (\"Saber\", \"Spear\", ...).")]
         [SerializeField] private string attackName = "Saber";
 
-        [Tooltip("The only response that blocks this attack. GDD 2.3: Saber/Hound = Parry, Spear = Dodge, Darts = Strike.")]
+        [Tooltip("The only response that blocks this attack. GDD 2.3: Saber = Parry, Spear = Dodge, Darts = Strike.")]
         [SerializeField] private CombatResponse correctResponse = CombatResponse.Parry;
 
         [Header("Sound schedule (GDD 3.1)")]
