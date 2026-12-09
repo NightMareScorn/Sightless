@@ -23,10 +23,12 @@ namespace Sightless.Combat
         /// <summary>Recovery was cancelled: dodge now.</summary>
         CancelledRecovery = 1,
         /// <summary>
-        /// Pressed in Startup or Active: the dodge is held and released at the end of Active
+        /// Pressed in Active: the dodge is held and released at the end of Active
         /// (<see cref="StrikeComboModel.DodgeReleased"/>), skipping Recovery.
         /// </summary>
         Deferred = 2,
+        /// <summary>Pressed in Startup: the Strike is cancelled before it can hit (no Active), dodge now.</summary>
+        CancelledStartup = 3,
     }
 
     /// <summary>One Strike that has started.</summary>
@@ -71,7 +73,10 @@ namespace Sightless.Combat
     /// <item>Air: the single air Strike, no combo.</item>
     /// <item>Counter: chosen instead when, at the start of the move, a target in reach can be countered.
     /// I-frames for the whole move. Usable in the air. The combo restarts at hit 1 after it.</item>
-    /// <item>Dodge cancels Recovery. Pressed in Startup or Active it waits for the end of Active (user decision Q6).</item>
+    /// <item>Dodge (GDD 2.5, DEV-07 T1): in Startup it cancels the Strike (no Active, no damage); in Active it waits
+    /// for the end of Active; in Recovery it cancels Recovery.</item>
+    /// <item>No Strike phase ever runs during a roll or air-dash: while <see cref="SetDodging"/> says a dodge is
+    /// pending or running, a press is ignored and any move in progress is cancelled.</item>
     /// </list>
     /// Phase changes happen at exact frame times computed from the start, not at the time of the call,
     /// so the result does not depend on the frame rate.
@@ -90,6 +95,7 @@ namespace Sightless.Combat
 
         private bool _buffered;
         private bool _dodgeDeferred;
+        private bool _dodging;
 
         private int _lastComboIndex = -1;
         private double _lastComboEnd = double.NegativeInfinity;
@@ -128,21 +134,49 @@ namespace Sightless.Combat
         /// <summary>True during the whole Counter move (GDD 2.5: i-frames for the whole move).</summary>
         public bool IsInvulnerable => Phase != StrikePhase.Idle && _current.Kind == StrikeKind.Counter;
 
+        /// <summary>True while a dodge is pending or running: Strike presses are ignored (see <see cref="SetDodging"/>).</summary>
+        public bool IsDodging => _dodging;
+
         /// <summary>True while a Strike started on the ground runs: no walking, no turning.</summary>
         public bool BlocksGroundMovement => Phase != StrikePhase.Idle && _current.Grounded;
 
         /// <summary>
         /// Strike pressed at <paramref name="t"/>. Starts a move when idle, otherwise buffers one press.
+        /// Ignored while a dodge is pending or running (<see cref="IsDodging"/>).
         /// </summary>
         /// <param name="t">Press time on the game clock.</param>
         /// <param name="grounded">Whether the player is on the ground.</param>
         /// <param name="counterAvailable">Whether a target in reach can be countered right now.</param>
-        public void Press(double t, bool grounded, bool counterAvailable)
+        /// <returns>False when the press was ignored because of a dodge.</returns>
+        public bool Press(double t, bool grounded, bool counterAvailable)
         {
             t = Math.Max(t, _time);
             Advance(t, grounded, counterAvailable);
+            if (_dodging) return false;
             if (Phase == StrikePhase.Idle) Begin(t, grounded, counterAvailable);
             else _buffered = true;
+            return true;
+        }
+
+        /// <summary>
+        /// Tells the model whether a dodge is pending or running at <paramref name="t"/> (from the motor). While it is,
+        /// presses are ignored, and a move still in progress is cancelled at <paramref name="t"/> so no Strike phase
+        /// runs during a roll. A dodge released or allowed by <see cref="PressDodge"/> sets it at once, before the
+        /// motor has started the roll.
+        /// </summary>
+        public void SetDodging(bool dodging, double t)
+        {
+            t = Math.Max(t, _time);
+            if (dodging)
+            {
+                while (!_dodgeDeferred && AdvancePhases(t))
+                {
+                }
+                if (Phase != StrikePhase.Idle && !_dodgeDeferred) EndMove(t, cancelled: true);
+                _buffered = false;
+                _time = Math.Max(_time, t);
+            }
+            _dodging = dodging;
         }
 
         /// <summary>
@@ -154,8 +188,8 @@ namespace Sightless.Combat
             Advance(Math.Max(now, _time), grounded, counterAvailable);
 
         /// <summary>
-        /// Dodge pressed at <paramref name="t"/>. Cancels Recovery (the buffered Strike is dropped and the
-        /// combo restarts), or defers the Dodge to the end of Active.
+        /// Dodge pressed at <paramref name="t"/>. Cancels Startup or Recovery (the buffered Strike is dropped and the
+        /// combo restarts), or defers the Dodge to the end of Active. Unless deferred, <see cref="IsDodging"/> is set.
         /// </summary>
         public StrikeDodgeResult PressDodge(double t)
         {
@@ -168,9 +202,15 @@ namespace Sightless.Combat
             switch (Phase)
             {
                 case StrikePhase.Idle:
+                    _dodging = true;
                     return StrikeDodgeResult.Free;
+                case StrikePhase.Startup:
+                    EndMove(t, cancelled: true);
+                    _dodging = true;
+                    return StrikeDodgeResult.CancelledStartup;
                 case StrikePhase.Recovery:
                     EndMove(t, cancelled: true);
+                    _dodging = true;
                     return StrikeDodgeResult.CancelledRecovery;
                 default:
                     _dodgeDeferred = true;
@@ -185,6 +225,7 @@ namespace Sightless.Combat
             Phase = StrikePhase.Idle;
             _buffered = false;
             _dodgeDeferred = false;
+            _dodging = false;
             _lastComboIndex = -1;
             _lastComboEnd = double.NegativeInfinity;
             _lastEndTime = double.NegativeInfinity;
@@ -196,7 +237,7 @@ namespace Sightless.Combat
             while (true)
             {
                 if (AdvancePhases(now)) continue;
-                if (Phase == StrikePhase.Idle && _buffered)
+                if (Phase == StrikePhase.Idle && _buffered && !_dodging)
                 {
                     _buffered = false;
                     Begin(Math.Max(_lastEndTime, _time), grounded, counterAvailable);
@@ -223,6 +264,7 @@ namespace Sightless.Combat
                     if (_dodgeDeferred)
                     {
                         EndMove(_activeEnd, cancelled: true);
+                        _dodging = true;
                         DodgeReleased?.Invoke(_activeEnd);
                     }
                     else

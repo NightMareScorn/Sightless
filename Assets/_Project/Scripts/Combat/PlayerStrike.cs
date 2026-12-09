@@ -48,6 +48,7 @@ namespace Sightless.Combat
 
         private double Now => combat != null && combat.Clock != null ? combat.Clock.Now : 0.0;
         private bool Grounded => motor == null || motor.IsGrounded;
+        private bool MotorDodging => motor != null && (motor.IsDodging || motor.DodgePending);
         private int Facing => motor != null ? motor.FacingDirection : 1;
         private Vector2 Feet => transform.position;
 
@@ -76,20 +77,24 @@ namespace Sightless.Combat
         private void Update()
         {
             double now = Now;
+            // GDD 2.5 (T1): no Strike phase runs while a roll / air-dash is pending or running.
+            _model.SetDodging(MotorDodging, now);
             _model.Tick(now, Grounded, AnyCounterable(now));
         }
 
         /// <summary>
-        /// Dodge pressed at <paramref name="t"/>: returns whether the roll may start now
-        /// (<see cref="StrikeDodgeResult.Free"/> / <see cref="StrikeDodgeResult.CancelledRecovery"/>) or waits for
-        /// <see cref="DodgeReleased"/> (<see cref="StrikeDodgeResult.Deferred"/>).
+        /// Dodge pressed at <paramref name="t"/>: returns whether the roll may start now (Free, or Startup / Recovery
+        /// cancelled) or waits for <see cref="DodgeReleased"/> (<see cref="StrikeDodgeResult.Deferred"/>, pressed in
+        /// Active).
         /// </summary>
         public StrikeDodgeResult PressDodge(double t) => _model.PressDodge(t);
 
         private void OnStrikePressed(double t)
         {
             if (combat == null || combat.Clock == null) return;
-            _model.Press(t, Grounded, AnyCounterable(t));
+            if (MotorDodging) _model.SetDodging(true, t);
+            if (!_model.Press(t, Grounded, AnyCounterable(t)))
+                Debug.Log("[PlayerStrike] Strike pressed during a dodge: ignored.", this);
         }
 
         private bool AnyCounterable(double t)

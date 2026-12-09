@@ -17,8 +17,9 @@ namespace Sightless.Input
     /// </para>
     /// <para>
     /// With a <see cref="PlayerStrike"/> (DEV-07): while a ground Strike runs the Disciple does not walk, turn
-    /// or jump (jump does not cancel Recovery, user decision Q6); Dodge cancels the Strike's Recovery, and a
-    /// Dodge pressed in Startup or Active starts when Active ends.
+    /// or jump (jump does not cancel Recovery, user decision Q6). Dodge (GDD 2.5, T1) cancels the Strike in Startup or
+    /// Recovery and rolls at once; pressed in Active it starts when Active ends. A Dodge that cannot start (cooldown,
+    /// mid-dodge; S2) leaves the Strike alone.
     /// </para>
     /// <para>
     /// TODO(DEV-dive, P1): StrikePressed while DownHeld in air → dive (GDD 2.5, P1). Parry, Strike, Tap, Tea and
@@ -87,7 +88,9 @@ namespace Sightless.Input
 
         private void OnDodgePressed(double pressDspTime)
         {
-            if (strike != null && strike.PressDodge(pressDspTime) == StrikeDodgeResult.Deferred) return;
+            // A press that cannot start a dodge still reaches the motor (it keeps it for a hard landing).
+            if (strike != null && _motor.CanStartDodge
+                && strike.PressDodge(pressDspTime) == StrikeDodgeResult.Deferred) return;
             _motor.PressDodge();
         }
 

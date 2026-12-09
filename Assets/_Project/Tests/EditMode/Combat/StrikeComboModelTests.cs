@@ -237,20 +237,102 @@ namespace Sightless.Tests.Combat
             Assert.AreEqual(1, _started.Count);
         }
 
-        [TestCase(1)] // Startup
-        [TestCase(5)] // Active
-        public void Dodge_InStartupOrActive_IsDeferredToTheEndOfActive(int frame)
+        [TestCase(1)]
+        [TestCase(3)]
+        public void Dodge_InStartup_CancelsTheStrikeBeforeItHits(int frame)
         {
+            // Arrange
             Ground(T0);
             Tick(T0 + F(frame));
 
-            Assert.AreEqual(StrikeDodgeResult.Deferred, _model.PressDodge(T0 + F(frame)));
-            Assert.AreNotEqual(StrikePhase.Idle, _model.Phase);
+            // Act
+            StrikeDodgeResult result = _model.PressDodge(T0 + F(frame));
 
+            // Assert
+            Assert.AreEqual(StrikeDodgeResult.CancelledStartup, result);
+            Assert.AreEqual(StrikePhase.Idle, _model.Phase);
+            Tick(T0 + 1.0);
+            Assert.AreEqual(0, _active.Count, "no Active, no damage");
+            Assert.AreEqual(0, _dodges.Count, "the roll starts at once, nothing is deferred");
+        }
+
+        [TestCase(4)]
+        [TestCase(6)]
+        public void Dodge_InActive_IsDeferredToTheEndOfActive(int frame)
+        {
+            // Arrange
+            Ground(T0);
+            Tick(T0 + F(frame));
+
+            // Act
+            StrikeDodgeResult result = _model.PressDodge(T0 + F(frame));
+
+            // Assert
+            Assert.AreEqual(StrikeDodgeResult.Deferred, result);
+            Assert.AreEqual(StrikePhase.Active, _model.Phase);
             Tick(T0 + 1.0);
             Assert.AreEqual(1, _dodges.Count);
             Assert.AreEqual(T0 + F(7), _dodges[0], EPS);
-            Assert.AreEqual(1, _active.Count, "the Strike still hits before the roll");
+            Assert.AreEqual(1, _active.Count, "the Strike hits before the roll");
+            Assert.AreEqual(StrikePhase.Idle, _model.Phase, "no Recovery after the deferred roll");
+        }
+
+        [Test]
+        public void StrikePressed_WhileDodging_IsIgnored_AndTheModelStaysIdle()
+        {
+            // Arrange: a roll is running (GDD 2.5, T1: no Strike phase during a roll).
+            _model.SetDodging(true, T0);
+
+            // Act
+            bool accepted = _model.Press(T0 + 0.05, grounded: true, counterAvailable: false);
+            _model.SetDodging(true, T0 + 0.1);
+            Tick(T0 + 0.1);
+
+            // Assert
+            Assert.IsFalse(accepted);
+            Assert.AreEqual(StrikePhase.Idle, _model.Phase);
+            Assert.AreEqual(0, _started.Count);
+        }
+
+        [TestCase(2)] // Startup
+        [TestCase(5)] // Active
+        [TestCase(9)] // Recovery
+        public void DodgeStartingMidStrike_CancelsTheMoveAtOnce(int frame)
+        {
+            // Arrange
+            Ground(T0);
+            Ground(T0 + F(1)); // buffered
+            Tick(T0 + F(frame));
+            int activeBefore = _active.Count;
+
+            // Act: the motor starts a roll from another path (e.g. a hard-landing dodge).
+            _model.SetDodging(true, T0 + F(frame));
+            Tick(T0 + 1.0);
+
+            // Assert
+            Assert.AreEqual(StrikePhase.Idle, _model.Phase);
+            Assert.AreEqual(activeBefore, _active.Count, "no further Active after the roll began");
+            Assert.AreEqual(1, _started.Count, "the buffered press is dropped");
+        }
+
+        [Test]
+        public void DodgeAllowedOrReleased_MarksTheModelDodging_UntilTheMotorSaysItEnded()
+        {
+            // Arrange
+            Ground(T0);
+            Tick(T0 + F(5));
+            _model.PressDodge(T0 + F(5)); // Active: deferred
+
+            // Act
+            Tick(T0 + F(7));
+            bool duringRoll = _model.Press(T0 + F(8), grounded: true, counterAvailable: false);
+            _model.SetDodging(false, T0 + 0.5); // roll over
+            bool afterRoll = _model.Press(T0 + 0.5, grounded: true, counterAvailable: false);
+
+            // Assert
+            Assert.IsFalse(duringRoll);
+            Assert.IsTrue(afterRoll);
+            Assert.AreEqual(StrikePhase.Startup, _model.Phase);
         }
 
         [Test]

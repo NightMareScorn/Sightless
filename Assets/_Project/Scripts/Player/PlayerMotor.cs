@@ -59,6 +59,12 @@ namespace Sightless.Player
         /// <summary>The action the Disciple is locked into (roll, air-dash, hard landing) or None.</summary>
         public MovementAction CurrentAction => _model.CurrentAction;
 
+        /// <summary>True during a roll or air-dash.</summary>
+        public bool IsDodging => _model != null && _model.IsDodging;
+
+        /// <summary>True when a Dodge press is waiting for the next fixed step (it may still fail to start).</summary>
+        public bool DodgePending => _dodgePressed;
+
         /// <summary>True when a Dodge pressed now would start one (see <see cref="PlayerMovementModel.CanStartDodge"/>).</summary>
         public bool CanStartDodge => _model != null && _model.CanStartDodge;
 
