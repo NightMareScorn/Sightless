@@ -26,4 +26,3 @@ MonoBehaviour:
   hazardReturnSeconds: 0.5
   hazardInvulnerableSeconds: 1
   invulnerabilityBlocksSpikes: 1
-  invulnerabilityBlocksPits: 0

@@ -94,6 +94,32 @@ namespace Sightless.Tests.Player
         }
 
         [Test]
+        public void HazardReturn_DuringRespawnInvulnerability_KeepsTheLongerOne()
+        {
+            var m = new PlayerLifeModel();
+            m.BeginDeath(T, RespawnRules.Decide(1, false, Vector2.zero, SAFE, Vector2.zero, false));
+            m.Tick(T + 1.0); // invulnerable until T + 4.0
+
+            m.BeginHazardReturn(T + 1.5, SAFE);
+            m.Tick(T + 2.0);
+
+            Assert.AreEqual(2.0, m.InvulnerableRemaining(T + 2.0), EPS);
+        }
+
+        [Test]
+        public void HazardReturn_NearTheEndOfInvulnerability_GivesAtLeastOneSecond()
+        {
+            var m = new PlayerLifeModel();
+            m.BeginDeath(T, RespawnRules.Decide(1, false, Vector2.zero, SAFE, Vector2.zero, false));
+            m.Tick(T + 1.0); // invulnerable until T + 4.0
+
+            m.BeginHazardReturn(T + 3.8, SAFE);
+            m.Tick(T + 4.3);
+
+            Assert.AreEqual(1.0, m.InvulnerableRemaining(T + 4.3), EPS);
+        }
+
+        [Test]
         public void HazardReturn_DoesNotHoldEnemies()
         {
             var m = new PlayerLifeModel();

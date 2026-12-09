@@ -17,7 +17,8 @@ namespace Sightless.Player
     /// Strike / Counter, a roll / air-dash or a hard landing; otherwise <see cref="PlayerHealthModel.TryDrink"/>, and 0.4 s
     /// of locked controls.</item>
     /// <item>Pits and spikes from <see cref="PlayerHazardSensor"/>: −20, then 0.5 s frozen and hidden, then SafeGround
-    /// (<see cref="RoomTracker.SafePointFor"/>) and 1.0 s invulnerable. Invulnerability blocks spikes, not pits (config).</item>
+    /// (<see cref="RoomTracker.SafePointFor"/>) and 1.0 s invulnerable (or what was left, if longer). While invulnerable,
+    /// spikes do nothing (config) and a pit takes no damage but still brings the player back.</item>
     /// <item>Death: 1.0 s frozen, every pending enemy attack cancelled, no new Tell 1 until respawn + 1.5 s; then the
     /// <see cref="RespawnRules"/> plan (Tea left: in place, −1 charge; none: the room's door and a room reset), full health,
     /// 3.0 s invulnerable, camera cut.</item>
@@ -150,7 +151,7 @@ namespace Sightless.Player
                 _health.Tea = config.Tea; // live tuning
                 _life.Timings = config.Timings;
             }
-            if (_life.IsAlive) _health.Tick(now);
+            if (_life.State != LifeState.Dying) _health.Tick(now); // a drink keeps healing during a hazard return
             switch (_life.Tick(now))
             {
                 case LifeEvent.Respawned:
@@ -213,26 +214,30 @@ namespace Sightless.Player
         private void OnHazard(HazardKind kind, Vector2 feet) => TouchHazard(kind, feet, Now);
 
         /// <summary>
-        /// The body touched a pit or spikes at <paramref name="now"/>. Ignored while dying or returning; ignored while
-        /// invulnerable if the config says that kind is blocked (spikes yes, pits no).
+        /// The body touched a pit or spikes at <paramref name="now"/>. Ignored while dying or returning. While invulnerable,
+        /// spikes are ignored (config) and a pit takes no damage (a drink keeps healing) but still returns to SafeGround.
         /// </summary>
         public void TouchHazard(HazardKind kind, Vector2 feet, double now)
         {
             if (!_life.IsAlive) return;
             bool invulnerable = combat != null ? combat.IsPlayerInvulnerable : _life.IsInvulnerable(now);
-            bool blocks = kind == HazardKind.Spikes
-                ? config == null || config.InvulnerabilityBlocksSpikes
-                : config != null && config.InvulnerabilityBlocksPits;
-            if (invulnerable && blocks) return;
+            if (invulnerable && kind == HazardKind.Spikes && (config == null || config.InvulnerabilityBlocksSpikes)) return;
 
             Vector2 safe = rooms != null ? rooms.SafePointFor(feet) : feet;
-            int damage = config != null ? config.HazardDamage : 20;
-            _health.Damage(damage, now);
-            Debug.Log($"[PlayerHealth] {kind}: -{damage}, health {_health.Current}.", this);
-            if (_health.IsDead)
+            if (invulnerable)
             {
-                BeginDeath(now, diedToHazard: true, safe);
-                return;
+                Debug.Log($"[PlayerHealth] {kind} while invulnerable: no damage, back to SafeGround.", this);
+            }
+            else
+            {
+                int damage = config != null ? config.HazardDamage : 20;
+                _health.Damage(damage, now);
+                Debug.Log($"[PlayerHealth] {kind}: -{damage}, health {_health.Current}.", this);
+                if (_health.IsDead)
+                {
+                    BeginDeath(now, diedToHazard: true, safe);
+                    return;
+                }
             }
             _life.BeginHazardReturn(now, safe);
             if (motor != null) motor.Freeze();

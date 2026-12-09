@@ -33,10 +33,9 @@ namespace Sightless.Player
         [SerializeField, Min(0f)] private float hazardReturnSeconds = 0.5f;
         [Tooltip("Invulnerable for this long after the move to SafeGround (s).")]
         [SerializeField, Min(0f)] private float hazardInvulnerableSeconds = 1.0f;
-        [Tooltip("Invulnerability (respawn, SafeGround, Counter) protects from spikes.")]
+        [Tooltip("Invulnerability (respawn, SafeGround, Counter) protects from spikes: no damage, no return. A pit while " +
+                 "invulnerable always takes no damage and still brings the player back to SafeGround.")]
         [SerializeField] private bool invulnerabilityBlocksSpikes = true;
-        [Tooltip("Invulnerability protects from pits. Off: a fall must still bring the player back.")]
-        [SerializeField] private bool invulnerabilityBlocksPits;
 
         /// <summary>Maximum health.</summary>
         public int MaxHealth => maxHealth;
@@ -60,8 +59,6 @@ namespace Sightless.Player
         public float HazardInvulnerableSeconds => hazardInvulnerableSeconds;
         /// <summary>Invulnerability protects from spikes.</summary>
         public bool InvulnerabilityBlocksSpikes => invulnerabilityBlocksSpikes;
-        /// <summary>Invulnerability protects from pits.</summary>
-        public bool InvulnerabilityBlocksPits => invulnerabilityBlocksPits;
 
         /// <summary>The timing part, for <see cref="PlayerLifeModel"/>.</summary>
         public LifeTimings Timings => new LifeTimings

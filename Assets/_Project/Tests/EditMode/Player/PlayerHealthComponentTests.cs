@@ -212,15 +212,69 @@ namespace Sightless.Tests.Player
         }
 
         [Test]
-        public void SpikesWhileInvulnerable_DoNothing_PitStillCounts()
+        public void SpikesWhileInvulnerable_DoNothing()
         {
+            _health.TakeDamage(100, T);
+            At(T + 1.0); // respawned, invulnerable until T + 4.0
+
+            _health.TouchHazard(HazardKind.Spikes, new Vector2(5f, 0f), T + 1.1);
+
+            Assert.AreEqual(100, _health.Model.Current);
+            Assert.AreEqual(LifeState.Alive, _health.Life.State, "no return to SafeGround");
+        }
+
+        [Test]
+        public void PitWhileInvulnerable_NoDamage_StillBackAtSafeGroundAfterHalfASecond()
+        {
+            _tracker.NoteTouched(0);
             _health.TakeDamage(100, T);
             At(T + 1.0); // respawned, invulnerable
 
-            _health.TouchHazard(HazardKind.Spikes, new Vector2(5f, 0f), T + 1.1);
-            Assert.AreEqual(100, _health.Model.Current, "spikes blocked");
-            _health.TouchHazard(HazardKind.Pit, new Vector2(5f, -4f), T + 1.2);
-            Assert.AreEqual(80, _health.Model.Current, "the pit is not");
+            _health.TouchHazard(HazardKind.Pit, new Vector2(7f, -4f), T + 1.0);
+            Assert.AreEqual(100, _health.Model.Current, "no damage");
+            Assert.IsTrue(_health.ControlsLocked);
+            At(T + 1.49);
+            Assert.AreNotEqual(SAFE_A, (Vector2)_player.transform.position);
+            At(T + 1.5);
+
+            Assert.AreEqual(SAFE_A, (Vector2)_player.transform.position);
+            Assert.IsFalse(_health.ControlsLocked);
+            Assert.AreEqual(100, _health.Model.Current);
+        }
+
+        [Test]
+        public void PitWhileInvulnerable_KeepsTheLongerInvulnerability()
+        {
+            _health.TakeDamage(100, T);
+            At(T + 1.0); // invulnerable until T + 4.0
+            At(T + 1.5); // 2.5 s left
+
+            _health.TouchHazard(HazardKind.Pit, new Vector2(7f, -4f), T + 1.5);
+            At(T + 2.0); // back at SafeGround: max(2.0 s left, 1.0 s) = 2.0 s
+
+            Assert.AreEqual(2.0, _health.Life.InvulnerableRemaining(T + 2.0), EPS);
+            _clock.Now = T + 3.99;
+            Assert.IsTrue(_health.IsInvulnerable);
+            _clock.Now = T + 4.01;
+            Assert.IsFalse(_health.IsInvulnerable);
+        }
+
+        [Test]
+        public void PitWhileInvulnerable_TeaKeepsHealing()
+        {
+            _health.TakeDamage(100, T);
+            At(T + 1.0); // respawned, invulnerable
+            _health.TakeDamage(60, T + 1.0); // 40
+            Assert.IsTrue(_health.PressTea(T + 1.0).Drank()); // last charge; +60 over T + 1.0 … T + 2.0
+            At(T + 1.4);
+            int beforeFall = _health.Model.Current;
+
+            _health.TouchHazard(HazardKind.Pit, new Vector2(7f, -4f), T + 1.4);
+            At(T + 1.7); // still returning
+
+            Assert.Greater(_health.Model.Current, beforeFall, "heals while returning");
+            At(T + 2.0);
+            Assert.AreEqual(100, _health.Model.Current);
         }
 
         [Test]

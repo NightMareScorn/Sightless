@@ -64,7 +64,7 @@ namespace Sightless.Player
     /// <see cref="LifeTimings.RespawnInvulnerableSeconds"/>. Enemies start no combo until the respawn +
     /// <see cref="LifeTimings.EnemyHoldSeconds"/> (<see cref="EnemiesHeldUntil"/>).</item>
     /// <item><see cref="BeginHazardReturn"/>: <see cref="LifeTimings.HazardReturnSeconds"/> locked and invulnerable, then
-    /// <see cref="LifeEvent.ReturnedToSafeGround"/>, then invulnerable for <see cref="LifeTimings.HazardInvulnerableSeconds"/>.
+    /// <see cref="LifeEvent.ReturnedToSafeGround"/>, then invulnerable for max(what was left, <see cref="LifeTimings.HazardInvulnerableSeconds"/>).
     /// Enemies are not held.</item>
     /// </list>
     /// Phase ends are measured from the phase start, not from the frame that noticed them, so a long frame does not
@@ -155,7 +155,8 @@ namespace Sightless.Player
                 InvulnerableUntil = end + Timings.RespawnInvulnerableSeconds;
                 return LifeEvent.Respawned;
             }
-            InvulnerableUntil = end + Timings.HazardInvulnerableSeconds;
+            // Keep the longer one: a fall during the 3 s after a respawn does not shorten it (E5, playtest 1).
+            InvulnerableUntil = Math.Max(InvulnerableUntil, end + Timings.HazardInvulnerableSeconds);
             return LifeEvent.ReturnedToSafeGround;
         }
     }
