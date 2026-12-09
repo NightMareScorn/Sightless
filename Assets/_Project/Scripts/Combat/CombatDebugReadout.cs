@@ -60,6 +60,32 @@ namespace Sightless.Combat
             return $"{name}  HP {health}/{maxHealth}  {window}" + (revealed ? "  REVEALED" : string.Empty);
         }
 
+        /// <summary>
+        /// The attack-turn block (U1), turns of one enemy grouped, e.g. "Turns: [Spear Spear | Saber | Darts Darts] → 3/5"
+        /// (3 of the 5 turns given). Empty <paramref name="block"/>: "Turns: own rhythm".
+        /// </summary>
+        public static string TurnsLine(IReadOnlyList<string> block, int given)
+        {
+            if (block == null || block.Count == 0) return "Turns: own rhythm";
+            var sb = new System.Text.StringBuilder("Turns: [");
+            for (int i = 0; i < block.Count; i++)
+            {
+                if (i > 0) sb.Append(block[i] == block[i - 1] ? " " : " | ");
+                sb.Append(block[i]);
+            }
+            return sb.Append($"] → {given}/{block.Count}").ToString();
+        }
+
+        private string TurnsLine()
+        {
+            AttackTokenScheduler turns = combat != null ? combat.AttackTurns : null;
+            if (turns == null) return "Turns: off (own rhythm, may overlap)";
+            if (!turns.DecidesTurns) return TurnsLine(null, 0);
+            var names = new List<string>(turns.Block.Count);
+            foreach (object e in turns.Block) names.Add(e is IStrikeTarget t ? t.DisplayName : e?.ToString());
+            return TurnsLine(names, turns.BlockPosition);
+        }
+
         private void Awake() => _eyesClosed = startEyesClosed;
 
         private void OnEnable()
@@ -133,7 +159,7 @@ namespace Sightless.Combat
             }
 
             int enemyCount = enemyKeys != null ? enemyKeys.Enemies.Length : 0;
-            GUILayout.BeginArea(new Rect(10, 10, 1100, 104 + (lines + enemyCount + 1) * 24));
+            GUILayout.BeginArea(new Rect(10, 10, 1100, 104 + (lines + enemyCount + 2) * 24));
             GUILayout.Label("DEV-07 Combat Sandbox   F1: close eyes   F2: force next Partial   1/2/3: Saber / Spear / Darts " +
                             "on-off   0: respawn all   Δ > 0 = early", _style);
             if (combat != null && combat.Resolver != null && combat.Resolver.ForceNextPartial)
@@ -142,6 +168,7 @@ namespace Sightless.Combat
             if (enemyKeys != null)
                 foreach (RhythmEnemy e in enemyKeys.Enemies)
                     if (e != null) GUILayout.Label(Describe(e, now), _style);
+            GUILayout.Label(TurnsLine(), _style);
             GUILayout.Label(StrikeLine(), _style);
             foreach (string l in _history) GUILayout.Label(l, _style);
             GUILayout.EndArea();

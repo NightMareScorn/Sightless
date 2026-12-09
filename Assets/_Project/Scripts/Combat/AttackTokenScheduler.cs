@@ -4,44 +4,46 @@ using System.Collections.Generic;
 namespace Sightless.Combat
 {
     /// <summary>
-    /// Attack turns when several enemies share a room (GDD 5.6 "Nhiều địch cùng lúc", DEV-07 S6). Plain C#, times on
+    /// Attack turns when several enemies share a room (GDD 5.6 "Nhiều địch cùng lúc", DEV-07 S6, U1). Plain C#, times on
     /// the shared dsp timeline, seeded random, so it is tested deterministically.
     /// <list type="bullet">
     /// <item>One enemy attacks at a time: an enemy holds the turn from the moment its combo is planned until the T of
     /// the combo's last hit (or until it is staggered, dies or leaves: <see cref="Release"/>).</item>
-    /// <item>Another enemy's Tell 1 starts no earlier than <see cref="MinGapSeconds"/> (0.8 s) after that T, plus a
-    /// random 0..<see cref="MaxJitterSeconds"/> (0.4 s).</item>
-    /// <item>The turn goes to one of the waiting enemies at random (DEV-07 T3). The same enemy may get it again, but at most
-    /// <see cref="MAX_STREAK"/> (2) turns in a row while another one waits.</item>
-    /// <item>Fairness: every engaged enemy gets at least one turn in every 2N − 1 consecutive turns (N = engaged enemies:
-    /// 3 → 5, 2 → 3). A waiting enemy that would otherwise break this is given the turn. An enemy that is not waiting
-    /// (out of range, staggered) cannot be forced and does not hold the others up.</item>
-    /// <item>An enemy alone keeps its own rhythm: when the turn goes back to the enemy that attacked last, no gap and no
-    /// jitter are added.</item>
+    /// <item>With two or more engaged enemies (<see cref="DecidesTurns"/>) this scheduler decides who attacks next, in
+    /// <b>blocks of 2N − 1 turns</b> (N = engaged enemies: 3 → 5, 2 → 3). In a block every enemy gets 2 turns except
+    /// one, picked at random, which gets 1; the turns of one enemy are next to each other and the order of the enemies
+    /// is random (e.g. <c>Spear Spear | Saber | Darts Darts</c>). A block never opens with the enemy that had the last
+    /// turn, so nobody gets more than <see cref="MAX_STREAK"/> (2) turns in a row.</item>
+    /// <item>The enemy whose turn it is attacks as soon as allowed, not on its own rhythm: its Tell 1 comes
+    /// <see cref="MinGapSeconds"/> (0.8 s) after the previous combo's last T, plus a random 0..<see cref="MaxJitterSeconds"/>
+    /// (0.4 s) when the enemy changes. Two turns in a row of one enemy: the gap, no jitter.</item>
+    /// <item>When the engaged enemies change (one dies, is switched off or on, or the Dart Thrower is out of range) a new
+    /// block for the new N starts at the next turn. A turn cut short by a Stagger counts as done.</item>
+    /// <item>An enemy alone (N = 1) keeps its own rhythm: its desired Tell 1 is used, and after its own turn no gap
+    /// and no jitter are added.</item>
     /// </list>
-    /// Usage per enemy and frame: when its next combo is due, <see cref="Request"/>; then <see cref="TryTake"/>; when
-    /// granted, plan the combo at the returned Tell 1 and report its last T with <see cref="Hold"/>. An enemy is engaged
-    /// from its first <see cref="Request"/> until <see cref="Disengage"/> (dead, despawned).
+    /// Usage per enemy and frame: <see cref="Engage"/> while it takes part (alive, in range; <see cref="Disengage"/> when
+    /// not), then <see cref="TryTake"/>; when granted, plan the combo at the returned Tell 1 and report its last T with
+    /// <see cref="Hold"/>.
     /// </summary>
     public sealed class AttackTokenScheduler
     {
-        /// <summary>Most turns in a row one enemy may get while another one waits (GDD 5.6, T3).</summary>
+        /// <summary>Most turns in a row one enemy may get while another one is engaged (GDD 5.6).</summary>
         public const int MAX_STREAK = 2;
 
-        private readonly List<object> _waiting = new List<object>();
         private readonly List<object> _engaged = new List<object>();
-        private readonly List<int> _turnsSince = new List<int>();
-        private readonly List<object> _candidates = new List<object>();
+        private readonly List<object> _block = new List<object>();
+        private readonly List<object> _order = new List<object>();
         private System.Random _rng;
+        private int _blockPos;
+        private bool _rebuild = true;
         private object _lastGranted;
-        private int _streak;
-        private object _granted;
         private double _holderLastActive = double.PositiveInfinity;
         private double _lastActive = double.NegativeInfinity;
 
         /// <summary>Creates a scheduler.</summary>
-        /// <param name="minGapSeconds">Last T of one enemy's combo to the next enemy's Tell 1 (s). GDD 5.6: 0.8.</param>
-        /// <param name="maxJitterSeconds">Random extra delay on top of the gap, 0..this (s). GDD 5.6: 0.4.</param>
+        /// <param name="minGapSeconds">Last T of one combo to the next combo's Tell 1 (s). GDD 5.6: 0.8.</param>
+        /// <param name="maxJitterSeconds">Random extra delay on top of the gap when the enemy changes, 0..this (s). GDD 5.6: 0.4.</param>
         /// <param name="seed">Random seed (tests use a fixed one).</param>
         public AttackTokenScheduler(double minGapSeconds = 0.8, double maxJitterSeconds = 0.4, int seed = 0)
         {
@@ -58,43 +60,51 @@ namespace Sightless.Combat
         public object Holder { get; private set; }
         /// <summary>The enemy that attacked last (holds or held the turn), or null.</summary>
         public object LastHolder { get; private set; }
-        /// <summary>Enemies waiting for the turn.</summary>
-        public int WaitingCount => _waiting.Count;
-        /// <summary>Enemies taking part in the turns (N of the 2N − 1 fairness window).</summary>
+        /// <summary>Enemies taking part in the turns (N).</summary>
         public int EngagedCount => _engaged.Count;
-        /// <summary>Every engaged enemy gets a turn within this many consecutive turns: 2N − 1.</summary>
-        public int FairnessWindow => Math.Max(1, 2 * _engaged.Count - 1);
+        /// <summary>Turns per block: 2N − 1 (at least 1).</summary>
+        public int BlockSize => Math.Max(1, 2 * _engaged.Count - 1);
+        /// <summary>True when the scheduler picks who attacks (N ≥ 2); otherwise the lone enemy keeps its rhythm.</summary>
+        public bool DecidesTurns => _engaged.Count >= 2;
+        /// <summary>The current block, in turn order (empty before the first turn with N ≥ 2).</summary>
+        public IReadOnlyList<object> Block => _block;
+        /// <summary>Turns of <see cref="Block"/> already given.</summary>
+        public int BlockPosition => _blockPos;
 
         /// <summary>Restarts the random sequence.</summary>
         public void Reseed(int seed) => _rng = new System.Random(seed);
 
-        /// <summary>True when <paramref name="enemy"/> is waiting.</summary>
-        public bool IsWaiting(object enemy) => _waiting.Contains(enemy);
+        /// <summary>True when <paramref name="enemy"/> takes part in the turns.</summary>
+        public bool IsEngaged(object enemy) => _engaged.Contains(enemy);
 
         /// <summary>
-        /// <paramref name="enemy"/> wants to attack (and is engaged from now on). Calling again while it waits changes
-        /// nothing.
+        /// True while <paramref name="enemy"/> holds the turn and its combo has not landed yet (last T after
+        /// <paramref name="now"/>, or not reported yet).
         /// </summary>
-        public void Request(object enemy)
+        public bool IsHolding(object enemy, double now) => ReferenceEquals(Holder, enemy) && now < _holderLastActive;
+
+        /// <summary>
+        /// <paramref name="enemy"/> takes part in the turns from now on (counts toward N). Calling again changes nothing.
+        /// A new enemy makes the next turn start a new block.
+        /// </summary>
+        public void Engage(object enemy)
         {
-            if (enemy == null) return;
-            if (!_engaged.Contains(enemy))
-            {
-                _engaged.Add(enemy);
-                _turnsSince.Add(0);
-            }
-            if (!_waiting.Contains(enemy)) _waiting.Add(enemy);
+            if (enemy == null || _engaged.Contains(enemy)) return;
+            _engaged.Add(enemy);
+            _rebuild = true;
         }
 
         /// <summary>
-        /// Asks for the turn at <paramref name="now"/>. Returns true when <paramref name="enemy"/> gets it, with the
-        /// earliest Tell 1 it may use: never before <paramref name="desiredTell1"/> (its own rhythm), never sooner than
-        /// <paramref name="scheduleAhead"/> from now (PlayScheduled needs the lead), and, after another enemy, not
-        /// before that enemy's last T + gap + jitter.
+        /// Asks for the turn at <paramref name="now"/> (engages <paramref name="enemy"/> if needed). Returns true when
+        /// <paramref name="enemy"/> gets it, with the Tell 1 it must use: never sooner than <paramref name="scheduleAhead"/>
+        /// from now (PlayScheduled needs the lead); not before the previous combo's last T + gap (+ jitter when the enemy
+        /// changes); and, for an enemy alone, not before <paramref name="desiredTell1"/> (its own rhythm).
         /// </summary>
         public bool TryTake(object enemy, double now, double desiredTell1, double scheduleAhead, out double tell1)
         {
             tell1 = double.NaN;
+            if (enemy == null) return false;
+            Engage(enemy);
             if (Holder != null)
             {
                 if (now < _holderLastActive) return false; // the holder's combo has not landed yet
@@ -103,17 +113,25 @@ namespace Sightless.Combat
                 Holder = null;
             }
 
-            if (_granted == null) _granted = Pick();
-            if (!ReferenceEquals(_granted, enemy)) return false;
+            bool decides = DecidesTurns;
+            if (decides)
+            {
+                if (_rebuild || _blockPos >= _block.Count) BuildBlock();
+                if (!ReferenceEquals(_block[_blockPos], enemy)) return false;
+            }
 
-            tell1 = Math.Max(desiredTell1, now + scheduleAhead);
-            bool afterAnother = LastHolder != null && !ReferenceEquals(LastHolder, enemy);
-            if (afterAnother)
-                tell1 = Math.Max(tell1, _lastActive + MinGapSeconds + _rng.NextDouble() * MaxJitterSeconds);
+            tell1 = now + scheduleAhead;
+            if (!decides && !double.IsNaN(desiredTell1)) tell1 = Math.Max(tell1, desiredTell1);
+            if (LastHolder != null)
+            {
+                if (!ReferenceEquals(LastHolder, enemy))
+                    tell1 = Math.Max(tell1, _lastActive + MinGapSeconds + _rng.NextDouble() * MaxJitterSeconds);
+                else if (decides)
+                    tell1 = Math.Max(tell1, _lastActive + MinGapSeconds);
+            }
 
-            _waiting.Remove(enemy);
-            CountTurn(enemy);
-            _granted = null;
+            if (decides) _blockPos++;
+            _lastGranted = enemy;
             Holder = enemy;
             LastHolder = enemy;
             _holderLastActive = double.PositiveInfinity; // until Hold
@@ -127,13 +145,11 @@ namespace Sightless.Combat
         }
 
         /// <summary>
-        /// <paramref name="enemy"/> gives the turn back early (staggered, dead, despawned) and stops waiting. The gap
-        /// for the next enemy counts from <paramref name="now"/> or the combo's last T, whichever is earlier.
+        /// <paramref name="enemy"/> gives the turn back early (staggered, dead, despawned): its turn counts as done. The
+        /// gap for the next turn counts from <paramref name="now"/> or the combo's last T, whichever is earlier.
         /// </summary>
         public void Release(object enemy, double now)
         {
-            _waiting.Remove(enemy);
-            if (ReferenceEquals(_granted, enemy)) _granted = null;
             if (!ReferenceEquals(Holder, enemy)) return;
             LastHolder = enemy;
             _lastActive = Math.Min(_holderLastActive, now);
@@ -141,34 +157,23 @@ namespace Sightless.Combat
         }
 
         /// <summary>
-        /// <paramref name="enemy"/> leaves the fight (dead, despawned): <see cref="Release"/>, and it no longer counts
-        /// toward N.
+        /// <paramref name="enemy"/> leaves the turns (dead, despawned, out of range): <see cref="Release"/>, it no longer
+        /// counts toward N, and the next turn starts a new block.
         /// </summary>
         public void Disengage(object enemy, double now)
         {
             Release(enemy, now);
-            int i = _engaged.IndexOf(enemy);
-            if (i < 0) return;
-            _engaged.RemoveAt(i);
-            _turnsSince.RemoveAt(i);
-        }
-
-        /// <summary>Turns granted to others since <paramref name="enemy"/> last had one (0 if never engaged).</summary>
-        public int TurnsSince(object enemy)
-        {
-            int i = _engaged.IndexOf(enemy);
-            return i >= 0 ? _turnsSince[i] : 0;
+            if (_engaged.Remove(enemy)) _rebuild = true;
         }
 
         /// <summary>Forgets every turn (room reset).</summary>
         public void Clear()
         {
-            _waiting.Clear();
             _engaged.Clear();
-            _turnsSince.Clear();
+            _block.Clear();
+            _blockPos = 0;
+            _rebuild = true;
             _lastGranted = null;
-            _streak = 0;
-            _granted = null;
             Holder = null;
             LastHolder = null;
             _holderLastActive = double.PositiveInfinity;
@@ -176,43 +181,36 @@ namespace Sightless.Combat
         }
 
         /// <summary>
-        /// The pick (T3): a waiting enemy about to fall out of the 2N − 1 window gets the turn (the one waiting longest
-        /// in turns if several); otherwise a uniform random waiting enemy, leaving out the last one after
-        /// <see cref="MAX_STREAK"/> turns in a row when anyone else waits.
+        /// A new block of 2N − 1 turns: one random enemy gets 1 turn, the others 2, grouped, in random order; it never
+        /// opens with the enemy that had the last turn.
         /// </summary>
-        private object Pick()
+        private void BuildBlock()
         {
-            if (_waiting.Count == 0) return null;
+            _rebuild = false;
+            _blockPos = 0;
+            _block.Clear();
+            int n = _engaged.Count;
+            if (n == 0) return;
 
-            int window = FairnessWindow;
-            object forced = null;
-            int worst = -1;
-            foreach (object e in _waiting)
+            _order.Clear();
+            _order.AddRange(_engaged);
+            for (int i = n - 1; i > 0; i--)
             {
-                int since = TurnsSince(e);
-                if (since >= window - 1 && since > worst)
-                {
-                    forced = e;
-                    worst = since;
-                }
+                int j = _rng.Next(i + 1);
+                (_order[i], _order[j]) = (_order[j], _order[i]);
             }
-            if (forced != null) return forced;
+            if (n >= 2 && ReferenceEquals(_order[0], _lastGranted))
+            {
+                int j = 1 + _rng.Next(n - 1);
+                (_order[0], _order[j]) = (_order[j], _order[0]);
+            }
 
-            bool capped = _streak >= MAX_STREAK && _lastGranted != null;
-            _candidates.Clear();
-            foreach (object e in _waiting)
-                if (!capped || !ReferenceEquals(e, _lastGranted)) _candidates.Add(e);
-            if (_candidates.Count == 0) _candidates.AddRange(_waiting); // alone: keeps its own rhythm
-            return _candidates[_rng.Next(_candidates.Count)];
-        }
-
-        private void CountTurn(object enemy)
-        {
-            for (int i = 0; i < _engaged.Count; i++) _turnsSince[i]++;
-            int j = _engaged.IndexOf(enemy);
-            if (j >= 0) _turnsSince[j] = 0;
-            _streak = ReferenceEquals(enemy, _lastGranted) ? _streak + 1 : 1;
-            _lastGranted = enemy;
+            object single = _engaged[_rng.Next(n)];
+            foreach (object e in _order)
+            {
+                _block.Add(e);
+                if (n >= 2 && !ReferenceEquals(e, single)) _block.Add(e);
+            }
         }
     }
 }

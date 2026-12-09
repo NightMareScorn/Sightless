@@ -75,6 +75,9 @@ namespace Sightless.Enemies
                       $"{_flight.ArrivalTime - r.ResolvedAt:0.000} s.", this);
         }
 
+        /// <summary>No new combo while its reflected darts fly back: their arrival staggers it (U1, two turns in a row).</summary>
+        protected override bool CanStartCombo => _flight == null || !_flight.IsActive;
+
         protected override void Update()
         {
             base.Update();

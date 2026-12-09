@@ -19,8 +19,8 @@ namespace Sightless.Enemies
     /// respawns it at full health.
     /// </para>
     /// <para>
-    /// Several enemies take turns (GDD 5.6, <see cref="AttackTokenScheduler"/> on the director): a combo is planned
-    /// only once this enemy has the turn.
+    /// Several enemies take turns (GDD 5.6, <see cref="AttackTokenScheduler"/> on the director, <see cref="EnemyTurns"/>):
+    /// a combo is planned only once this enemy has the turn; with two or more enemies the turns, not the rhythm, say when.
     /// </para>
     /// <para>
     /// An attack with a maximum range (Darts 10 u, T2) is not started while the player is farther away: the enemy
@@ -200,7 +200,7 @@ namespace Sightless.Enemies
             combat.Judged -= OnJudged;
             combat.Answered -= OnAnsweredRelay;
             combat.Unregister(this);
-            combat.AttackTurns?.Disengage(this, Now); // left the fight: no longer one of the N (T3)
+            combat.AttackTurns?.Disengage(this, Now); // left the fight: no longer one of the N (U1)
             CancelLive();
         }
 
@@ -239,38 +239,17 @@ namespace Sightless.Enemies
             _vulnerability.Settings = profile.Windows; // live tuning
             double now = Now;
             CaptureAimPoints(now);
-            if (_vulnerability.StateAt(now) == VulnerabilityState.Staggered) return;
+            if (_vulnerability.StateAt(now) == VulnerabilityState.Staggered || !CanStartCombo) return;
 
+            // Own rhythm, or attack turns (GDD 5.6, U1): with 2+ enemies the turns decide who attacks next.
             _planned.Clear();
-            AttackTokenScheduler turns = combat.AttackTurns;
-            if (turns == null)
-            {
-                if (!PlayerWithinRange)
-                {
-                    if (_planner.IsDue(now)) LogOutOfRange();
-                    return;
-                }
-                _loggedOutOfRange = false;
-                if (_planner.TryPlanCombo(now, _planned))
-                    foreach (PlannedAttack p in _planned) PlanAttack(p);
-                return;
-            }
-
-            // Attack turns (GDD 5.6): wait for the turn, then plan the combo at the Tell 1 it grants.
-            if (!_planner.IsDue(now)) return;
-            if (!PlayerWithinRange)
-            {
-                // Too far to throw (T2): skip the turn and let another enemy have it.
-                turns.Release(this, now);
-                LogOutOfRange();
-                return;
-            }
-            _loggedOutOfRange = false;
-            double ahead = rhythm.ScheduleAheadSeconds;
-            turns.Request(this);
-            if (!turns.TryTake(this, now, _planner.DesiredTell1, ahead, out double tell1)) return;
-            turns.Hold(this, _planner.PlanComboAt(tell1, _planned));
-            foreach (PlannedAttack p in _planned) PlanAttack(p);
+            bool withinRange = PlayerWithinRange;
+            EnemyTurnStep step = EnemyTurns.Step(combat.AttackTurns, this, _planner, now, rhythm.ScheduleAheadSeconds,
+                withinRange, _planned);
+            if (step == EnemyTurnStep.OutOfRange) LogOutOfRange(); // too far to throw (T2): skips its turn
+            else if (withinRange) _loggedOutOfRange = false;
+            if (step == EnemyTurnStep.Planned)
+                foreach (PlannedAttack p in _planned) PlanAttack(p);
         }
 
         protected virtual void LateUpdate()
@@ -292,6 +271,12 @@ namespace Sightless.Enemies
             }
             return c;
         }
+
+        /// <summary>
+        /// False while something of this enemy's own must finish before it may take a turn (the Dart Thrower's reflected
+        /// darts in flight: their Stagger would cancel the combo). Default: true.
+        /// </summary>
+        protected virtual bool CanStartCombo => true;
 
         /// <summary>True when the player is within this attack's maximum range (no limit when it has none).</summary>
         private bool PlayerWithinRange =>

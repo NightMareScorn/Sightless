@@ -31,6 +31,20 @@ namespace Sightless.Tests.Combat
         }
 
         [Test]
+        public void TurnsLine_GroupsTheTurnsOfOneEnemy_AndShowsHowManyWereGiven()
+        {
+            string line = CombatDebugReadout.TurnsLine(new[] { "Spear", "Spear", "Saber", "Darts", "Darts" }, 3);
+
+            Assert.AreEqual("Turns: [Spear Spear | Saber | Darts Darts] → 3/5", line);
+        }
+
+        [Test]
+        public void TurnsLine_NoBlock_IsOwnRhythm()
+        {
+            Assert.AreEqual("Turns: own rhythm", CombatDebugReadout.TurnsLine(null, 0));
+        }
+
+        [Test]
         public void EnemyLine_OffOrDead()
         {
             Assert.AreEqual("Dart Thrower  (off)",
