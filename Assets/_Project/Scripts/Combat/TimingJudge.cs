@@ -19,10 +19,10 @@ namespace Sightless.Combat
         [Tooltip("Late tolerance (s): Δ may go down to -this and still count. GDD 2.4: 0.033.")]
         [SerializeField] private double lateTolerance;
 
-        [Tooltip("Anti-mash (s): a Parry pressed less than this after the previous Parry gets a reduced Perfect window. GDD 2.4: 0.3.")]
+        [Tooltip("Anti-mash (s): a Parry (or Strike) pressed less than this after the previous one of the same kind gets a reduced Perfect window. GDD 2.4: 0.3.")]
         [SerializeField] private double mashInterval;
 
-        [Tooltip("Anti-mash: Perfect window multiplier for a mashed Parry. GDD 2.4: 0.5 (half).")]
+        [Tooltip("Anti-mash: Perfect window multiplier for a mashed Parry or Strike. GDD 2.4: 0.5 (half).")]
         [SerializeField] private double mashPerfectScale;
 
         /// <summary>Creates a window set.</summary>

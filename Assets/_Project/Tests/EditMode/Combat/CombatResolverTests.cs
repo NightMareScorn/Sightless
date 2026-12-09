@@ -333,6 +333,80 @@ namespace Sightless.Tests.Combat
             Assert.AreEqual(CombatResult.Partial, r.Result);
         }
 
+        // ---------- anti-mash for Strike against the Darts (DEV-07 U3, GDD 2.4) ----------
+
+        private JudgementRecord Strike(double pressTime)
+        {
+            _clock.Now = pressTime;
+            return _resolver.Submit(CombatResponse.Strike, CombatSide.Left, pressTime);
+        }
+
+        [Test]
+        public void StrikeSpam_BeforeTheDarts_HalvesThePerfectWindow()
+        {
+            // Arrange: a Strike 0.2 s before the one that answers the Darts (nothing pending yet: no lockout).
+            Strike(T - 0.35);
+            _resolver.RegisterAttack(DARTS, CombatSide.Left, T);
+
+            // Act: Δ 150 ms is Perfect normally, beyond the halved 110 ms.
+            JudgementRecord r = Strike(T - 0.15);
+
+            // Assert
+            Assert.IsTrue(r.Mashed);
+            Assert.AreEqual(CombatResult.Partial, r.Result);
+        }
+
+        [Test]
+        public void SingleStrike_OnTheDarts_KeepsTheFullPerfectWindow()
+        {
+            Strike(T - 0.15 - MASH_INTERVAL);
+            _resolver.RegisterAttack(DARTS, CombatSide.Left, T);
+
+            JudgementRecord r = Strike(T - 0.15);
+
+            Assert.IsFalse(r.Mashed);
+            Assert.AreEqual(CombatResult.Perfect, r.Result);
+        }
+
+        [Test]
+        public void StrikeAndParry_KeepSeparateMashHistories()
+        {
+            // Arrange: a Strike (combo, nothing to answer yet) 0.1 s before an on-time Parry.
+            Strike(T - 0.25);
+            SaberFromLeft();
+
+            // Act
+            JudgementRecord r = Parry(CombatSide.Left, T - 0.15);
+
+            // Assert
+            Assert.IsFalse(r.Mashed);
+            Assert.AreEqual(CombatResult.Perfect, r.Result);
+        }
+
+        [Test]
+        public void FirstStrikeAfterLockout_ExemptFromMash()
+        {
+            // Arrange: Tell 1 heard (lead 1 s), Strike far too early → Whiff and lockout 0.12 s.
+            _resolver.RegisterAttack(DARTS, CombatSide.Left, T, 1.0);
+            double early = T - 0.2 - LOCKOUT;
+            Assert.AreEqual(CombatResult.Whiff, Strike(early).Result);
+
+            // Act: 0.12 s later (inside the mash interval), Δ 200 ms.
+            JudgementRecord r = Strike(early + LOCKOUT);
+
+            // Assert
+            Assert.IsFalse(r.Mashed);
+            Assert.AreEqual(CombatResult.Perfect, r.Result);
+        }
+
+        [TestCase(CombatResponse.Parry, true)]
+        [TestCase(CombatResponse.Strike, true)]
+        [TestCase(CombatResponse.Dodge, false)]
+        public void MashCheck_ParryAndStrikeOnly(CombatResponse response, bool expected)
+        {
+            Assert.AreEqual(expected, CombatResolver.IsMashChecked(response));
+        }
+
         [Test]
         public void SecondParryExactlyMashIntervalLater_IsNotMashed()
         {

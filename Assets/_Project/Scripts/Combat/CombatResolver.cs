@@ -44,7 +44,7 @@ namespace Sightless.Combat
         private readonly List<IncomingAttack> _pending = new List<IncomingAttack>();
         private readonly List<IncomingAttack> _scratch = new List<IncomingAttack>();
         private int _nextId = 1;
-        private double _lastParryPress = double.NegativeInfinity;
+        private readonly double[] _lastPress = { double.NegativeInfinity, double.NegativeInfinity, double.NegativeInfinity };
         private readonly double[] _lockoutUntil = NewLockouts();
         private readonly bool[] _awaitingFirstAfterLockout = new bool[NewLockouts().Length];
 
@@ -185,12 +185,15 @@ namespace Sightless.Combat
             bool firstAfterLockout = _awaitingFirstAfterLockout[(int)response];
             _awaitingFirstAfterLockout[(int)response] = false;
 
+            // Anti-mash (GDD 2.4) for Parry and Strike (DEV-07 U3): pressed again within the mash interval, the Perfect
+            // window is halved. It only matters when the press answers an attack (Strike: the Darts); a combo Strike
+            // that answers nothing stays a Whiff, its combo untouched. The Dodge has its own rule (S2: no press while it cannot start).
             bool mashed = false;
-            if (response == CombatResponse.Parry)
+            if (IsMashChecked(response))
             {
                 mashed = !firstAfterLockout
-                    && pressTime - _lastParryPress < w.MashInterval - TimingJudge.BOUNDARY_EPSILON;
-                _lastParryPress = pressTime;
+                    && pressTime - _lastPress[(int)response] < w.MashInterval - TimingJudge.BOUNDARY_EPSILON;
+                _lastPress[(int)response] = pressTime;
             }
 
             // 1. Attacks this press is too late for have connected.
@@ -267,6 +270,10 @@ namespace Sightless.Combat
             return record;
         }
 
+        /// <summary>True for the responses with anti-mash: Parry and Strike (GDD 2.4, DEV-07 U3).</summary>
+        public static bool IsMashChecked(CombatResponse response) =>
+            response == CombatResponse.Parry || response == CombatResponse.Strike;
+
         /// <summary>
         /// Resolves attacks that went unanswered. Call once per frame, after input has been delivered.
         /// An attack expires when (now - offset) &gt; t_active + LateTolerance + grace.
@@ -301,7 +308,7 @@ namespace Sightless.Combat
                 a.IsCancelled = true;
             }
             _pending.Clear();
-            _lastParryPress = double.NegativeInfinity;
+            for (int i = 0; i < _lastPress.Length; i++) _lastPress[i] = double.NegativeInfinity;
             for (int i = 0; i < _lockoutUntil.Length; i++) _lockoutUntil[i] = double.NegativeInfinity;
             for (int i = 0; i < _awaitingFirstAfterLockout.Length; i++) _awaitingFirstAfterLockout[i] = false;
         }
