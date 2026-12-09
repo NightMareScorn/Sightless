@@ -446,5 +446,52 @@ namespace Sightless.Tests.Combat
                         if (!r.Behind) Assert.AreEqual(expected, r.Distance <= SPEAR_REACH + 1e-3f, $"{shape} facing {facing} x {x}");
                     }
         }
+        // ---- U4: F2 (force Partial) is not used up by a Miss ----
+
+        [Test]
+        public void ForcedPartial_PressOutOfReach_IsMiss_AndF2StaysArmed()
+        {
+            // Arrange
+            Register(SABER);
+            _inReach = false;
+            _resolver.ForceNextPartial = true;
+
+            // Act
+            JudgementRecord r = Press(CombatResponse.Parry, CombatSide.Left, T);
+
+            // Assert
+            Assert.AreEqual(CombatResult.Miss, r.Result);
+            Assert.IsTrue(_resolver.ForceNextPartial);
+        }
+
+        [Test]
+        public void ForcedPartial_AfterAMiss_TheNextAnswerInReach_IsPartial()
+        {
+            // Arrange: the first attack missed with F2 armed.
+            Register(SABER);
+            _inReach = false;
+            _resolver.ForceNextPartial = true;
+            Press(CombatResponse.Parry, CombatSide.Left, T);
+            _resolver.RegisterAttack(SABER, CombatSide.Left, T + 2.0, 1.0, null, () => true);
+
+            // Act: an on-time Parry in reach.
+            JudgementRecord r = Press(CombatResponse.Parry, CombatSide.Left, T + 2.0);
+
+            // Assert
+            Assert.AreEqual(CombatResult.Partial, r.Result);
+            Assert.IsFalse(_resolver.ForceNextPartial, "used up by the Partial");
+        }
+
+        [Test]
+        public void ForcedPartial_InReach_IsUsedUp()
+        {
+            Register(SABER);
+            _resolver.ForceNextPartial = true;
+
+            JudgementRecord r = Press(CombatResponse.Parry, CombatSide.Left, T);
+
+            Assert.AreEqual(CombatResult.Partial, r.Result);
+            Assert.IsFalse(_resolver.ForceNextPartial);
+        }
     }
 }

@@ -87,7 +87,8 @@ namespace Sightless.Combat
         /// <summary>
         /// Sandbox debug (DEV-07 S1, key F2): the next press that answers an attack correctly (right response and side)
         /// is judged Partial whatever its timing, then this turns itself off. Wrong presses, Hits and Whiffs are not
-        /// changed and leave it armed. Real Partials are only 30 ms wide, too narrow to hit by hand for testing.
+        /// changed and leave it armed, and so does a correct press that turns out a Miss
+        /// (out of reach, DEV-07 U4). Real Partials are only 30 ms wide, too narrow to hit by hand for testing.
         /// </summary>
         public bool ForceNextPartial { get; set; }
 
@@ -233,13 +234,15 @@ namespace Sightless.Combat
                 CombatResult result = TimingJudge.Classify(d, w, mashed) == TimingBand.Perfect
                     ? CombatResult.Perfect
                     : CombatResult.Partial;
-                if (ForceNextPartial)
+                bool forced = ForceNextPartial;
+                if (forced)
                 {
                     result = CombatResult.Partial;
                     ForceNextPartial = false;
                 }
                 record = new JudgementRecord(result, HitReason.None, best, response, facing, d, pressTime, now, mashed);
                 record = Settle(best, record, reachAtPress);
+                if (forced && record.Result == CombatResult.Miss) ForceNextPartial = true; // out of reach: F2 stays armed (U4)
             }
             else if (earliest != null)
             {
