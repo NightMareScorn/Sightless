@@ -42,8 +42,24 @@ namespace Sightless.Combat
         }
 
         private void OnParry(double time) => Submit(CombatResponse.Parry, time);
-        private void OnDodge(double time) => Submit(CombatResponse.Dodge, time);
+        private void OnDodge(double time)
+        {
+            if (!CountsAsAnswer(CombatResponse.Dodge, motor == null || motor.CanStartDodge))
+            {
+                Debug.Log("[PlayerCombatInput] Dodge pressed while it cannot start (cooldown or mid-dodge): not counted.", this);
+                return;
+            }
+            Submit(CombatResponse.Dodge, time);
+        }
         private void OnStrike(double time) => Submit(CombatResponse.Strike, time);
+
+        /// <summary>
+        /// GDD 2.2 (DEV-07 S2): a Dodge that cannot start (cooldown, or a roll / air-dash already running) is not
+        /// sent to the resolver at all: no judgement, no sound, no early-press lockout, no anti-mash. An attack
+        /// coming then lands as a Hit unless another valid press answers it. Parry and Strike always count.
+        /// </summary>
+        public static bool CountsAsAnswer(CombatResponse response, bool dodgeCanStart) =>
+            response != CombatResponse.Dodge || dodgeCanStart;
 
         private void Submit(CombatResponse response, double time)
         {

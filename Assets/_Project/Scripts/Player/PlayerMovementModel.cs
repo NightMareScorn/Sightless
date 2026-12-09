@@ -131,6 +131,14 @@ namespace Sightless.Player
         public float DodgeCooldownRemaining => _dodgeCooldownLeft;
 
         /// <summary>
+        /// True when a Dodge pressed now would start a roll or an air-dash: the cooldown is over, no roll or
+        /// air-dash is running (a hard landing only within its Dodge window) and, in the air, an air-dash is left.
+        /// Combat counts a Dodge press only when this is true (GDD 2.2, DEV-07 S2): a press that makes no roll is
+        /// not an answer, so mashing Dodge cannot score.
+        /// </summary>
+        public bool CanStartDodge => CanStartDodgeNow() && (IsGrounded || AirDashesRemaining > 0);
+
+        /// <summary>
         /// Set by a HazardAssistZone while the Disciple is near a pit or spikes; switches
         /// coyote time to <see cref="PlayerMovementConfig.CoyoteTimeNearHazard"/>.
         /// </summary>

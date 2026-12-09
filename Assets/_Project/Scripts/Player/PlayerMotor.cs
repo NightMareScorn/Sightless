@@ -59,6 +59,9 @@ namespace Sightless.Player
         /// <summary>The action the Disciple is locked into (roll, air-dash, hard landing) or None.</summary>
         public MovementAction CurrentAction => _model.CurrentAction;
 
+        /// <summary>True when a Dodge pressed now would start one (see <see cref="PlayerMovementModel.CanStartDodge"/>).</summary>
+        public bool CanStartDodge => _model != null && _model.CanStartDodge;
+
         /// <summary>True during roll or air-dash i-frames (GDD 2.2). Combat ignores hits while true.</summary>
         public bool IsInvulnerable => _model.IsInvulnerable;
 
