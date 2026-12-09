@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Sightless.CameraRig;
+using Sightless.Combat;
 using Sightless.Core;
 using Sightless.Enemies;
 using UnityEngine;
@@ -31,6 +32,8 @@ namespace Sightless.World
         private HazardZone[] _hazards;
         private HazardAssistZone[] _assists;
         private readonly List<Vector2> _safePoints = new List<Vector2>();
+        private readonly HashSet<RhythmEnemy> _fallen = new HashSet<RhythmEnemy>();
+        private Vector3[] _starts;
 
         /// <summary>The room rectangle (the CameraRoom's).</summary>
         public Rect Bounds => (_bounds != null ? _bounds : _bounds = GetComponent<CameraRoom>()).Bounds;
@@ -56,6 +59,53 @@ namespace Sightless.World
                 foreach (SafeGround s in SafeGrounds) _safePoints.Add(s.Point);
                 return _safePoints;
             }
+        }
+
+        /// <summary>Enemies killed in combat since the last reset (they come back at the next one).</summary>
+        public IReadOnlyCollection<RhythmEnemy> Fallen => _fallen;
+
+        private void Awake() => RecordStarts();
+
+        private void OnEnable()
+        {
+            foreach (RhythmEnemy e in enemies)
+                if (e != null) e.Died += OnEnemyDied;
+        }
+
+        private void OnDisable()
+        {
+            foreach (RhythmEnemy e in enemies)
+                if (e != null) e.Died -= OnEnemyDied;
+        }
+
+        private void OnEnemyDied(RhythmEnemy enemy) => _fallen.Add(enemy);
+
+        private void RecordStarts()
+        {
+            if (_starts != null && _starts.Length == enemies.Length) return;
+            _starts = new Vector3[enemies.Length];
+            for (int i = 0; i < enemies.Length; i++)
+                if (enemies[i] != null) _starts[i] = enemies[i].transform.position;
+        }
+
+        /// <summary>
+        /// The player respawned at the door with no Tea left (GDD 2.7; DEV-08 spec D): the attack turns and pending attacks
+        /// are forgotten and every enemy of the room comes back at full health where it started: those still active and
+        /// those killed in combat. Sandbox only: an enemy switched off by hand (keys 1/2/3) stays off.
+        /// </summary>
+        public void ResetRoom(CombatDirector combat)
+        {
+            RecordStarts();
+            combat?.AttackTurns?.Clear();
+            for (int i = 0; i < enemies.Length; i++)
+            {
+                RhythmEnemy e = enemies[i];
+                if (e == null) continue;
+                if (e.gameObject.activeSelf || _fallen.Contains(e)) e.ResetToStart(_starts[i]);
+            }
+            _fallen.Clear();
+            combat?.Resolver?.Clear();
+            Debug.Log($"[Room] {name} reset: enemies back at full health.", this);
         }
 
         private void OnDrawGizmos()

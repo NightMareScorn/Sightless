@@ -136,6 +136,16 @@ namespace Sightless.Enemies
         }
 
         /// <summary>
+        /// The next combo's Tell 1 comes no sooner than <paramref name="tell1NotBefore"/> (the hold after a player respawn,
+        /// DEV-08); a later rhythm is kept.
+        /// </summary>
+        public void DelayUntil(double tell1NotBefore)
+        {
+            if (double.IsNaN(_nextOpener)) return;
+            _nextOpener = Math.Max(_nextOpener, tell1NotBefore + LeadSeconds);
+        }
+
+        /// <summary>
         /// A Stagger runs until <paramref name="staggerEnd"/>. When it cut the combo short
         /// (<paramref name="comboInterrupted"/>), the next combo comes one interval after the Stagger; otherwise
         /// the rhythm is kept unless the next Tell 1 would fall inside the Stagger.

@@ -109,6 +109,39 @@ namespace Sightless.Combat
             }
         }
 
+        /// <summary>
+        /// Every enemy must drop the attacks it has coming (the player died, DEV-08 spec D): scheduled tells not started
+        /// yet, attacks registered with the resolver. Raised by <see cref="CancelEnemyAttacks"/>; nothing is judged.
+        /// </summary>
+        public event Action EnemyAttacksCancelled;
+
+        /// <summary>No enemy may play a new Tell 1 before this time (negative infinity when not held).</summary>
+        public double CombosHeldUntil { get; private set; } = double.NegativeInfinity;
+
+        /// <summary>
+        /// The player died (DEV-08 spec D): every enemy cancels its pending attacks and gives its turn back, then the
+        /// resolver forgets whatever is left (and the anti-mash history). Enemies keep their health and state.
+        /// </summary>
+        public void CancelEnemyAttacks()
+        {
+            EnemyAttacksCancelled?.Invoke();
+            _resolver?.Clear();
+        }
+
+        /// <summary>
+        /// No enemy starts a new combo whose Tell 1 would come before <paramref name="tell1NotBefore"/> (DEV-08: the
+        /// 1.5 s after a respawn). Later calls only push it later.
+        /// </summary>
+        public void HoldNewCombosUntil(double tell1NotBefore) =>
+            CombosHeldUntil = Math.Max(CombosHeldUntil, tell1NotBefore);
+
+        /// <summary>
+        /// True when an enemy may plan a combo at <paramref name="now"/>: its Tell 1 can be no sooner than
+        /// <paramref name="scheduleAhead"/> from now, so it may plan once that is at or after <see cref="CombosHeldUntil"/>.
+        /// </summary>
+        public bool MayPlanCombo(double now, double scheduleAhead) =>
+            now + scheduleAhead >= CombosHeldUntil - 1e-9;
+
         /// <summary>Enemies the player's Strike can reach, in registration order.</summary>
         public IReadOnlyList<IStrikeTarget> Targets => _targets;
 

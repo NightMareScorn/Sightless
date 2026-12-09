@@ -202,6 +202,7 @@ namespace Sightless.Enemies
             if (combat == null) return;
             combat.Judged += OnJudged;
             combat.Answered += OnAnsweredRelay;
+            combat.EnemyAttacksCancelled += OnAttacksCancelled;
             combat.Register(this);
             if (_started) Respawn();
         }
@@ -211,6 +212,7 @@ namespace Sightless.Enemies
             if (combat == null) return;
             combat.Judged -= OnJudged;
             combat.Answered -= OnAnsweredRelay;
+            combat.EnemyAttacksCancelled -= OnAttacksCancelled;
             LeaveFight();
         }
 
@@ -237,12 +239,44 @@ namespace Sightless.Enemies
             _started = true;
         }
 
+        /// <summary>
+        /// The player died (DEV-08 spec D): the attacks coming are cancelled without a judgement (tells not started yet
+        /// are cancelled, one already sounding plays out), the turn is given back, and the rhythm waits for the hold after
+        /// the respawn. Health, windows and a Stagger are kept.
+        /// </summary>
+        private void OnAttacksCancelled()
+        {
+            if (!_started) return;
+            CancelLive();
+            combat.AttackTurns?.Release(this, Now);
+            _planner?.DelayUntil(combat.CombosHeldUntil);
+        }
+
+        /// <summary>
+        /// Room reset (DEV-08 spec D, no Tea left): back at <paramref name="position"/> at full health with the rhythm
+        /// restarted from now; a dead (inactive) enemy is switched on again, which respawns it the same way.
+        /// </summary>
+        public void ResetToStart(Vector3 position)
+        {
+            transform.position = position;
+            if (!gameObject.activeSelf)
+            {
+                gameObject.SetActive(true); // OnEnable → Respawn
+                return;
+            }
+            if (!_started || combat == null) return;
+            LeaveFight();
+            combat.Register(this);
+            Respawn();
+        }
+
         /// <summary>Full health, no window, rhythm restarted from now (enabled again after death or despawn).</summary>
         protected virtual void Respawn()
         {
             _health.Reset(profile.MaxHealth);
             _vulnerability.Reset();
             StartRhythm();
+            _planner.DelayUntil(combat.CombosHeldUntil); // a room reset during the hold after a player respawn
         }
 
         private void StartRhythm()
@@ -259,6 +293,8 @@ namespace Sightless.Enemies
             double now = Now;
             CaptureAimPoints(now);
             if (_vulnerability.StateAt(now) == VulnerabilityState.Staggered || !CanStartCombo) return;
+            // After a player respawn no new Tell 1 for a while (DEV-08 spec D): not even planned until it could be in time.
+            if (!combat.MayPlanCombo(now, rhythm.ScheduleAheadSeconds)) return;
 
             // Own rhythm, or attack turns (GDD 5.6, U1): with 2+ enemies the turns decide who attacks next.
             _planned.Clear();

@@ -124,5 +124,23 @@ namespace Sightless.Tests.Enemies
 
             Assert.AreEqual(T0 + 1.0 + LEAD + AHEAD, fast.NextOpener, EPS);
         }
+
+        [Test]
+        public void DelayUntil_PushesTheNextTell1_PastTheHold()
+        {
+            double held = T0 + 3.0;
+
+            _saber.DelayUntil(held);
+
+            Assert.AreEqual(held, _saber.DesiredTell1, EPS);
+        }
+
+        [Test]
+        public void DelayUntil_KeepsALaterRhythm()
+        {
+            _saber.DelayUntil(T0 - 5.0);
+
+            Assert.AreEqual(T0 - LEAD, _saber.DesiredTell1, EPS);
+        }
     }
 }
