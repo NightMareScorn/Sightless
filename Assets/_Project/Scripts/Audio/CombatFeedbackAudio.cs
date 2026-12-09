@@ -14,7 +14,11 @@ namespace Sightless.Audio
     /// the Darts cut down) plays those instead of the Parry clang / clack, without the streak pitch.
     /// When an enemy's Stagger starts it plays the Stagger sound panned to that enemy (GDD 3.5; there is no
     /// separate "boong").
-    /// Listens to <see cref="CombatDirector.Judged"/> and <see cref="CombatDirector.EnemyStaggered"/>.
+    /// A player Strike that reaches an enemy plays a placeholder (DEV-07 S7, real sounds in AUD-04), panned to the
+    /// enemy: "connect" when it deals damage (Opening, Stagger, Counter), "guarded" when the enemy guards (0 damage).
+    /// The swing (whiff) of the press is unchanged.
+    /// Listens to <see cref="CombatDirector.Judged"/>, <see cref="CombatDirector.EnemyStaggered"/> and
+    /// <see cref="CombatDirector.StrikeLanded"/>.
     /// Not implemented yet (needs the mixer, GDD 3.5): "all other sounds muffled for 0.3 s" on Hit.
     /// </summary>
     public sealed class CombatFeedbackAudio : MonoBehaviour
@@ -29,12 +33,15 @@ namespace Sightless.Audio
         private int _lastWhiff = -1;
         private int _lastStagger = -1;
         private int _lastOwnResult = -1;
+        private int _lastStrikeConnect = -1;
+        private int _lastStrikeGuarded = -1;
 
         private void OnEnable()
         {
             if (combat == null) return;
             combat.Judged += OnJudged;
             combat.EnemyStaggered += OnEnemyStaggered;
+            combat.StrikeLanded += OnStrikeLanded;
         }
 
         private void OnDisable()
@@ -42,6 +49,32 @@ namespace Sightless.Audio
             if (combat == null) return;
             combat.Judged -= OnJudged;
             combat.EnemyStaggered -= OnEnemyStaggered;
+            combat.StrikeLanded -= OnStrikeLanded;
+        }
+
+        /// <summary>
+        /// Sound of a Strike that reached an enemy: the guarded variants when it guarded (no window, 0 damage), else
+        /// the connect variants (S7). <paramref name="guarded"/> tells which, for the picker's memory.
+        /// </summary>
+        public static IReadOnlyList<AudioClip> StrikeSound(CombatAudioConfig cfg, in StrikeOutcome outcome,
+            out float volumeDb, out bool guarded)
+        {
+            guarded = outcome.Guarded;
+            volumeDb = guarded ? cfg.StrikeGuardedVolumeDb : cfg.StrikeConnectVolumeDb;
+            return guarded ? cfg.StrikeGuardedClips : cfg.StrikeConnectClips;
+        }
+
+        private void OnStrikeLanded(IStrikeTarget target, StrikeOutcome outcome)
+        {
+            CombatAudioConfig cfg = combat.AudioConfig;
+            AudioCueScheduler scheduler = combat.Scheduler;
+            if (cfg == null || scheduler == null || target == null) return;
+            IReadOnlyList<AudioClip> clips = StrikeSound(cfg, outcome, out float volumeDb, out bool guarded);
+            AudioClip clip = guarded
+                ? VariantPicker.Pick(clips, ref _lastStrikeGuarded, Random.value)
+                : VariantPicker.Pick(clips, ref _lastStrikeConnect, Random.value);
+            Vector2 offset = combat.Player != null ? target.Position - (Vector2)combat.Player.position : Vector2.right;
+            scheduler.PlayNow(clip, EnemyMix(cfg.Spatial, cfg.SwapStereo, offset, volumeDb));
         }
 
         /// <summary>

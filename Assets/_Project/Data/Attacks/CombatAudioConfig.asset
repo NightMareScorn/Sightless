@@ -43,6 +43,12 @@ MonoBehaviour:
   staggerClips:
   - {fileID: 8300000, guid: 03cc55d36b8646cb9c343e5c7ed20d00, type: 3}
   - {fileID: 8300000, guid: 81b3e31e7c7545f9ac6df1399c5862a8, type: 3}
+  strikeConnectClips:
+  - {fileID: 8300000, guid: bb4c779500604f54a3cbadf56047aeab, type: 3}
+  strikeGuardedClips:
+  - {fileID: 8300000, guid: 85f15f53b67841209c28f3cd3ab4c3aa, type: 3}
+  strikeConnectVolumeDb: -2
+  strikeGuardedVolumeDb: 0
   perfectVolumeDb: -4
   partialVolumeDb: -4
   whiffVolumeDb: -4

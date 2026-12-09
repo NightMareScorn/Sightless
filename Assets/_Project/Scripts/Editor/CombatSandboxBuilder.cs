@@ -85,6 +85,8 @@ namespace Sightless.EditorTools
             FillClip(audio, "earlyWhiffClip", $"{PLACEHOLDER_DIR}/sfx_sword_whiff_early_ph.wav");
             FillClip(audio, "hitTakenClip", $"{PLACEHOLDER_DIR}/sfx_hit_taken_ph.wav");
             FillClips(audio, "staggerClips", "sfx_stagger_a.wav", "sfx_stagger_b.wav");
+            FillClips(audio, "strikeConnectClips", "_placeholder/sfx_strike_connect_ph.wav");
+            FillClips(audio, "strikeGuardedClips", "_placeholder/sfx_strike_guarded_ph.wav");
 
             EnemyCombatProfile saberProfile = GetOrCreateProfile(SABER_PROFILE_PATH, SABER_HEALTH);
             StrikeConfig strikeConfig = GetOrCreate<StrikeConfig>(STRIKE_CONFIG_PATH);

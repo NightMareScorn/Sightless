@@ -103,3 +103,5 @@ A101,bgm_a2.ogg,bgm,Nhạc riêng A2,drone trầm,P1,,Chưa tìm,,,,,
 A102,bgm_a3.ogg,bgm,Nhạc riêng A3,drone trầm,P1,,Chưa tìm,,,,,
 A103,sfx_stagger_b.wav,result,"Địch bị Stagger: tiếng rên ngắn, biến thể b",,P0,AUD-03,Đã chỉnh,pixabay.com,Pixabay Content License,freesound_community,,male_hurt7 (Pixabay ID 48124); ~0.4 s; -21 LUFS
 A104,sfx_darts_return.wav,result,Perfect với Darts: ám khí vút bay ngược về tên ném,"nhỏ dần, cao độ tụt; ~0.33 s = 10 u ở 30 u/s; pan trượt về phía tên ném (code)",P0,AUD-03,Đã chỉnh,pixabay.com,Pixabay Content License,djartmusic,,"arrow-swish_03 (Pixabay ID 306040), lấy từ chỗ to nhất trở đi; kéo chậm 0.75→0.45; 340 ms; đỉnh -4 dBFS"
+A105,sfx_strike_connect.wav,result,Strike gây sát thương cho địch,Hở / Stagger / Counter; pan theo địch,P0,AUD-04,Chưa tìm,,,,,đang dùng placeholder sfx_strike_connect_ph
+A106,sfx_strike_guarded.wav,result,Strike bị địch đỡ (0 sát thương),ngoài cửa sổ; pan theo địch,P0,AUD-04,Chưa tìm,,,,,đang dùng placeholder sfx_strike_guarded_ph

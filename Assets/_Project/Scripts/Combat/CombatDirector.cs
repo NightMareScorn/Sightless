@@ -48,6 +48,12 @@ namespace Sightless.Combat
         /// <summary>A Strike reached an enemy (also raised for 0 damage when it guarded).</summary>
         public event Action<IStrikeTarget, StrikeOutcome> EnemyStruck;
 
+        /// <summary>
+        /// A player Strike reached an enemy (raised with <see cref="EnemyStruck"/>, but not for other damage such as the
+        /// reflected darts). The placeholder hit / guarded sounds listen here (DEV-07 S7).
+        /// </summary>
+        public event Action<IStrikeTarget, StrikeOutcome> StrikeLanded;
+
         /// <summary>An enemy reached 0 health and left the fight.</summary>
         public event Action<IStrikeTarget> EnemyDied;
 
@@ -76,8 +82,15 @@ namespace Sightless.Combat
         /// <summary>Called by an enemy when its Stagger starts.</summary>
         public void ReportStagger(IStrikeTarget target) => EnemyStaggered?.Invoke(target);
 
-        /// <summary>Called by an enemy after a Strike reached it.</summary>
-        public void ReportStruck(IStrikeTarget target, StrikeOutcome outcome) => EnemyStruck?.Invoke(target, outcome);
+        /// <summary>
+        /// Called by an enemy after it took a hit. <paramref name="byStrike"/>: the player's Strike (false for damage
+        /// that is not a Strike, e.g. the reflected darts).
+        /// </summary>
+        public void ReportStruck(IStrikeTarget target, StrikeOutcome outcome, bool byStrike = true)
+        {
+            EnemyStruck?.Invoke(target, outcome);
+            if (byStrike) StrikeLanded?.Invoke(target, outcome);
+        }
 
         /// <summary>Called by an enemy when it dies.</summary>
         public void ReportDeath(IStrikeTarget target) => EnemyDied?.Invoke(target);

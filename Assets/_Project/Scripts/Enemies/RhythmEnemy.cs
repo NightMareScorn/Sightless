@@ -127,7 +127,8 @@ namespace Sightless.Enemies
         {
             if (!IsAlive) return;
             int applied = _health.TakeDamage(amount);
-            combat.ReportStruck(this, new StrikeOutcome(applied, false, _vulnerability.StateAt(Now), _health.IsDead));
+            combat.ReportStruck(this, new StrikeOutcome(applied, false, _vulnerability.StateAt(Now), _health.IsDead),
+                byStrike: false);
             if (_health.IsDead) Die();
         }
 

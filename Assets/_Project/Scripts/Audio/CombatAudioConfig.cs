@@ -41,6 +41,15 @@ namespace Sightless.Audio
                  "One variant is picked per Stagger, never the same twice in a row.")]
         [SerializeField] private AudioClip[] staggerClips = Array.Empty<AudioClip>();
 
+        [Tooltip("A player Strike that hurts an enemy (Opening, Stagger, Counter). Placeholder until AUD-04 (tracker A105). " +
+                 "Panned to the enemy. One variant is picked per hit.")]
+        [SerializeField] private AudioClip[] strikeConnectClips = Array.Empty<AudioClip>();
+        [Tooltip("A player Strike that reaches an enemy outside its windows: it guards, 0 damage. Placeholder until " +
+                 "AUD-04 (tracker A106). Panned to the enemy.")]
+        [SerializeField] private AudioClip[] strikeGuardedClips = Array.Empty<AudioClip>();
+        [SerializeField, Range(-24f, 6f)] private float strikeConnectVolumeDb = -2f;
+        [SerializeField, Range(-24f, 6f)] private float strikeGuardedVolumeDb = 0f;
+
         [Tooltip("Volume of all three Perfect layers. The AUD-02 files are levelled against each other, so result " +
                  "sounds and tells can share one value; about -4 dB leaves room for Tell 2 and the clang, which " +
                  "both peak at the moment the attack lands.")]
@@ -90,6 +99,14 @@ namespace Sightless.Audio
             earlyWhiffClip != null ? earlyWhiffClip : (whiffClips.Length > 0 ? whiffClips[0] : null);
         /// <summary>Hit-taken clip.</summary>
         public AudioClip HitTakenClip => hitTakenClip;
+        /// <summary>Strike-landed variants (A105).</summary>
+        public IReadOnlyList<AudioClip> StrikeConnectClips => strikeConnectClips;
+        /// <summary>Strike-guarded variants (A106).</summary>
+        public IReadOnlyList<AudioClip> StrikeGuardedClips => strikeGuardedClips;
+        /// <summary>Strike-landed volume (dB).</summary>
+        public float StrikeConnectVolumeDb => strikeConnectVolumeDb;
+        /// <summary>Strike-guarded volume (dB).</summary>
+        public float StrikeGuardedVolumeDb => strikeGuardedVolumeDb;
         /// <summary>Stagger variants.</summary>
         public IReadOnlyList<AudioClip> StaggerClips => staggerClips;
         /// <summary>Stagger volume (dB).</summary>
