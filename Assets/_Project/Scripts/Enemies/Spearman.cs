@@ -55,9 +55,9 @@ namespace Sightless.Enemies
             if (distance > 0f) _pulledThrough = r.Attack;
         }
 
-        /// <summary>A roll pulled through the Spearman answers its thrust wherever it is at T (GDD 5.6).</summary>
-        protected override bool IsPlayerInReach(IncomingAttack a, int facing) =>
-            (a != null && ReferenceEquals(a, _pulledThrough)) || base.IsPlayerInReach(a, facing);
+        /// <summary>A roll pulled through the Spearman answers its thrust wherever it ends up (GDD 5.6).</summary>
+        public override bool IsInReachAt(IncomingAttack a, float playerX) =>
+            (a != null && ReferenceEquals(a, _pulledThrough)) || base.IsInReachAt(a, playerX);
 
         protected override void LateUpdate()
         {

@@ -56,7 +56,7 @@ namespace Sightless.Combat
 
         [Header("Reach (GDD 2.3, 5.6)")]
         [Tooltip("Front: lands on the side the enemy faces (Saber, Spear). Around Aim Point: thrown at where the " +
-                 "player stood at Tell 1, spread around it (Darts). Out of reach at T = the attack misses.")]
+                 "player stood at Tell 1, spread around it (Darts). Out of reach (at the press, or at T if unanswered) = the attack misses.")]
         [SerializeField] private AttackReachShape reachShape = AttackReachShape.Front;
         [Tooltip("Front: reach in front of the enemy (u), plus both half bodies, |dx| centre to centre. Saber 2, Spear 3. " +
                  "Around Aim Point: spread ± around the aim point (u), plus the player's half body. Darts 1.5.")]

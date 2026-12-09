@@ -8,5 +8,12 @@ namespace Sightless.Combat
     {
         /// <summary>The attack this source uses.</summary>
         AttackDefinition Attack { get; }
+
+        /// <summary>
+        /// Would <paramref name="attack"/> reach a player whose body centre is at <paramref name="playerX"/>? Used to
+        /// judge a press at once with a position other than the current one (the Dodge: where the roll will be at T,
+        /// DEV-07 T7).
+        /// </summary>
+        bool IsInReachAt(IncomingAttack attack, float playerX);
     }
 }

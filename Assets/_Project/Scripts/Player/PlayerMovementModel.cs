@@ -158,6 +158,17 @@ namespace Sightless.Player
             Mathf.Max(rollDistance, Mathf.Abs(dx) + playerHalfWidth + enemyHalfWidth + margin);
 
         /// <summary>
+        /// Body centre x <paramref name="seconds"/> after a dodge starts at <paramref name="startX"/> in direction
+        /// <paramref name="direction"/>: <paramref name="distance"/> covered at constant speed in
+        /// <paramref name="duration"/>, then still (DEV-07 T7: roll 4 u / 0.3 s, air-dash 3.5 u / 0.15 s).
+        /// </summary>
+        public static float PredictDodgeX(float startX, int direction, float distance, float duration, float seconds)
+        {
+            float progress = duration > 0f ? Mathf.Clamp01(seconds / duration) : 1f;
+            return startX + (direction < 0 ? -1f : 1f) * distance * progress;
+        }
+
+        /// <summary>
         /// GDD 5.6 (DEV-07 S3, replaces Q5-A): a Perfect Dodge against the Spear pulls the roll through and behind
         /// the Spearman only when the roll already points at it AND it stands within <paramref name="maxPullDistance"/>
         /// (centre to centre). Rolling away, or from farther, keeps the normal roll.

@@ -39,7 +39,7 @@ namespace Sightless.Combat
         /// <summary>Raised for every judgement (Perfect, Partial, Hit, Whiff, Miss). Telemetry hook (tech doc §4).</summary>
         public event Action<JudgementRecord> Judged;
 
-        /// <summary>A press answered an attack; may be provisional until the attack lands (see <see cref="CombatResolver.Answered"/>).</summary>
+        /// <summary>A press answered an attack, before its reach check (see <see cref="CombatResolver.Answered"/>).</summary>
         public event Action<JudgementRecord> Answered;
 
         /// <summary>An enemy's Stagger started (GDD 3.5: the Stagger sound, panned to the enemy).</summary>

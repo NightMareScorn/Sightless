@@ -211,16 +211,13 @@ namespace Sightless.Combat
         /// <summary>True if it was cancelled (e.g. the enemy was staggered) rather than judged.</summary>
         public bool IsCancelled { get; internal set; }
         /// <summary>
-        /// Asked once, when the attack lands (T): is the player within reach? Null = always (no reach rule).
-        /// Out of reach turns the attack into a <see cref="CombatResult.Miss"/> (DEV-07 S3b).
+        /// Is the player within reach now? Asked once: at the press that answers the attack, or when it lands (T) if
+        /// unanswered. Null = always (no reach rule). Out of reach turns the attack into a
+        /// <see cref="CombatResult.Miss"/> (DEV-07 S3b, T7).
         /// </summary>
         public Func<bool> InReach { get; }
-        /// <summary>True once the reach was checked at T.</summary>
+        /// <summary>True once the reach was checked (at the press or at T).</summary>
         public bool ReachChecked { get; internal set; }
-        /// <summary>True when a press answered the attack before T and its result waits for the reach check.</summary>
-        public bool IsAwaitingReach { get; internal set; }
-        /// <summary>The result held until T (valid while <see cref="IsAwaitingReach"/>).</summary>
-        internal JudgementRecord Provisional { get; set; }
         /// <summary>Δ of the most recent press that was too early for this attack, or NaN.</summary>
         public double LastEarlyDelta { get; internal set; } = double.NaN;
     }

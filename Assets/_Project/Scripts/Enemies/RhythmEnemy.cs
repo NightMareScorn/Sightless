@@ -27,7 +27,8 @@ namespace Sightless.Enemies
     /// skips its turn.
     /// </para>
     /// <para>
-    /// Reach (GDD 2.3, 5.6; DEV-07 S3b): each attack is registered with a reach test the resolver asks once at T.
+    /// Reach (GDD 2.3, 5.6; DEV-07 S3b): each attack is registered with a reach test the resolver asks once: at the
+    /// press that answers it (T7), or at T when unanswered.
     /// A Front attack lands on the side the enemy faced when it was planned; a thrown attack is aimed at where the
     /// player stood at its Tell 1 (T2). Out of reach = Miss for both sides (no Hit, no window, no result sound).
     /// </para>
@@ -66,6 +67,7 @@ namespace Sightless.Enemies
         private readonly LiveAttackTracker<AttackCues> _live = new LiveAttackTracker<AttackCues>();
         private readonly List<PlannedAttack> _planned = new List<PlannedAttack>();
         private readonly Dictionary<IncomingAttack, float> _aimX = new Dictionary<IncomingAttack, float>();
+        private readonly Dictionary<IncomingAttack, int> _attackFacing = new Dictionary<IncomingAttack, int>();
         private BoxCollider2D _playerBox;
         private ComboPlanner _planner;
         private EnemyHealth _health;
@@ -170,13 +172,14 @@ namespace Sightless.Enemies
         }
 
         /// <summary>
-        /// Reach test of one attack, asked by the resolver at T (GDD 2.3, 5.6). <paramref name="facing"/> is the side
-        /// the enemy faced when the attack was planned (1 right, -1 left).
+        /// Reach test of one attack for a player body centre at <paramref name="playerX"/> (GDD 2.3, 5.6). A Front attack
+        /// lands on the side the enemy faced when it was planned; a thrown one around its aim point (taken at Tell 1, or
+        /// the given position if not taken yet). The resolver asks it at the press (T7) or at T when unanswered.
         /// </summary>
-        protected virtual bool IsPlayerInReach(IncomingAttack a, int facing)
+        public virtual bool IsInReachAt(IncomingAttack a, float playerX)
         {
             if (combat == null || combat.Player == null) return true;
-            float playerX = PlayerCenterX;
+            int facing = a != null && _attackFacing.TryGetValue(a, out int f) ? f : (playerX < transform.position.x ? -1 : 1);
             float aimX = a != null && _aimX.TryGetValue(a, out float x) ? x : playerX;
             return AttackReach.IsInReach(attack.ReachShape, attack.ReachUnits, transform.position.x, facing,
                 bodyHalfWidth, aimX, playerX, PlayerHalfWidth);
@@ -347,7 +350,8 @@ namespace Sightless.Enemies
             int facing = -(int)side; // toward the player, fixed for this attack
             IncomingAttack registered = null;
             registered = combat.Resolver.RegisterAttack(attack.ToSpec(), side, p.ActiveTime, p.LeadFromTell1, this,
-                () => IsPlayerInReach(registered, facing));
+                () => IsInReachAt(registered, PlayerCenterX));
+            _attackFacing[registered] = facing;
             _live.Add(registered, cues);
         }
 
@@ -362,7 +366,11 @@ namespace Sightless.Enemies
             // A Whiff (early press) carries the attack it was early for, but that attack is still
             // coming: it must stay live (body colour, stagger cancel). Only real results end it.
             _live.OnJudged(r);
-            if (r.Attack != null && LiveAttackTracker<AttackCues>.EndsAttack(r.Result)) _aimX.Remove(r.Attack);
+            if (r.Attack != null && LiveAttackTracker<AttackCues>.EndsAttack(r.Result))
+            {
+                _aimX.Remove(r.Attack);
+                _attackFacing.Remove(r.Attack);
+            }
 
             switch (r.Result)
             {
@@ -396,7 +404,7 @@ namespace Sightless.Enemies
         }
 
         /// <summary>
-        /// A press answered one of this enemy's attacks, at the press (the result may still turn into a Miss at T).
+        /// A press answered one of this enemy's attacks, at the press, before its reach check (the result may be a Miss).
         /// Default: nothing.
         /// </summary>
         protected virtual void OnAnswered(in JudgementRecord r)
@@ -441,6 +449,7 @@ namespace Sightless.Enemies
             AudioCueScheduler scheduler = combat != null ? combat.Scheduler : null;
             CombatResolver resolver = combat != null ? combat.Resolver : null;
             _aimX.Clear();
+            _attackFacing.Clear();
             return _live.CancelAll((a, cues) =>
             {
                 if (scheduler != null)

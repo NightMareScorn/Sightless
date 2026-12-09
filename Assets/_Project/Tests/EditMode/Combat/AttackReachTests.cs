@@ -6,9 +6,9 @@ using Sightless.Enemies;
 namespace Sightless.Tests.Combat
 {
     /// <summary>
-    /// DEV-07 S3b (GDD 2.3, 5.6): an attack whose target is out of reach when it lands (T) misses both ways: no Hit,
-    /// no Perfect or Partial even after an on-time press, so no Stagger and no Opening. In reach, nothing changes
-    /// except that a press made before T gets its final result at T.
+    /// DEV-07 S3b/T7 (GDD 2.3, 5.6): an attack whose target is out of reach misses both ways: no Hit, no Perfect or
+    /// Partial, so no Stagger and no Opening. A press is judged at once, its reach checked at the press (the Dodge with
+    /// the position predicted at T); an unanswered attack is checked when it lands (T).
     /// </summary>
     public class AttackReachTests
     {
@@ -75,32 +75,51 @@ namespace Sightless.Tests.Combat
         }
 
         [Test]
-        public void OutOfReach_PerfectPressBeforeT_IsMiss_NoPerfectRaised()
+        public void OutOfReach_PerfectPressBeforeT_IsMissAtThePress_NoPerfectRaised()
         {
+            // Arrange
             Register(SABER);
+            _inReach = false;
+
+            // Act
             JudgementRecord atPress = Press(CombatResponse.Parry, CombatSide.Left, T - 0.05);
-            Assert.AreEqual(CombatResult.Perfect, atPress.Result, "provisional at the press");
-            Assert.AreEqual(0, _judged.Count, "nothing final before T");
 
-            _inReach = false; // e.g. the roll carried the player away
-            TickAt(T);
-
-            Assert.AreEqual(1, _judged.Count);
-            Assert.AreEqual(CombatResult.Miss, _judged[0].Result, "no Perfect, so no Stagger and no Opening");
+            // Assert
+            Assert.AreEqual(CombatResult.Miss, atPress.Result, "no Perfect, so no Stagger and no Opening");
+            Assert.AreEqual(1, _judged.Count, "final at the press, nothing waits for T");
+            Assert.AreEqual(CombatResult.Miss, _judged[0].Result);
             Assert.AreEqual(CombatResponse.Parry, _judged[0].Response);
             Assert.AreEqual(1, _answered.Count, "the press itself was seen");
         }
 
         [Test]
-        public void InReach_PerfectPressBeforeT_IsPerfectAtT()
+        public void InReach_ParryEarly_IsJudgedAtThePress_NotAtT()
         {
+            // Arrange
+            Register(SABER);
+
+            // Act: 0.2 s early, the clang must play now (T7).
+            JudgementRecord r = Press(CombatResponse.Parry, CombatSide.Left, T - 0.2);
+
+            // Assert
+            Assert.AreEqual(1, _judged.Count);
+            Assert.IsTrue(r.Result == CombatResult.Perfect || r.Result == CombatResult.Partial, r.Result.ToString());
+            Assert.AreEqual(T - 0.2, _judged[0].ResolvedAt, 1e-9, "resolved at the press");
+        }
+
+        [Test]
+        public void InReach_PerfectPress_ReachIsAskedOnce_LaterMovesChangeNothing()
+        {
+            // Arrange
             Register(SABER);
             Press(CombatResponse.Parry, CombatSide.Left, T - 0.05);
-            TickAt(T - 0.01);
-            Assert.AreEqual(0, _judged.Count);
 
+            // Act
+            _inReach = false; // moved away after the press
             TickAt(T);
+            TickAt(T + 1.0);
 
+            // Assert
             Assert.AreEqual(1, _judged.Count);
             Assert.AreEqual(CombatResult.Perfect, _judged[0].Result);
             Assert.AreEqual(T - 0.05, _judged[0].PressTime, 1e-9, "keeps the press time (Stagger starts there)");
@@ -121,14 +140,16 @@ namespace Sightless.Tests.Combat
         }
 
         [Test]
-        public void InReach_WrongPressBeforeT_IsHitAtT()
+        public void InReach_WrongPressBeforeT_IsHitAtThePress()
         {
+            // Arrange
             Register(SABER);
-            Press(CombatResponse.Dodge, CombatSide.Left, T - 0.05); // a roll into the Saber
-            Assert.AreEqual(0, _judged.Count);
 
-            TickAt(T);
+            // Act: a roll into the Saber
+            Press(CombatResponse.Dodge, CombatSide.Left, T - 0.05);
 
+            // Assert
+            Assert.AreEqual(1, _judged.Count);
             Assert.AreEqual(CombatResult.Hit, _judged[0].Result);
             Assert.AreEqual(HitReason.WrongResponse, _judged[0].Reason);
         }
@@ -147,15 +168,20 @@ namespace Sightless.Tests.Combat
         }
 
         [Test]
-        public void CancelledWhileAwaitingReach_RaisesNothing()
+        public void PressReachTest_IsUsedInsteadOfTheAttacksOwn()
         {
-            IncomingAttack a = Register(SABER);
-            Press(CombatResponse.Parry, CombatSide.Left, T - 0.05);
+            // Arrange: in reach now, but the press says where the player will be (the Dodge).
+            Register(SPEAR, CombatSide.Right);
+            int asked = 0;
 
-            Assert.IsTrue(_resolver.CancelAttack(a));
-            TickAt(T + 1.0);
+            // Act
+            _clock.Now = T - 0.2;
+            JudgementRecord r = _resolver.Submit(CombatResponse.Dodge, CombatSide.Right, T - 0.2,
+                a => { asked++; return false; });
 
-            Assert.AreEqual(0, _judged.Count);
+            // Assert
+            Assert.AreEqual(1, asked);
+            Assert.AreEqual(CombatResult.Miss, r.Result);
         }
 
         [Test]
@@ -283,15 +309,68 @@ namespace Sightless.Tests.Combat
         }
 
         [Test]
-        public void Spear_PerfectDodgeRollingAway_OutOfReachAtT_IsMiss()
+        public void Spear_PerfectDodgeRollingAway_IsMissAtThePress()
         {
+            // Arrange: Spearman at 0 facing left, player at -1.5; the roll goes 4 u left in 0.3 s, T is 0.2 s away.
             Register(SPEAR, CombatSide.Right);
-            Press(CombatResponse.Dodge, CombatSide.Left, T - 0.2);
-            _inReach = AttackReach.InFront(0f, -1, -(1.5f + ROLL * 0.2f / 0.3f), SPEAR_REACH, ENEMY_HALF, PLAYER_HALF);
+            float atT = PlayerMovementModelPredict(-1.5f, -1, 0.2f);
 
-            TickAt(T);
+            // Act
+            _clock.Now = T - 0.2;
+            JudgementRecord r = _resolver.Submit(CombatResponse.Dodge, CombatSide.Left, T - 0.2,
+                a => AttackReach.InFront(0f, -1, atT, SPEAR_REACH, ENEMY_HALF, PLAYER_HALF));
 
-            Assert.AreEqual(CombatResult.Miss, _judged[0].Result);
+            // Assert
+            Assert.AreEqual(CombatResult.Miss, r.Result);
+            Assert.AreEqual(1, _judged.Count, "at the press, not at T");
         }
+
+        [Test]
+        public void Spear_PerfectDodgeRollingThrough_IsPerfectAtThePress()
+        {
+            // Arrange: the roll is pulled through the Spearman: in reach wherever it ends (S3b point 3).
+            Register(SPEAR, CombatSide.Right);
+
+            // Act
+            _clock.Now = T;
+            JudgementRecord r = _resolver.Submit(CombatResponse.Dodge, CombatSide.Right, T, a => true);
+
+            // Assert
+            Assert.AreEqual(CombatResult.Perfect, r.Result);
+            Assert.AreEqual(1, _judged.Count);
+        }
+
+        [Test]
+        public void Darts_StrikeAfterRollingAwayFromTheAimPoint_IsMiss()
+        {
+            // Arrange: aimed at -2 at Tell 1; the player rolled 4 u away, then Strikes on time.
+            const float aim = -2f;
+            Register(DARTS);
+            _inReach = AttackReach.NearAimPoint(aim, aim + ROLL, DARTS_SPREAD, PLAYER_HALF);
+
+            // Act
+            JudgementRecord r = Press(CombatResponse.Strike, CombatSide.Left, T);
+
+            // Assert
+            Assert.AreEqual(CombatResult.Miss, r.Result);
+        }
+
+        [TestCase(0f, 0f)]
+        [TestCase(0.15f, 2f)]
+        [TestCase(0.3f, 4f)]
+        [TestCase(1f, 4f)]
+        public void PredictDodgeX_Roll_Covers4UnitsIn0Point3Seconds(float seconds, float expected)
+        {
+            Assert.AreEqual(expected, Sightless.Player.PlayerMovementModel.PredictDodgeX(0f, 1, 4f, 0.3f, seconds), 1e-4f);
+        }
+
+        [Test]
+        public void PredictDodgeX_AirDashLeft_Covers3Point5UnitsIn0Point15Seconds()
+        {
+            Assert.AreEqual(-3.5f, Sightless.Player.PlayerMovementModel.PredictDodgeX(0f, -1, 3.5f, 0.15f, 0.2f), 1e-4f);
+        }
+
+        private static float PlayerMovementModelPredict(float startX, int dir, float seconds) =>
+            Sightless.Player.PlayerMovementModel.PredictDodgeX(startX, dir, ROLL, 0.3f, seconds);
     }
 }

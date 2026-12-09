@@ -49,7 +49,20 @@ namespace Sightless.Combat
                 Debug.Log("[PlayerCombatInput] Dodge pressed while it cannot start (cooldown or mid-dodge): not counted.", this);
                 return;
             }
-            Submit(CombatResponse.Dodge, time);
+            if (combat == null || combat.Resolver == null) return;
+            combat.Resolver.Submit(CombatResponse.Dodge, Facing, time, motor != null ? DodgeReach : null);
+        }
+
+        /// <summary>
+        /// GDD 2.3, DEV-07 T7: a Dodge is judged at the press against where the roll will be when the attack lands
+        /// (a roll pulled through the Spearman counts as in reach: the Spearman answers that itself).
+        /// </summary>
+        private bool DodgeReach(IncomingAttack attack)
+        {
+            if (!(attack.Source is IAttackSource source)) return attack.InReach == null || attack.InReach();
+            double now = combat.Clock != null ? combat.Clock.Now : attack.ActiveTime;
+            float ahead = (float)System.Math.Max(0.0, attack.ActiveTime - now);
+            return source.IsInReachAt(attack, motor.PredictDodgeCenterX(ahead));
         }
         private void OnStrike(double time) => Submit(CombatResponse.Strike, time);
 

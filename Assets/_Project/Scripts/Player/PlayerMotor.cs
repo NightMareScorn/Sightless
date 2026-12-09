@@ -59,6 +59,22 @@ namespace Sightless.Player
         /// <summary>The action the Disciple is locked into (roll, air-dash, hard landing) or None.</summary>
         public MovementAction CurrentAction => _model.CurrentAction;
 
+        /// <summary>Body centre x (u).</summary>
+        public float CenterX => _body != null ? _body.position.x + _box.offset.x : transform.position.x;
+
+        /// <summary>
+        /// Where the body centre would be <paramref name="seconds"/> after a Dodge pressed now starts (DEV-07 T7): a roll
+        /// on the ground, an air-dash in the air, in the direction <see cref="PlayerMovementModel.DodgeDirectionFor"/>
+        /// gives for the held input. Walls and the Spearman's pull are not taken into account.
+        /// </summary>
+        public float PredictDodgeCenterX(float seconds)
+        {
+            bool ground = _model.IsGrounded;
+            return PlayerMovementModel.PredictDodgeX(CenterX, _model.DodgeDirectionFor(_moveX),
+                ground ? config.RollDistance : config.AirDashDistance,
+                ground ? config.RollDuration : config.AirDashDuration, seconds);
+        }
+
         /// <summary>True during a roll or air-dash.</summary>
         public bool IsDodging => _model != null && _model.IsDodging;
 
