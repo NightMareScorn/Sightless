@@ -70,15 +70,44 @@ namespace Sightless.Combat
             else Debug.Log(line, this);
         }
 
-        /// <summary>
-        /// Asked when an attack connects: true while the player cannot be hurt by a Strike move (the Counter's
-        /// i-frames, plan Q7). The judgement is still a Hit for telemetry; enemies just do not raise PlayerHit.
-        /// Roll i-frames are not included: a wrong Dodge is still a Hit (GDD 2.3).
-        /// </summary>
-        public Func<bool> PlayerInvulnerable { get; set; }
+        private readonly List<Func<bool>> _invulnerabilitySources = new List<Func<bool>>();
 
-        /// <summary>True while <see cref="PlayerInvulnerable"/> says so.</summary>
-        public bool IsPlayerInvulnerable => PlayerInvulnerable != null && PlayerInvulnerable();
+        /// <summary>
+        /// An enemy attack connected and the player was not invulnerable (DEV-08, GDD 2.6): the one place player health
+        /// and the hit-taken sound listen to. Raised right after <see cref="Judged"/> for the Hit; the int is the
+        /// attack's damage (<see cref="AttackSpec.Damage"/>).
+        /// </summary>
+        public event Action<JudgementRecord, int> PlayerHit;
+
+        /// <summary>
+        /// An enemy attack connected while the player was invulnerable (Counter, respawn, dying, returning to
+        /// SafeGround): still a Hit for telemetry (<see cref="Judged"/>), but no damage and no hit sound.
+        /// </summary>
+        public event Action<JudgementRecord> PlayerHitAbsorbed;
+
+        /// <summary>
+        /// Adds a source of player invulnerability (DEV-08: the Counter's i-frames, the respawn and SafeGround
+        /// i-frames). The player is invulnerable while any source returns true. Roll i-frames are not one: a wrong
+        /// Dodge is still a Hit (GDD 2.3).
+        /// </summary>
+        public void AddInvulnerability(Func<bool> source)
+        {
+            if (source != null && !_invulnerabilitySources.Contains(source)) _invulnerabilitySources.Add(source);
+        }
+
+        /// <summary>Removes a source added with <see cref="AddInvulnerability"/>.</summary>
+        public void RemoveInvulnerability(Func<bool> source) => _invulnerabilitySources.Remove(source);
+
+        /// <summary>True while any invulnerability source says so.</summary>
+        public bool IsPlayerInvulnerable
+        {
+            get
+            {
+                for (int i = 0; i < _invulnerabilitySources.Count; i++)
+                    if (_invulnerabilitySources[i]()) return true;
+                return false;
+            }
+        }
 
         /// <summary>Enemies the player's Strike can reach, in registration order.</summary>
         public IReadOnlyList<IStrikeTarget> Targets => _targets;
@@ -181,7 +210,13 @@ namespace Sightless.Combat
             _resolver.Answered -= RelayAnswered;
         }
 
-        private void Relay(JudgementRecord record) => Judged?.Invoke(record);
+        private void Relay(JudgementRecord record)
+        {
+            Judged?.Invoke(record);
+            if (record.Result != CombatResult.Hit || record.Attack == null) return;
+            if (IsPlayerInvulnerable) PlayerHitAbsorbed?.Invoke(record);
+            else PlayerHit?.Invoke(record, record.Attack.Spec.Damage);
+        }
         private void RelayAnswered(JudgementRecord record) => Answered?.Invoke(record);
     }
 }

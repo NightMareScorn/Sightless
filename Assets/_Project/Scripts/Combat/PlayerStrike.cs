@@ -27,6 +27,7 @@ namespace Sightless.Combat
 
         private StrikeComboModel _model;
         private readonly List<IStrikeTarget> _scratch = new List<IStrikeTarget>();
+        private Func<bool> _invulnerable;
 
         /// <summary>A move started.</summary>
         public event Action<StrikeInfo> Started;
@@ -64,13 +65,14 @@ namespace Sightless.Combat
         private void OnEnable()
         {
             if (input != null) input.StrikePressed += OnStrikePressed;
-            if (combat != null) combat.PlayerInvulnerable = () => IsInvulnerable;
+            _invulnerable ??= () => IsInvulnerable;
+            if (combat != null) combat.AddInvulnerability(_invulnerable);
         }
 
         private void OnDisable()
         {
             if (input != null) input.StrikePressed -= OnStrikePressed;
-            if (combat != null) combat.PlayerInvulnerable = null;
+            if (combat != null) combat.RemoveInvulnerability(_invulnerable);
             _model?.Reset();
         }
 
