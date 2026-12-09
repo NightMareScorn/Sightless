@@ -69,6 +69,34 @@ namespace Sightless.EditorTools
             }
         }
 
+        /// <summary>
+        /// DEV-08 layout image: room 1 (all three enemies on, in memory only) and room 2 (pit, spikes, SafeGround), with the
+        /// HUD drawn at 2× (1280 × 720). Edit mode: the HUD shows its build-time state (full bar, Tea × 2). Batchmode entry:
+        /// <c>-executeMethod Sightless.EditorTools.EvidenceScreenshotCapture.CaptureCombatHealthFromCommandLine</c>.
+        /// </summary>
+        public static void CaptureCombatHealthFromCommandLine()
+        {
+            try
+            {
+                var scene = EditorSceneManager.OpenScene(COMBAT_SCENE, OpenSceneMode.Single);
+                Canvas hud = null;
+                foreach (GameObject root in scene.GetRootGameObjects())
+                {
+                    if (root.GetComponent<Sightless.Enemies.RhythmEnemy>() != null) root.SetActive(true);
+                    if (root.GetComponent<Canvas>() != null) hud = root.GetComponent<Canvas>();
+                }
+                Render("dev-08-combat-sandbox.png", new Vector2(-1f, 2.5f), 5.625f, hud);
+                Render("dev-08-hazard-room.png", new Vector2(26.5f, 2.5f), 7f, hud);
+                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                EditorApplication.Exit(0);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogException(e);
+                EditorApplication.Exit(1);
+            }
+        }
+
         private static void BuildGreyboxRoom()
         {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -106,7 +134,7 @@ namespace Sightless.EditorTools
             return map;
         }
 
-        private static void Render(string fileName, Vector2 center, float orthographicSize)
+        private static void Render(string fileName, Vector2 center, float orthographicSize, Canvas hud = null)
         {
             var camGo = new GameObject("EvidenceCamera");
             var rt = new RenderTexture(WIDTH, HEIGHT, 24, RenderTextureFormat.ARGB32);
@@ -119,6 +147,15 @@ namespace Sightless.EditorTools
                 cam.clearFlags = CameraClearFlags.SolidColor;
                 cam.backgroundColor = VOID;
                 cam.targetTexture = rt;
+                if (hud != null)
+                {
+                    // An overlay canvas is not in a camera render: draw it through this camera at 2× (640 × 360 → 1280 × 720).
+                    hud.renderMode = RenderMode.ScreenSpaceCamera;
+                    hud.worldCamera = cam;
+                    hud.planeDistance = 1f;
+                    hud.scaleFactor = WIDTH / 640f;
+                    Canvas.ForceUpdateCanvases();
+                }
 
                 // Render twice: the first render after a scene opens can sample textures
                 // before their GPU upload finishes.

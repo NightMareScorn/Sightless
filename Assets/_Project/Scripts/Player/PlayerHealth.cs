@@ -83,7 +83,8 @@ namespace Sightless.Player
         /// <summary>The player was put back on SafeGround after a pit or spikes.</summary>
         public event Action<Vector2> ReturnedToSafeGround;
 
-        private double Now => combat != null && combat.Clock != null ? combat.Clock.Now : Time.timeAsDouble;
+        /// <summary>Game-clock now (the combat clock; Unity time when there is none).</summary>
+        public double Now => combat != null && combat.Clock != null ? combat.Clock.Now : Time.timeAsDouble;
 
         /// <summary>True while no control acts: drinking, dying, returning to SafeGround.</summary>
         public bool ControlsLocked => _life != null && _life.ControlsLocked(Now);
@@ -293,6 +294,19 @@ namespace Sightless.Player
 
         /// <summary>Sets the Tea charges left (sandbox debug key).</summary>
         public void SetTeaCharges(int charges) => _health.SetTeaCharges(charges);
+
+        /// <summary>
+        /// The state for the sandbox readout: "dead", "returning to SafeGround", "drinking", "healing", "normal", plus
+        /// ", invulnerable x.x s" when it applies.
+        /// </summary>
+        public string StateText(double now)
+        {
+            if (_life.State == LifeState.Dying) return "dead";
+            if (_life.State == LifeState.HazardReturn) return "returning to SafeGround";
+            string s = _life.IsDrinking(now) ? "drinking" : _health.IsHealing ? "healing" : "normal";
+            double inv = _life.InvulnerableRemaining(now);
+            return inv > 0.0 ? $"{s}, invulnerable {inv:0.0} s" : s;
+        }
 
         // ---------- placeholder look ----------
 
