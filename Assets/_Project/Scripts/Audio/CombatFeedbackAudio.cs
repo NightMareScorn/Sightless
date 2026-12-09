@@ -7,7 +7,8 @@ namespace Sightless.Audio
     /// <summary>
     /// Plays the result sound of every judgement so the outcome is audible with eyes closed
     /// (GDD 3.5): Perfect in three layers (clang, then ring, then sparks; pitched up half a step per
-    /// consecutive Perfect, reset after 1 s), Partial clack, Hit thud, a light centred swing for a
+    /// consecutive Perfect, reset after 1 s), Partial clack, Hit thud (only when the hit hurts: <see cref="CombatDirector.PlayerHit"/>,
+    /// never while the player is invulnerable, DEV-08), a light centred swing for a
     /// press with no attack, and a shorter, quieter swing for an early press while an attack is
     /// coming. Sounds with variants never repeat the variant played last (<see cref="VariantPicker"/>).
     /// An attack with its own result sounds (<see cref="AttackDefinition.OwnResultClips"/>: the Spear's roll,
@@ -17,8 +18,8 @@ namespace Sightless.Audio
     /// A player Strike that reaches an enemy plays a placeholder (DEV-07 S7, real sounds in AUD-04), panned to the
     /// enemy: "connect" when it deals damage (Opening, Stagger, Counter), "guarded" when the enemy guards (0 damage).
     /// The swing (whiff) of the press is unchanged.
-    /// Listens to <see cref="CombatDirector.Judged"/>, <see cref="CombatDirector.EnemyStaggered"/> and
-    /// <see cref="CombatDirector.StrikeLanded"/>.
+    /// Listens to <see cref="CombatDirector.Judged"/>, <see cref="CombatDirector.PlayerHit"/>,
+    /// <see cref="CombatDirector.EnemyStaggered"/> and <see cref="CombatDirector.StrikeLanded"/>.
     /// Not implemented yet (needs the mixer, GDD 3.5): "all other sounds muffled for 0.3 s" on Hit.
     /// </summary>
     public sealed class CombatFeedbackAudio : MonoBehaviour
@@ -40,6 +41,7 @@ namespace Sightless.Audio
         {
             if (combat == null) return;
             combat.Judged += OnJudged;
+            combat.PlayerHit += OnPlayerHit;
             combat.EnemyStaggered += OnEnemyStaggered;
             combat.StrikeLanded += OnStrikeLanded;
         }
@@ -48,6 +50,7 @@ namespace Sightless.Audio
         {
             if (combat == null) return;
             combat.Judged -= OnJudged;
+            combat.PlayerHit -= OnPlayerHit;
             combat.EnemyStaggered -= OnEnemyStaggered;
             combat.StrikeLanded -= OnStrikeLanded;
         }
@@ -118,18 +121,29 @@ namespace Sightless.Audio
         public static float StreakPitch(int steps, float semitoneStep, int maxSteps) =>
             Mathf.Pow(2f, Mathf.Clamp(steps, 0, maxSteps) * semitoneStep / 12f);
 
+        /// <summary>Pan of a result sound: a fraction of the attack's side (0 when the record has no attack).</summary>
+        public static float SidePan(CombatAudioConfig cfg, in JudgementRecord r)
+        {
+            if (r.Attack == null) return 0f;
+            float sign = (int)r.Attack.Side * (cfg.SwapStereo ? -1f : 1f);
+            return sign * cfg.ResultPanTowardAttack;
+        }
+
+        private void OnPlayerHit(JudgementRecord r, int damage)
+        {
+            CombatAudioConfig cfg = combat.AudioConfig;
+            AudioCueScheduler scheduler = combat.Scheduler;
+            if (cfg == null || scheduler == null) return;
+            scheduler.PlayNow(cfg.HitTakenClip, new CueMix(SidePan(cfg, r), cfg.HitTakenVolumeDb));
+        }
+
         private void OnJudged(JudgementRecord r)
         {
             CombatAudioConfig cfg = combat.AudioConfig;
             AudioCueScheduler scheduler = combat.Scheduler;
             if (cfg == null || scheduler == null) return;
 
-            float sidePan = 0f;
-            if (r.Attack != null)
-            {
-                float sign = (int)r.Attack.Side * (cfg.SwapStereo ? -1f : 1f);
-                sidePan = sign * cfg.ResultPanTowardAttack;
-            }
+            float sidePan = SidePan(cfg, r);
 
             AttackDefinition attack = (r.Source as IAttackSource)?.Attack;
             IReadOnlyList<AudioClip> own = AttackDefinition.OwnResultClips(attack, r.Result);
@@ -165,8 +179,7 @@ namespace Sightless.Audio
                         new CueMix(sidePan, cfg.PartialVolumeDb));
                     break;
                 case CombatResult.Hit:
-                    _streak = -1;
-                    scheduler.PlayNow(cfg.HitTakenClip, new CueMix(sidePan, cfg.HitTakenVolumeDb));
+                    _streak = -1; // the hit-taken sound waits for PlayerHit: none while invulnerable (DEV-08)
                     break;
                 case CombatResult.Whiff:
                 {

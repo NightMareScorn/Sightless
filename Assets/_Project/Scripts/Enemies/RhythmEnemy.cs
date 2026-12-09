@@ -14,7 +14,7 @@ namespace Sightless.Enemies
     /// <para>
     /// Answers (GDD 2.5, GD-09): Perfect → Stagger (1.0 s) and the rest of the combo is dropped, the first Strike
     /// into it is a Counter; Partial or a successful dodge of the last hit → Opening (0.6 s); Hit → nothing
-    /// opens and <see cref="PlayerHit"/> is raised for player health (DEV-08). Strikes outside a window are
+    /// opens (the damage to the player is raised by <see cref="CombatDirector.PlayerHit"/>, DEV-08). Strikes outside a window are
     /// guarded. At 0 health the enemy dies inside that damage call (DEV-07 V1): it cancels its pending attacks and
     /// leaves the target list and the turns before the hit is even reported, so nothing else in the same frame (a Strike,
     /// the reflected darts) reaches it. Enabling it again respawns it at full health.
@@ -80,8 +80,6 @@ namespace Sightless.Enemies
         private int _lastTell2 = -1;
         private bool _started;
 
-        /// <summary>An attack from this enemy connected. Player health subscribes later (DEV-08).</summary>
-        public event Action<JudgementRecord> PlayerHit;
         /// <summary>An attack from this enemy was answered (Perfect or Partial).</summary>
         public event Action<JudgementRecord> Blocked;
         /// <summary>This enemy reached 0 health.</summary>
@@ -204,6 +202,7 @@ namespace Sightless.Enemies
             if (combat == null) return;
             combat.Judged += OnJudged;
             combat.Answered += OnAnsweredRelay;
+            combat.EnemyAttacksCancelled += OnAttacksCancelled;
             combat.Register(this);
             if (_started) Respawn();
         }
@@ -213,6 +212,7 @@ namespace Sightless.Enemies
             if (combat == null) return;
             combat.Judged -= OnJudged;
             combat.Answered -= OnAnsweredRelay;
+            combat.EnemyAttacksCancelled -= OnAttacksCancelled;
             LeaveFight();
         }
 
@@ -239,12 +239,44 @@ namespace Sightless.Enemies
             _started = true;
         }
 
+        /// <summary>
+        /// The player died (DEV-08 spec D): the attacks coming are cancelled without a judgement (tells not started yet
+        /// are cancelled, one already sounding plays out), the turn is given back, and the rhythm waits for the hold after
+        /// the respawn. Health, windows and a Stagger are kept.
+        /// </summary>
+        private void OnAttacksCancelled()
+        {
+            if (!_started) return;
+            CancelLive();
+            combat.AttackTurns?.Release(this, Now);
+            _planner?.DelayUntil(combat.CombosHeldUntil);
+        }
+
+        /// <summary>
+        /// Room reset (DEV-08 spec D, no Tea left): back at <paramref name="position"/> at full health with the rhythm
+        /// restarted from now; a dead (inactive) enemy is switched on again, which respawns it the same way.
+        /// </summary>
+        public void ResetToStart(Vector3 position)
+        {
+            transform.position = position;
+            if (!gameObject.activeSelf)
+            {
+                gameObject.SetActive(true); // OnEnable → Respawn
+                return;
+            }
+            if (!_started || combat == null) return;
+            LeaveFight();
+            combat.Register(this);
+            Respawn();
+        }
+
         /// <summary>Full health, no window, rhythm restarted from now (enabled again after death or despawn).</summary>
         protected virtual void Respawn()
         {
             _health.Reset(profile.MaxHealth);
             _vulnerability.Reset();
             StartRhythm();
+            _planner.DelayUntil(combat.CombosHeldUntil); // a room reset during the hold after a player respawn
         }
 
         private void StartRhythm()
@@ -261,6 +293,8 @@ namespace Sightless.Enemies
             double now = Now;
             CaptureAimPoints(now);
             if (_vulnerability.StateAt(now) == VulnerabilityState.Staggered || !CanStartCombo) return;
+            // After a player respawn no new Tell 1 for a while (DEV-08 spec D): not even planned until it could be in time.
+            if (!combat.MayPlanCombo(now, rhythm.ScheduleAheadSeconds)) return;
 
             // Own rhythm, or attack turns (GDD 5.6, U1): with 2+ enemies the turns decide who attacks next.
             _planned.Clear();
@@ -410,11 +444,10 @@ namespace Sightless.Enemies
                     _vulnerability.OnHit();
                     if (combat.IsPlayerInvulnerable)
                     {
-                        Debug.Log($"[{GetType().Name}] {name}: hit absorbed (Counter i-frames).", this);
+                        Debug.Log($"[{GetType().Name}] {name}: hit absorbed (player invulnerable).", this);
                         break;
                     }
                     Debug.Log($"[{GetType().Name}] {name} hit the player for {r.Attack.Spec.Damage} ({r.Reason}).", this);
-                    PlayerHit?.Invoke(r);
                     break;
             }
         }

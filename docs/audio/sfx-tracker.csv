@@ -29,7 +29,7 @@ A027,sfx_darts_cut_b.wav,result,"Chém rơi Darts: 3 tiếng va lệch nhau ~40 
 A028,sfx_stagger_a.wav,result,"Địch bị Stagger: tiếng rên ngắn, biến thể a",báo cửa sổ Counter; với Darts phát khi ám khí bay ngược tới nơi,P0,AUD-03,Đã chỉnh,pixabay.com,Pixabay Content License,freesound_community,,male-grunting-in-pain (Pixabay ID 45746); ~0.4 s; -21 LUFS. Đổi 08/12: bỏ tiếng boong
 A029,sfx_hit_a.wav,result,"Trúng đòn: tiếng thịt + 'bùm' trầm, biến thể a",mọi âm khác lọc đục 0.3 s (mixer),P0,AUD-04,Chưa tìm,,,,,
 A030,sfx_hit_b.wav,result,"Trúng đòn: tiếng thịt + 'bùm' trầm, biến thể b",mọi âm khác lọc đục 0.3 s (mixer),P0,AUD-04,Chưa tìm,,,,,
-A031,sfx_hud_heartbeat.wav,result,HUD: nhịp tim nhỏ khi máu ≤ 20%,không được che tell (art bible §7),P0,AUD-05,Chưa tìm,,,,,
+A031,sfx_hud_heartbeat.wav,result,HUD: nhịp tim nhỏ khi máu ≤ 20%,không được che tell (art bible §7),P0,AUD-05,Chưa tìm,,,,,đang dùng placeholder sfx_hud_heartbeat_ph (DEV-08)
 A032,sfx_hud_recovery_bell.wav,result,HUD: chuông ngắn khi lấy lại máu cam,,P0,AUD-05,Chưa tìm,,,,,
 A033,sfx_enemy_step_stone.wav,presence,Bước chân địch trên đá,phát mỗi 1.5–3 s; nhịp = tốc độ tiến lại,P0,AUD-04,Chưa tìm,,,,,
 A034,sfx_enemy_step_wood.wav,presence,Bước chân địch trên gỗ,phát mỗi 1.5–3 s; nhịp = tốc độ tiến lại,P0,AUD-04,Chưa tìm,,,,,
@@ -46,9 +46,9 @@ A044,sfx_player_double_jump.wav,player,Nhảy đôi,pan 0,P0,,Chưa tìm,,,,,ch�
 A045,sfx_player_land.wav,player,Tiếp đất,pan 0; nguồn Echo 5 u,P0,,Chưa tìm,,,,,chưa có task
 A046,sfx_player_ledge_grab.wav,player,Bám mép,pan 0,P0,,Chưa tìm,,,,,chưa có task
 A047,sfx_player_roll.wav,player,Roll,pan 0,P0,AUD-03,Đã chỉnh,pixabay.com,Pixabay Content License,chrysalyn,,minimalist-light-whoosh-fx (Pixabay ID 547374); cắt dưới 70 Hz; 450 ms; hạ còn đỉnh -6 dBFS (gốc vượt 0 dBFS)
-A048,sfx_player_tea_drink.wav,player,Uống Tea,pan 0,P0,,Chưa tìm,,,,,chưa có task; DEV-08 (S2) cần
-A049,sfx_player_flask_empty.wav,player,Bình rỗng khi uống lượt Tea cuối,pan 0,P0,AUD-05,Chưa tìm,,,,,
-A050,sfx_player_death.wav,player,Chết,pan 0,P0,,Chưa tìm,,,,,chưa có task
+A048,sfx_player_tea_drink.wav,player,Uống Tea,pan 0,P0,,Chưa tìm,,,,,chưa có task; đang dùng placeholder sfx_player_tea_drink_ph (DEV-08)
+A049,sfx_player_flask_empty.wav,player,Bình rỗng khi uống lượt Tea cuối,pan 0,P0,AUD-05,Chưa tìm,,,,,đang dùng placeholder sfx_player_flask_empty_ph (DEV-08)
+A050,sfx_player_death.wav,player,Chết,pan 0,P0,,Chưa tìm,,,,,chưa có task; đang dùng placeholder sfx_player_death_ph (DEV-08)
 A051,sfx_player_sword_draw.wav,player,Rút kiếm khỏi vỏ (~0.5 s),pan 0; phải khác hẳn Saber Tell 1,P0,,Chưa tìm,,,,,thêm theo GDD change log v2.0.1; chưa có trong tài liệu kỹ thuật 5.3; chưa có task
 A052,sfx_tap_stone.wav,echo,Tap: gõ mũi kiếm xuống nền đá,to hơn bước chân một bậc; nguồn Echo 10 u,P0,AUD-10,Chưa tìm,,,,,S3 dùng tiếng tạm
 A053,sfx_tap_wood.wav,echo,Tap: gõ mũi kiếm xuống nền gỗ,to hơn bước chân một bậc; nguồn Echo 10 u,P0,AUD-10,Chưa tìm,,,,,S3 dùng tiếng tạm
@@ -105,3 +105,4 @@ A103,sfx_stagger_b.wav,result,"Địch bị Stagger: tiếng rên ngắn, biến
 A104,sfx_darts_return.wav,result,Perfect với Darts: ám khí vút bay ngược về tên ném,"nhỏ dần, cao độ tụt; ~0.33 s = 10 u ở 30 u/s; pan trượt về phía tên ném (code)",P0,AUD-03,Đã chỉnh,pixabay.com,Pixabay Content License,djartmusic,,"arrow-swish_03 (Pixabay ID 306040), lấy từ chỗ to nhất trở đi; kéo chậm 0.75→0.45; 340 ms; đỉnh -4 dBFS"
 A105,sfx_strike_connect.wav,result,Strike gây sát thương cho địch,Hở / Stagger / Counter; pan theo địch,P0,AUD-04,Chưa tìm,,,,,đang dùng placeholder sfx_strike_connect_ph
 A106,sfx_strike_guarded.wav,result,Strike bị địch đỡ (0 sát thương),ngoài cửa sổ; pan theo địch,P0,AUD-04,Chưa tìm,,,,,đang dùng placeholder sfx_strike_guarded_ph
+A107,sfx_player_tea_denied.wav,player,"Bấm Tea không hợp lệ: tiếng ""không"" (máu đầy, hết lượt, đang hồi, đang bận)","pan 0, ngắn, trầm, nhỏ; không che tell",P0,AUD-05,Chưa tìm,,,,,đang dùng placeholder sfx_player_tea_denied_ph (DEV-08)

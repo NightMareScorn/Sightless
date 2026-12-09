@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Sightless.Core;
 using Sightless.Input;
 using Sightless.Player;
 using UnityEngine;
@@ -24,9 +25,14 @@ namespace Sightless.Combat
         [SerializeField] private CombatDirector combat;
         [SerializeField] private PlayerMotor motor;
         [SerializeField] private StrikeConfig config;
+        [Tooltip("Optional: the player's health. While it locks the controls (drinking Tea, dying, returning to SafeGround) a " +
+                 "Strike press is dropped (DEV-08).")]
+        [OptionalReference]
+        [SerializeField] private PlayerHealth health;
 
         private StrikeComboModel _model;
         private readonly List<IStrikeTarget> _scratch = new List<IStrikeTarget>();
+        private Func<bool> _invulnerable;
 
         /// <summary>A move started.</summary>
         public event Action<StrikeInfo> Started;
@@ -42,6 +48,12 @@ namespace Sightless.Combat
 
         /// <summary>True while a Strike started on the ground runs: no walking, no turning, no jump.</summary>
         public bool BlocksGroundMovement => _model != null && _model.BlocksGroundMovement;
+
+        /// <summary>True while a Strike or Counter runs (any phase but Idle).</summary>
+        public bool IsBusy => _model != null && _model.Phase != StrikePhase.Idle;
+
+        /// <summary>Drops the running move and any buffered press (death, the move to SafeGround; DEV-08).</summary>
+        public void CancelMove() => _model?.Reset();
 
         /// <summary>True during the whole Counter (GDD 2.5).</summary>
         public bool IsInvulnerable => _model != null && _model.IsInvulnerable;
@@ -64,13 +76,14 @@ namespace Sightless.Combat
         private void OnEnable()
         {
             if (input != null) input.StrikePressed += OnStrikePressed;
-            if (combat != null) combat.PlayerInvulnerable = () => IsInvulnerable;
+            _invulnerable ??= () => IsInvulnerable;
+            if (combat != null) combat.AddInvulnerability(_invulnerable);
         }
 
         private void OnDisable()
         {
             if (input != null) input.StrikePressed -= OnStrikePressed;
-            if (combat != null) combat.PlayerInvulnerable = null;
+            if (combat != null) combat.RemoveInvulnerability(_invulnerable);
             _model?.Reset();
         }
 
@@ -105,6 +118,7 @@ namespace Sightless.Combat
         private void OnStrikePressed(double t)
         {
             if (combat == null || combat.Clock == null) return;
+            if (health != null && health.ControlsLocked) return;
             if (MotorDodging) _model.SetDodging(true, t);
             if (!_model.Press(t, Grounded, AnyCounterable(t)))
                 Debug.Log("[PlayerStrike] Strike pressed during a dodge: ignored.", this);

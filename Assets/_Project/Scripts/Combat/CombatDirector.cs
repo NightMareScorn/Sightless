@@ -70,15 +70,77 @@ namespace Sightless.Combat
             else Debug.Log(line, this);
         }
 
-        /// <summary>
-        /// Asked when an attack connects: true while the player cannot be hurt by a Strike move (the Counter's
-        /// i-frames, plan Q7). The judgement is still a Hit for telemetry; enemies just do not raise PlayerHit.
-        /// Roll i-frames are not included: a wrong Dodge is still a Hit (GDD 2.3).
-        /// </summary>
-        public Func<bool> PlayerInvulnerable { get; set; }
+        private readonly List<Func<bool>> _invulnerabilitySources = new List<Func<bool>>();
 
-        /// <summary>True while <see cref="PlayerInvulnerable"/> says so.</summary>
-        public bool IsPlayerInvulnerable => PlayerInvulnerable != null && PlayerInvulnerable();
+        /// <summary>
+        /// An enemy attack connected and the player was not invulnerable (DEV-08, GDD 2.6): the one place player health
+        /// and the hit-taken sound listen to. Raised right after <see cref="Judged"/> for the Hit; the int is the
+        /// attack's damage (<see cref="AttackSpec.Damage"/>).
+        /// </summary>
+        public event Action<JudgementRecord, int> PlayerHit;
+
+        /// <summary>
+        /// An enemy attack connected while the player was invulnerable (Counter, respawn, dying, returning to
+        /// SafeGround): still a Hit for telemetry (<see cref="Judged"/>), but no damage and no hit sound.
+        /// </summary>
+        public event Action<JudgementRecord> PlayerHitAbsorbed;
+
+        /// <summary>
+        /// Adds a source of player invulnerability (DEV-08: the Counter's i-frames, the respawn and SafeGround
+        /// i-frames). The player is invulnerable while any source returns true. Roll i-frames are not one: a wrong
+        /// Dodge is still a Hit (GDD 2.3).
+        /// </summary>
+        public void AddInvulnerability(Func<bool> source)
+        {
+            if (source != null && !_invulnerabilitySources.Contains(source)) _invulnerabilitySources.Add(source);
+        }
+
+        /// <summary>Removes a source added with <see cref="AddInvulnerability"/>.</summary>
+        public void RemoveInvulnerability(Func<bool> source) => _invulnerabilitySources.Remove(source);
+
+        /// <summary>True while any invulnerability source says so.</summary>
+        public bool IsPlayerInvulnerable
+        {
+            get
+            {
+                for (int i = 0; i < _invulnerabilitySources.Count; i++)
+                    if (_invulnerabilitySources[i]()) return true;
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Every enemy must drop the attacks it has coming (the player died, DEV-08 spec D): scheduled tells not started
+        /// yet, attacks registered with the resolver. Raised by <see cref="CancelEnemyAttacks"/>; nothing is judged.
+        /// </summary>
+        public event Action EnemyAttacksCancelled;
+
+        /// <summary>No enemy may play a new Tell 1 before this time (negative infinity when not held).</summary>
+        public double CombosHeldUntil { get; private set; } = double.NegativeInfinity;
+
+        /// <summary>
+        /// The player died (DEV-08 spec D): every enemy cancels its pending attacks and gives its turn back, then the
+        /// resolver forgets whatever is left (and the anti-mash history). Enemies keep their health and state.
+        /// </summary>
+        public void CancelEnemyAttacks()
+        {
+            EnemyAttacksCancelled?.Invoke();
+            _resolver?.Clear();
+        }
+
+        /// <summary>
+        /// No enemy starts a new combo whose Tell 1 would come before <paramref name="tell1NotBefore"/> (DEV-08: the
+        /// 1.5 s after a respawn). Later calls only push it later.
+        /// </summary>
+        public void HoldNewCombosUntil(double tell1NotBefore) =>
+            CombosHeldUntil = Math.Max(CombosHeldUntil, tell1NotBefore);
+
+        /// <summary>
+        /// True when an enemy may plan a combo at <paramref name="now"/>: its Tell 1 can be no sooner than
+        /// <paramref name="scheduleAhead"/> from now, so it may plan once that is at or after <see cref="CombosHeldUntil"/>.
+        /// </summary>
+        public bool MayPlanCombo(double now, double scheduleAhead) =>
+            now + scheduleAhead >= CombosHeldUntil - 1e-9;
 
         /// <summary>Enemies the player's Strike can reach, in registration order.</summary>
         public IReadOnlyList<IStrikeTarget> Targets => _targets;
@@ -181,7 +243,13 @@ namespace Sightless.Combat
             _resolver.Answered -= RelayAnswered;
         }
 
-        private void Relay(JudgementRecord record) => Judged?.Invoke(record);
+        private void Relay(JudgementRecord record)
+        {
+            Judged?.Invoke(record);
+            if (record.Result != CombatResult.Hit || record.Attack == null) return;
+            if (IsPlayerInvulnerable) PlayerHitAbsorbed?.Invoke(record);
+            else PlayerHit?.Invoke(record, record.Attack.Spec.Damage);
+        }
         private void RelayAnswered(JudgementRecord record) => Answered?.Invoke(record);
     }
 }

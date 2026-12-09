@@ -1,3 +1,4 @@
+using Sightless.Core;
 using Sightless.Input;
 using Sightless.Player;
 using UnityEngine;
@@ -17,6 +18,10 @@ namespace Sightless.Combat
         [Tooltip("Facing source. If empty, Fallback Facing is used.")]
         [SerializeField] private PlayerMotor motor;
         [SerializeField] private CombatSide fallbackFacing = CombatSide.Right;
+        [Tooltip("Optional: the player's health. While it locks the controls (drinking Tea, dying, returning to SafeGround) " +
+                 "Parry, Dodge and Strike presses are dropped: not judged, no sound (DEV-08).")]
+        [OptionalReference]
+        [SerializeField] private PlayerHealth health;
 
         /// <summary>The side the player currently faces.</summary>
         public CombatSide Facing => motor != null ? CombatSides.FromSign(motor.FacingDirection) : fallbackFacing;
@@ -41,9 +46,12 @@ namespace Sightless.Combat
             input.StrikePressed -= OnStrike;
         }
 
+        private bool Locked => health != null && health.ControlsLocked;
+
         private void OnParry(double time) => Submit(CombatResponse.Parry, time);
         private void OnDodge(double time)
         {
+            if (Locked) return;
             if (!CountsAsAnswer(CombatResponse.Dodge, motor == null || motor.CanStartDodge))
             {
                 Debug.Log("[PlayerCombatInput] Dodge pressed while it cannot start (cooldown or mid-dodge): not counted.", this);
@@ -85,6 +93,7 @@ namespace Sightless.Combat
 
         private void Submit(CombatResponse response, double time)
         {
+            if (Locked) return;
             if (combat == null || combat.Resolver == null) return;
             combat.Resolver.Submit(response, Facing, time);
         }

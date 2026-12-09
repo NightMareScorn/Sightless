@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Sightless.Enemies;
+using Sightless.Player;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -21,6 +22,8 @@ namespace Sightless.Combat
         [SerializeField] private PlayerStrike strike;
         [Tooltip("The sandbox enemy keys; their enemies are listed (also when switched off).")]
         [SerializeField] private CombatSandboxKeys enemyKeys;
+        [Tooltip("The player's health, for the health line (DEV-08).")]
+        [SerializeField] private PlayerHealth health;
         [SerializeField] private bool startEyesClosed;
         [SerializeField, Range(1, 20)] private int lines = 8;
 
@@ -74,6 +77,17 @@ namespace Sightless.Combat
                 sb.Append(block[i]);
             }
             return sb.Append($"] → {given}/{block.Count}").ToString();
+        }
+
+        /// <summary>The player's health line, e.g. "Player  HP 60/100  Tea ×1/2  healing" (DEV-08).</summary>
+        public static string VitalsLine(int health, int maxHealth, int tea, int maxTea, string state) =>
+            $"Player  HP {health}/{maxHealth}  Tea \u00d7{tea}/{maxTea}  {state}";
+
+        private string VitalsLine()
+        {
+            if (health == null || health.Model == null) return "Player: -";
+            PlayerHealthModel m = health.Model;
+            return VitalsLine(m.Current, m.Max, m.TeaCharges, m.MaxTeaCharges, health.StateText(health.Now));
         }
 
         private string TurnsLine()
@@ -168,9 +182,11 @@ namespace Sightless.Combat
             }
 
             int enemyCount = enemyKeys != null ? enemyKeys.Enemies.Length : 0;
-            GUILayout.BeginArea(new Rect(10, 10, 1100, 104 + (lines + enemyCount + 2) * 24));
-            GUILayout.Label("DEV-07 Combat Sandbox   F1: close eyes   F2: force next Partial   1/2/3: Saber / Spear / Darts " +
-                            "on-off   0: respawn all   Δ > 0 = early", _style);
+            // Below the HUD (top-left, DEV-08).
+            GUILayout.BeginArea(new Rect(10, 30 + HudHeight, 1100, 128 + (lines + enemyCount + 3) * 24));
+            GUILayout.Label("DEV-08 Combat Sandbox   F1: close eyes   F2: force next Partial   1/2/3: Saber / Spear / Darts " +
+                            "on-off   0: respawn all   F5: -20 HP   F6: full HP + Tea   F7: Tea 0   Q: Tea   Δ > 0 = early", _style);
+            GUILayout.Label(VitalsLine(), _style);
             if (combat != null && combat.Resolver != null && combat.Resolver.ForceNextPartial)
                 GUILayout.Label("F2 ARMED: next correct answer = Partial", _style);
             double now = combat != null && combat.Clock != null ? combat.Clock.Now : 0.0;
@@ -182,6 +198,9 @@ namespace Sightless.Combat
             foreach (string l in _history) GUILayout.Label(l, _style);
             GUILayout.EndArea();
         }
+
+        /// <summary>Screen height of the HUD (two rows of 640 × 360 pixels, scaled), so the readout starts under it.</summary>
+        private static float HudHeight => 32f * Sightless.UI.HealthBarLayout.PixelScale(Screen.width, Screen.height);
 
         private static string Describe(RhythmEnemy e, double now)
         {
