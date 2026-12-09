@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Sightless.Enemies
 {
     /// <summary>
-    /// Dart Thrower (GDD 2.3, 2.4, 3.2, 3.5, 5.6): 25 health, throws a volley of three darts from 8-12 u; the
+    /// Dart Thrower (GDD 2.3, 2.4, 3.2, 3.5, 5.6): 25 health, throws a volley of three darts from 6-10 u (GDD 5.6); the
     /// answer is a Strike facing it, judged on the same GDD 2.4 table as Parry and Dodge.
     /// <list type="bullet">
     /// <item>Partial: the darts are cut down (<c>sfx_darts_cut_a</c>), Opening 0.6 s like any last hit (Q12).</item>

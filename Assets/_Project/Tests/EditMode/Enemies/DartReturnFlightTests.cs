@@ -22,8 +22,8 @@ namespace Sightless.Tests.Enemies
         [SetUp]
         public void SetUp() => _flight = new DartReturnFlight(SPEED, DELAY);
 
-        [TestCase(8.0, 0.26666666666)]
-        [TestCase(12.0, 0.4)]
+        [TestCase(6.0, 0.2)]                 // nearest throw (GDD 5.6: 6-10 u)
+        [TestCase(10.0, 0.33333333333)]      // farthest throw
         public void FlightTime_IsDistanceOver30(double distance, double seconds)
         {
             _flight.Start(T0, distance);
@@ -36,12 +36,12 @@ namespace Sightless.Tests.Enemies
         [Test]
         public void Tick_LaunchesThenArrivesOnce_NeverEarly()
         {
-            _flight.Start(T0, 12.0);
+            _flight.Start(T0, 9.0); // 0.3 s
 
             Assert.AreEqual(DartFlightEvent.None, _flight.Tick(T0 + DELAY - 0.001));
             Assert.AreEqual(DartFlightEvent.Launched, _flight.Tick(T0 + DELAY));
-            Assert.AreEqual(DartFlightEvent.None, _flight.Tick(T0 + DELAY + 0.399));
-            Assert.AreEqual(DartFlightEvent.Arrived, _flight.Tick(T0 + DELAY + 0.4));
+            Assert.AreEqual(DartFlightEvent.None, _flight.Tick(T0 + DELAY + 0.299));
+            Assert.AreEqual(DartFlightEvent.Arrived, _flight.Tick(T0 + DELAY + 0.3));
             Assert.AreEqual(DartFlightEvent.None, _flight.Tick(T0 + 5.0));
             Assert.IsFalse(_flight.IsActive);
         }
@@ -49,7 +49,7 @@ namespace Sightless.Tests.Enemies
         [Test]
         public void LongFrame_OverTheWholeFlight_StillArrivesOnce()
         {
-            _flight.Start(T0, 8.0);
+            _flight.Start(T0, 8.0); // the sandbox distance
             Assert.AreEqual(DartFlightEvent.Arrived, _flight.Tick(T0 + 1.0));
             Assert.AreEqual(DartFlightEvent.None, _flight.Tick(T0 + 1.1));
         }
@@ -57,7 +57,7 @@ namespace Sightless.Tests.Enemies
         [Test]
         public void Cancelled_NeverArrives()
         {
-            _flight.Start(T0, 8.0);
+            _flight.Start(T0, 8.0); // the sandbox distance
             _flight.Tick(T0 + 0.2);
 
             _flight.Cancel();
@@ -68,9 +68,9 @@ namespace Sightless.Tests.Enemies
         [Test]
         public void Progress_GoesFromZeroAtLaunchToOneAtArrival()
         {
-            _flight.Start(T0, 12.0);
+            _flight.Start(T0, 9.0); // 0.3 s
             Assert.AreEqual(0.0, _flight.Progress(T0), EPS);
-            Assert.AreEqual(0.5, _flight.Progress(T0 + DELAY + 0.2), 1e-6);
+            Assert.AreEqual(0.5, _flight.Progress(T0 + DELAY + 0.15), 1e-6);
             Assert.AreEqual(1.0, _flight.Progress(T0 + 2.0), EPS);
         }
 

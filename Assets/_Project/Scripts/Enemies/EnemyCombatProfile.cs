@@ -54,7 +54,7 @@ namespace Sightless.Enemies
     [Serializable]
     public struct ReflectedDartsSettings
     {
-        [Tooltip("Flight speed back to the thrower (u/s). GDD: 30, i.e. 0.27-0.4 s at 8-12 u.")]
+        [Tooltip("Flight speed back to the thrower (u/s). GDD: 30, i.e. 0.2-0.33 s at 6-10 u (GDD 5.6).")]
         [SerializeField, Min(1f)] private float speed;
         [Tooltip("Damage when the darts arrive (bypasses the damage windows). GDD: 15.")]
         [SerializeField, Min(0)] private int damage;
