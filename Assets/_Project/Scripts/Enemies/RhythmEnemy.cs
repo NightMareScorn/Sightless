@@ -197,7 +197,7 @@ namespace Sightless.Enemies
             combat.Judged -= OnJudged;
             combat.Answered -= OnAnsweredRelay;
             combat.Unregister(this);
-            combat.AttackTurns?.Release(this, Now);
+            combat.AttackTurns?.Disengage(this, Now); // left the fight: no longer one of the N (T3)
             CancelLive();
         }
 
@@ -264,7 +264,7 @@ namespace Sightless.Enemies
             }
             _loggedOutOfRange = false;
             double ahead = rhythm.ScheduleAheadSeconds;
-            turns.Request(this, _planner.DesiredTell1 - ahead);
+            turns.Request(this);
             if (!turns.TryTake(this, now, _planner.DesiredTell1, ahead, out double tell1)) return;
             turns.Hold(this, _planner.PlanComboAt(tell1, _planned));
             foreach (PlannedAttack p in _planned) PlanAttack(p);

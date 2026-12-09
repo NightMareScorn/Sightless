@@ -11,22 +11,30 @@ namespace Sightless.Combat
     /// the combo's last hit (or until it is staggered, dies or leaves: <see cref="Release"/>).</item>
     /// <item>Another enemy's Tell 1 starts no earlier than <see cref="MinGapSeconds"/> (0.8 s) after that T, plus a
     /// random 0..<see cref="MaxJitterSeconds"/> (0.4 s).</item>
-    /// <item>The turn goes to one of the waiting enemies at random, weighted toward the one that has waited longest; the
-    /// enemy that attacked last never gets it twice in a row while another one waits. No fixed round.</item>
+    /// <item>The turn goes to one of the waiting enemies at random (DEV-07 T3). The same enemy may get it again, but at most
+    /// <see cref="MAX_STREAK"/> (2) turns in a row while another one waits.</item>
+    /// <item>Fairness: every engaged enemy gets at least one turn in every 2N − 1 consecutive turns (N = engaged enemies:
+    /// 3 → 5, 2 → 3). A waiting enemy that would otherwise break this is given the turn. An enemy that is not waiting
+    /// (out of range, staggered) cannot be forced and does not hold the others up.</item>
     /// <item>An enemy alone keeps its own rhythm: when the turn goes back to the enemy that attacked last, no gap and no
     /// jitter are added.</item>
     /// </list>
     /// Usage per enemy and frame: when its next combo is due, <see cref="Request"/>; then <see cref="TryTake"/>; when
-    /// granted, plan the combo at the returned Tell 1 and report its last T with <see cref="Hold"/>.
+    /// granted, plan the combo at the returned Tell 1 and report its last T with <see cref="Hold"/>. An enemy is engaged
+    /// from its first <see cref="Request"/> until <see cref="Disengage"/> (dead, despawned).
     /// </summary>
     public sealed class AttackTokenScheduler
     {
-        /// <summary>Weight every waiting enemy has before any waiting time counts (s).</summary>
-        private const double BASE_WEIGHT_SECONDS = 0.25;
+        /// <summary>Most turns in a row one enemy may get while another one waits (GDD 5.6, T3).</summary>
+        public const int MAX_STREAK = 2;
 
         private readonly List<object> _waiting = new List<object>();
-        private readonly List<double> _since = new List<double>();
+        private readonly List<object> _engaged = new List<object>();
+        private readonly List<int> _turnsSince = new List<int>();
+        private readonly List<object> _candidates = new List<object>();
         private System.Random _rng;
+        private object _lastGranted;
+        private int _streak;
         private object _granted;
         private double _holderLastActive = double.PositiveInfinity;
         private double _lastActive = double.NegativeInfinity;
@@ -52,6 +60,10 @@ namespace Sightless.Combat
         public object LastHolder { get; private set; }
         /// <summary>Enemies waiting for the turn.</summary>
         public int WaitingCount => _waiting.Count;
+        /// <summary>Enemies taking part in the turns (N of the 2N − 1 fairness window).</summary>
+        public int EngagedCount => _engaged.Count;
+        /// <summary>Every engaged enemy gets a turn within this many consecutive turns: 2N − 1.</summary>
+        public int FairnessWindow => Math.Max(1, 2 * _engaged.Count - 1);
 
         /// <summary>Restarts the random sequence.</summary>
         public void Reseed(int seed) => _rng = new System.Random(seed);
@@ -60,14 +72,18 @@ namespace Sightless.Combat
         public bool IsWaiting(object enemy) => _waiting.Contains(enemy);
 
         /// <summary>
-        /// <paramref name="enemy"/> wants to attack; it has wanted to since <paramref name="since"/>. Calling again
-        /// while it waits changes nothing.
+        /// <paramref name="enemy"/> wants to attack (and is engaged from now on). Calling again while it waits changes
+        /// nothing.
         /// </summary>
-        public void Request(object enemy, double since)
+        public void Request(object enemy)
         {
-            if (enemy == null || _waiting.Contains(enemy)) return;
-            _waiting.Add(enemy);
-            _since.Add(since);
+            if (enemy == null) return;
+            if (!_engaged.Contains(enemy))
+            {
+                _engaged.Add(enemy);
+                _turnsSince.Add(0);
+            }
+            if (!_waiting.Contains(enemy)) _waiting.Add(enemy);
         }
 
         /// <summary>
@@ -87,7 +103,7 @@ namespace Sightless.Combat
                 Holder = null;
             }
 
-            if (_granted == null) _granted = Pick(now);
+            if (_granted == null) _granted = Pick();
             if (!ReferenceEquals(_granted, enemy)) return false;
 
             tell1 = Math.Max(desiredTell1, now + scheduleAhead);
@@ -95,12 +111,8 @@ namespace Sightless.Combat
             if (afterAnother)
                 tell1 = Math.Max(tell1, _lastActive + MinGapSeconds + _rng.NextDouble() * MaxJitterSeconds);
 
-            int i = _waiting.IndexOf(enemy);
-            if (i >= 0)
-            {
-                _waiting.RemoveAt(i);
-                _since.RemoveAt(i);
-            }
+            _waiting.Remove(enemy);
+            CountTurn(enemy);
             _granted = null;
             Holder = enemy;
             LastHolder = enemy;
@@ -120,12 +132,7 @@ namespace Sightless.Combat
         /// </summary>
         public void Release(object enemy, double now)
         {
-            int i = _waiting.IndexOf(enemy);
-            if (i >= 0)
-            {
-                _waiting.RemoveAt(i);
-                _since.RemoveAt(i);
-            }
+            _waiting.Remove(enemy);
             if (ReferenceEquals(_granted, enemy)) _granted = null;
             if (!ReferenceEquals(Holder, enemy)) return;
             LastHolder = enemy;
@@ -133,11 +140,34 @@ namespace Sightless.Combat
             Holder = null;
         }
 
+        /// <summary>
+        /// <paramref name="enemy"/> leaves the fight (dead, despawned): <see cref="Release"/>, and it no longer counts
+        /// toward N.
+        /// </summary>
+        public void Disengage(object enemy, double now)
+        {
+            Release(enemy, now);
+            int i = _engaged.IndexOf(enemy);
+            if (i < 0) return;
+            _engaged.RemoveAt(i);
+            _turnsSince.RemoveAt(i);
+        }
+
+        /// <summary>Turns granted to others since <paramref name="enemy"/> last had one (0 if never engaged).</summary>
+        public int TurnsSince(object enemy)
+        {
+            int i = _engaged.IndexOf(enemy);
+            return i >= 0 ? _turnsSince[i] : 0;
+        }
+
         /// <summary>Forgets every turn (room reset).</summary>
         public void Clear()
         {
             _waiting.Clear();
-            _since.Clear();
+            _engaged.Clear();
+            _turnsSince.Clear();
+            _lastGranted = null;
+            _streak = 0;
             _granted = null;
             Holder = null;
             LastHolder = null;
@@ -146,32 +176,43 @@ namespace Sightless.Combat
         }
 
         /// <summary>
-        /// Weighted random pick: weight = waited seconds + <see cref="BASE_WEIGHT_SECONDS"/>. The last attacker is left
-        /// out while anyone else waits.
+        /// The pick (T3): a waiting enemy about to fall out of the 2N − 1 window gets the turn (the one waiting longest
+        /// in turns if several); otherwise a uniform random waiting enemy, leaving out the last one after
+        /// <see cref="MAX_STREAK"/> turns in a row when anyone else waits.
         /// </summary>
-        private object Pick(double now)
+        private object Pick()
         {
             if (_waiting.Count == 0) return null;
-            bool othersWait = false;
-            for (int i = 0; i < _waiting.Count; i++)
-                if (!ReferenceEquals(_waiting[i], LastHolder)) othersWait = true;
 
-            double total = 0.0;
-            for (int i = 0; i < _waiting.Count; i++)
-                if (!othersWait || !ReferenceEquals(_waiting[i], LastHolder)) total += Weight(i, now);
-
-            double roll = _rng.NextDouble() * total;
-            object last = null;
-            for (int i = 0; i < _waiting.Count; i++)
+            int window = FairnessWindow;
+            object forced = null;
+            int worst = -1;
+            foreach (object e in _waiting)
             {
-                if (othersWait && ReferenceEquals(_waiting[i], LastHolder)) continue;
-                last = _waiting[i];
-                roll -= Weight(i, now);
-                if (roll < 0.0) return _waiting[i];
+                int since = TurnsSince(e);
+                if (since >= window - 1 && since > worst)
+                {
+                    forced = e;
+                    worst = since;
+                }
             }
-            return last;
+            if (forced != null) return forced;
+
+            bool capped = _streak >= MAX_STREAK && _lastGranted != null;
+            _candidates.Clear();
+            foreach (object e in _waiting)
+                if (!capped || !ReferenceEquals(e, _lastGranted)) _candidates.Add(e);
+            if (_candidates.Count == 0) _candidates.AddRange(_waiting); // alone: keeps its own rhythm
+            return _candidates[_rng.Next(_candidates.Count)];
         }
 
-        private double Weight(int i, double now) => Math.Max(0.0, now - _since[i]) + BASE_WEIGHT_SECONDS;
+        private void CountTurn(object enemy)
+        {
+            for (int i = 0; i < _engaged.Count; i++) _turnsSince[i]++;
+            int j = _engaged.IndexOf(enemy);
+            if (j >= 0) _turnsSince[j] = 0;
+            _streak = ReferenceEquals(enemy, _lastGranted) ? _streak + 1 : 1;
+            _lastGranted = enemy;
+        }
     }
 }
