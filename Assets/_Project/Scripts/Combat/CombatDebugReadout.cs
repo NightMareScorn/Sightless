@@ -122,9 +122,16 @@ namespace Sightless.Combat
 
         private void OnJudged(JudgementRecord r) => Add($"[Combat] {r}");
 
-        private void OnStruck(IStrikeTarget target, StrikeOutcome outcome) => Add($"[Strike] {target.DisplayName}: {outcome}");
+        private void OnStruck(IStrikeTarget target, StrikeOutcome outcome) => Add(StruckLine(target.DisplayName, outcome));
 
-        private void OnDied(IStrikeTarget target) => Add($"[Strike] {target.DisplayName} is down");
+        private void OnDied(IStrikeTarget target) => Add($"[Combat] {target.DisplayName} is down");
+
+        /// <summary>
+        /// Log line of a hit on an enemy: "[Strike] Saber Bandit: guarded (0)" for a Strike, "[Damage] Dart Thrower: 15 dmg
+        /// (not a Strike), killed" for damage that is not a Strike (the reflected darts, V1).
+        /// </summary>
+        public static string StruckLine(string name, StrikeOutcome outcome) =>
+            $"{(outcome.IsDirect ? "[Damage]" : "[Strike]")} {name}: {outcome}";
 
         private void Add(string line)
         {

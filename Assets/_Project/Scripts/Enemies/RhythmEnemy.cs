@@ -15,8 +15,9 @@ namespace Sightless.Enemies
     /// Answers (GDD 2.5, GD-09): Perfect → Stagger (1.0 s) and the rest of the combo is dropped, the first Strike
     /// into it is a Counter; Partial or a successful dodge of the last hit → Opening (0.6 s); Hit → nothing
     /// opens and <see cref="PlayerHit"/> is raised for player health (DEV-08). Strikes outside a window are
-    /// guarded. At 0 health the enemy cancels its pending attacks and leaves the fight; enabling it again
-    /// respawns it at full health.
+    /// guarded. At 0 health the enemy dies inside that damage call (DEV-07 V1): it cancels its pending attacks and
+    /// leaves the target list and the turns before the hit is even reported, so nothing else in the same frame (a Strike,
+    /// the reflected darts) reaches it. Enabling it again respawns it at full health.
     /// </para>
     /// <para>
     /// Several enemies take turns (GDD 5.6, <see cref="AttackTokenScheduler"/> on the director, <see cref="EnemyTurns"/>):
@@ -72,6 +73,7 @@ namespace Sightless.Enemies
         private ComboPlanner _planner;
         private EnemyHealth _health;
         private EnemyVulnerability _vulnerability;
+        private EnemyDamage _damage;
         private System.Random _rng;
         private bool _loggedOutOfRange;
         private int _lastTell1 = -1;
@@ -118,25 +120,34 @@ namespace Sightless.Enemies
         public bool CanBeCountered(double t) => IsAlive && _vulnerability.CanBeCounteredAt(t);
 
         /// <inheritdoc />
-        public StrikeOutcome ReceiveStrike(StrikeKind kind, int damage, int ordinaryDamage, double activeTime)
+        public bool TryReceiveStrike(StrikeKind kind, int damage, int ordinaryDamage, double activeTime,
+            out StrikeOutcome outcome)
         {
-            if (!IsAlive) return new StrikeOutcome(0, false, VulnerabilityState.Normal);
-            StrikeOutcome outcome = _vulnerability.ResolveStrike(kind, damage, ordinaryDamage, activeTime);
-            int applied = _health.TakeDamage(outcome.Damage);
-            outcome = outcome.WithApplied(applied, _health.IsDead);
-            combat.ReportStruck(this, outcome);
-            if (_health.IsDead) Die();
-            return outcome;
+            outcome = default;
+            if (!isActiveAndEnabled || _damage == null) return false;
+            if (!_damage.TryStrike(kind, damage, ordinaryDamage, activeTime, out outcome)) return false;
+            Report(outcome, byStrike: true);
+            return true;
         }
 
-        /// <summary>Damage that ignores the windows (the Dart Thrower's own darts). Kills at 0.</summary>
-        protected void TakeDirectDamage(int amount)
+        /// <summary>
+        /// Damage that ignores the windows (the Dart Thrower's own darts). Kills at 0. Returns false, doing nothing, when
+        /// the enemy is dead already (V1).
+        /// </summary>
+        protected bool TakeDirectDamage(int amount)
         {
-            if (!IsAlive) return;
-            int applied = _health.TakeDamage(amount);
-            combat.ReportStruck(this, new StrikeOutcome(applied, false, _vulnerability.StateAt(Now), _health.IsDead),
-                byStrike: false);
-            if (_health.IsDead) Die();
+            if (!isActiveAndEnabled || _damage == null) return false;
+            if (!_damage.TryTakeDirect(amount, Now, out StrikeOutcome outcome)) return false;
+            Report(outcome, byStrike: false);
+            return true;
+        }
+
+        /// <summary>A hit landed: a killing hit leaves the fight first (V1), then the hit and the death are reported.</summary>
+        private void Report(StrikeOutcome outcome, bool byStrike)
+        {
+            if (outcome.Killed) LeaveFight();
+            combat.ReportStruck(this, outcome, byStrike);
+            if (outcome.Killed) Die();
         }
 
         protected virtual void Awake()
@@ -202,6 +213,12 @@ namespace Sightless.Enemies
             if (combat == null) return;
             combat.Judged -= OnJudged;
             combat.Answered -= OnAnsweredRelay;
+            LeaveFight();
+        }
+
+        /// <summary>Out of the target list and the turns, pending attacks cancelled (despawn or death). Idempotent.</summary>
+        private void LeaveFight()
+        {
             combat.Unregister(this);
             combat.AttackTurns?.Disengage(this, Now); // left the fight: no longer one of the N (U1)
             CancelLive();
@@ -217,6 +234,7 @@ namespace Sightless.Enemies
             }
             _health = new EnemyHealth(profile.MaxHealth);
             _vulnerability = new EnemyVulnerability(profile.Windows);
+            _damage = new EnemyDamage(_health, _vulnerability);
             StartRhythm();
             _started = true;
         }
@@ -454,7 +472,7 @@ namespace Sightless.Enemies
             Debug.Log($"[{GetType().Name}] {name} died.", this);
             combat.ReportDeath(this);
             Died?.Invoke(this);
-            gameObject.SetActive(false); // OnDisable cancels pending attacks and leaves the fight
+            gameObject.SetActive(false); // already out of the fight (LeaveFight); OnDisable repeats it harmlessly
         }
     }
 }

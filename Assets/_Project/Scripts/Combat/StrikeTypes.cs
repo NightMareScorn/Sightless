@@ -31,27 +31,39 @@ namespace Sightless.Combat
         public readonly bool WasCounter;
         /// <summary>The window the enemy was in when the Strike became Active.</summary>
         public readonly VulnerabilityState State;
-        /// <summary>True when this Strike brought the enemy to 0 health.</summary>
+        /// <summary>True when this hit brought the enemy to 0 health.</summary>
         public readonly bool Killed;
+        /// <summary>
+        /// True for damage that is not a player Strike and ignores the windows (the reflected darts): never guarded.
+        /// </summary>
+        public readonly bool IsDirect;
 
         /// <summary>Creates an outcome.</summary>
-        public StrikeOutcome(int damage, bool wasCounter, VulnerabilityState state, bool killed = false)
+        public StrikeOutcome(int damage, bool wasCounter, VulnerabilityState state, bool killed = false,
+            bool isDirect = false)
         {
             Damage = damage;
             WasCounter = wasCounter;
             State = state;
             Killed = killed;
+            IsDirect = isDirect;
         }
 
-        /// <summary>True when the enemy guarded (no window): 0 damage.</summary>
-        public bool Guarded => State == VulnerabilityState.Normal;
+        /// <summary>Damage that is not a Strike (the reflected darts, DEV-07 V1), in whatever window the enemy is in.</summary>
+        public static StrikeOutcome Direct(int applied, VulnerabilityState state, bool killed) =>
+            new StrikeOutcome(applied, false, state, killed, isDirect: true);
+
+        /// <summary>True when the enemy guarded a Strike (no window): 0 damage. Never for direct damage.</summary>
+        public bool Guarded => !IsDirect && State == VulnerabilityState.Normal;
 
         /// <summary>Copy with the damage actually removed and whether it killed.</summary>
-        public StrikeOutcome WithApplied(int applied, bool killed) => new StrikeOutcome(applied, WasCounter, State, killed);
+        public StrikeOutcome WithApplied(int applied, bool killed) =>
+            new StrikeOutcome(applied, WasCounter, State, killed, IsDirect);
 
         /// <inheritdoc />
         public override string ToString()
         {
+            if (IsDirect) return $"{Damage} dmg (not a Strike)" + (Killed ? ", killed" : string.Empty);
             if (Guarded) return "guarded (0)";
             string counter = WasCounter ? " COUNTER" : string.Empty;
             string kill = Killed ? ", killed" : string.Empty;

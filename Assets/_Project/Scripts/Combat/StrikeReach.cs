@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Sightless.Combat
@@ -32,5 +33,27 @@ namespace Sightless.Combat
         /// <summary><see cref="Hits(Vector2,int,float,float,Vector2,float,float)"/> for an <see cref="IStrikeTarget"/>.</summary>
         public static bool Hits(Vector2 playerFeet, int facing, float reach, float height, IStrikeTarget target) =>
             target != null && Hits(playerFeet, facing, reach, height, target.Position, target.BodyHalfWidth, target.BodyHeight);
+
+        /// <summary>
+        /// Strikes every living target in reach (first Active frame of <paramref name="strike"/>) and returns how many it
+        /// landed on. <paramref name="scratch"/> takes a copy of the targets first (one that dies leaves the director's
+        /// list); a target that is dead by its turn, killed earlier in the frame, is skipped and not counted (DEV-07 V1).
+        /// </summary>
+        public static int StrikeAll(IReadOnlyList<IStrikeTarget> targets, List<IStrikeTarget> scratch, Vector2 playerFeet,
+            int facing, float reach, float height, StrikeInfo strike, int ordinaryDamage)
+        {
+            scratch.Clear();
+            for (int i = 0; i < targets.Count; i++)
+                if (targets[i].IsAlive && Hits(playerFeet, facing, reach, height, targets[i]))
+                    scratch.Add(targets[i]);
+
+            int landed = 0;
+            foreach (IStrikeTarget target in scratch)
+                if (target.IsAlive
+                    && target.TryReceiveStrike(strike.Kind, strike.Move.Damage, ordinaryDamage, strike.ActiveTime, out _))
+                    landed++;
+            scratch.Clear();
+            return landed;
+        }
     }
 }

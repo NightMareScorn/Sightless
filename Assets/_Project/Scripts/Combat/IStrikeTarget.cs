@@ -28,12 +28,14 @@ namespace Sightless.Combat
 
         /// <summary>
         /// A Strike whose first Active frame is at <paramref name="activeTime"/> reached this target.
-        /// Returns what it did (0 damage when the target guards).
+        /// <paramref name="outcome"/> says what it did (0 damage when the target guards). Returns false, with nothing
+        /// reported, when the target is dead already (killed earlier in the same frame, DEV-07 V1).
         /// </summary>
         /// <param name="kind">Which Strike.</param>
         /// <param name="damage">Damage of the move.</param>
         /// <param name="ordinaryDamage">Damage of a Counter move that is not a Counter for this target.</param>
         /// <param name="activeTime">First Active frame on the game clock.</param>
-        StrikeOutcome ReceiveStrike(StrikeKind kind, int damage, int ordinaryDamage, double activeTime);
+        /// <param name="outcome">What the Strike did; default when it returns false.</param>
+        bool TryReceiveStrike(StrikeKind kind, int damage, int ordinaryDamage, double activeTime, out StrikeOutcome outcome);
     }
 }

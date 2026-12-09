@@ -120,18 +120,10 @@ namespace Sightless.Combat
         private void OnActive(StrikeInfo s)
         {
             if (combat == null || config == null) return;
-
-            // Copy first: a target that dies leaves the list while we iterate.
-            _scratch.Clear();
-            IReadOnlyList<IStrikeTarget> targets = combat.Targets;
-            for (int i = 0; i < targets.Count; i++)
-                if (targets[i].IsAlive && StrikeReach.Hits(Feet, Facing, config.Reach, config.ReachHeight, targets[i]))
-                    _scratch.Add(targets[i]);
-
-            int ordinary = _model.Data.Combo(0).Damage;
-            foreach (IStrikeTarget target in _scratch)
-                target.ReceiveStrike(s.Kind, s.Move.Damage, ordinary, s.ActiveTime);
-            Swung?.Invoke(s, _scratch.Count);
+            // Dead targets (killed earlier this frame, e.g. by the reflected darts) are skipped (V1).
+            int landed = StrikeReach.StrikeAll(combat.Targets, _scratch, Feet, Facing, config.Reach, config.ReachHeight, s,
+                _model.Data.Combo(0).Damage);
+            Swung?.Invoke(s, landed);
         }
 
         private void OnDodgeReleased(double t) => DodgeReleased?.Invoke();

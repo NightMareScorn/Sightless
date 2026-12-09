@@ -52,5 +52,20 @@ namespace Sightless.Tests.Combat
             Assert.AreEqual("Dart Thrower  HP 0/25  dead",
                 CombatDebugReadout.EnemyLine("Dart Thrower", true, 0, 25, VulnerabilityState.Normal, 0, false, false));
         }
+
+        [Test]
+        public void StruckLine_ReflectedDarts_IsDamageNotAGuardedStrike()
+        {
+            string line = CombatDebugReadout.StruckLine("Dart Thrower",
+                StrikeOutcome.Direct(10, VulnerabilityState.Normal, killed: true));
+            Assert.AreEqual("[Damage] Dart Thrower: 10 dmg (not a Strike), killed", line);
+        }
+
+        [Test]
+        public void StruckLine_GuardedStrike_IsStrike()
+        {
+            string line = CombatDebugReadout.StruckLine("Saber Bandit", new StrikeOutcome(0, false, VulnerabilityState.Normal));
+            Assert.AreEqual("[Strike] Saber Bandit: guarded (0)", line);
+        }
     }
 }
