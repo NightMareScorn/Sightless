@@ -185,7 +185,7 @@ namespace Sightless.Combat
             // Below the HUD (top-left, DEV-08).
             GUILayout.BeginArea(new Rect(10, 30 + HudHeight, 1100, 128 + (lines + enemyCount + 3) * 24));
             GUILayout.Label("DEV-08 Combat Sandbox   F1: close eyes   F2: force next Partial   1/2/3: Saber / Spear / Darts " +
-                            "on-off   0: respawn all   F5: -20 HP   F6: full HP + Tea   F7: Tea 0   E: Tea   Δ > 0 = early", _style);
+                            "on-off   0: respawn all   F5: -20 HP   F6: full HP + Tea   F7: Tea 0   Q: Tea   Δ > 0 = early", _style);
             GUILayout.Label(VitalsLine(), _style);
             if (combat != null && combat.Resolver != null && combat.Resolver.ForceNextPartial)
                 GUILayout.Label("F2 ARMED: next correct answer = Partial", _style);
