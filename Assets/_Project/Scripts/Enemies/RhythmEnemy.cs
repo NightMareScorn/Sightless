@@ -285,12 +285,12 @@ namespace Sightless.Enemies
                 if (p.PlaysTell1)
                 {
                     CueMix tell1 = CueSpatializer.ForEnemy(dx, offset.magnitude, sideSign, spatial, attack.TellVolumeDb,
-                        AttackDefinition.RandomPitch(attack.PitchVariation, _rng));
+                        AttackDefinition.RandomPitch(attack.PitchVariation, _rng), attack.MinTellLowPassHz);
                     cues.Tell1 = scheduler.Schedule(VariantPicker.Pick(attack.Tell1Clips, ref _lastTell1, (float)_rng.NextDouble()),
                         p.ActiveTime - attack.LeadTimeSeconds, tell1);
                 }
                 CueMix tell2 = CueSpatializer.ForEnemy(dx, offset.magnitude, sideSign, spatial, attack.TellVolumeDb,
-                    AttackDefinition.RandomPitch(attack.PitchVariation, _rng));
+                    AttackDefinition.RandomPitch(attack.PitchVariation, _rng), attack.MinTellLowPassHz);
                 cues.Tell2 = scheduler.Schedule(VariantPicker.Pick(attack.Tell2Clips, ref _lastTell2, (float)_rng.NextDouble()),
                     p.ActiveTime - attack.Tell2OffsetSeconds, tell2);
             }

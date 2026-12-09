@@ -43,6 +43,10 @@ namespace Sightless.Combat
         [Tooltip("Tell volume in dB before distance attenuation. Tells are never ducked (GDD 3.4).")]
         [SerializeField, Range(-24f, 6f)] private float tellVolumeDb = 0f;
 
+        [Tooltip("Lowest low-pass cutoff the distance filter may reach for this attack's sounds (Hz). GDD 3.3: the " +
+                 "filter must not swallow the tell. Darts 10000, Spear 5000 (Tell 2 at 2-4 kHz), Saber 2000 (the plain curve).")]
+        [SerializeField, Range(0f, 22000f)] private float minTellLowPassHz = 2000f;
+
         [Header("Outcome")]
         [Tooltip("Damage to the player when it connects. GDD 2.6: normal attack 20, boss heavy 40.")]
         [SerializeField, Min(0)] private int damage = 20;
@@ -83,6 +87,8 @@ namespace Sightless.Combat
         public float PitchVariation => pitchVariation;
         /// <summary>Tell volume (dB).</summary>
         public float TellVolumeDb => tellVolumeDb;
+        /// <summary>Floor of the distance low-pass for this attack's sounds (Hz).</summary>
+        public float MinTellLowPassHz => minTellLowPassHz;
         /// <summary>Damage on hit.</summary>
         public int Damage => damage;
         /// <summary>True when the response must face the attacker.</summary>

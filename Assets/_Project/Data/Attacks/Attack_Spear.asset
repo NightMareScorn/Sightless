@@ -24,6 +24,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: ab44d8dfb3ac4c2cb8f3645d5165f245, type: 3}
   pitchVariation: 0.03
   tellVolumeDb: -4
+  minTellLowPassHz: 5000
   damage: 20
   requiresFacing: 0
   reachShape: 0

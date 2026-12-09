@@ -48,6 +48,25 @@ namespace Sightless.Tests.Combat
             Assert.AreEqual(FAR_DB * 0.5f, CueSpatializer.GainDb((NEAR + FAR) * 0.5f, Gdd), TOL);
         }
 
+        [TestCase(10000f)] // Darts (DEV-07 S4)
+        [TestCase(5000f)]  // Spear: Tell 2 at 2-4 kHz
+        public void Cutoff_WithFloor_NeverBelowTheFloor_VolumeStillDrops(float floor)
+        {
+            CueMix far = CueSpatializer.ForEnemy(-FAR, FAR, -1, Gdd, 0f, 1f, floor);
+            Assert.AreEqual(floor, far.LowpassHz, 0.5f, "the GDD curve gives 2 kHz at 12 u; the floor wins");
+            Assert.AreEqual(FAR_DB, far.VolumeDb, TOL, "distance attenuation unchanged");
+
+            CueMix near = CueSpatializer.ForEnemy(-NEAR, NEAR, -1, Gdd, 0f, 1f, floor);
+            Assert.AreEqual(22000f, near.LowpassHz, 0.5f, "above the floor the curve is unchanged");
+        }
+
+        [Test]
+        public void Cutoff_SaberFloor2k_IsThePlainCurve()
+        {
+            for (float d = 0f; d <= FAR + 2f; d += 0.5f)
+                Assert.AreEqual(CueSpatializer.CutoffHz(d, Gdd), CueSpatializer.CutoffHz(d, Gdd, 2000f), 0.5f, $"d = {d}");
+        }
+
         [Test]
         public void Cutoff_EndPoints()
         {

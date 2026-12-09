@@ -113,7 +113,9 @@ namespace Sightless.Enemies
             if (scheduler == null || s.ReturnClip == null) return;
             Vector2 offset = Position - _flightFrom;
             SpatialAudioSettings spatial = cfg != null ? cfg.Spatial : SpatialAudioSettings.GddDefault;
-            CueMix target = CombatFeedbackAudio.EnemyMix(spatial, cfg != null && cfg.SwapStereo, offset, s.ReturnVolumeDb);
+            // Same low-pass floor as the Darts tells (GDD 3.3, S4).
+            CueMix target = CombatFeedbackAudio.EnemyMix(spatial, cfg != null && cfg.SwapStereo, offset, s.ReturnVolumeDb,
+                Attack != null ? Attack.MinTellLowPassHz : 0f);
             _returnPanSign = target.Pan;
             // Starts in the centre (the darts leave the player) and slides toward the thrower.
             _returnCue = scheduler.Schedule(s.ReturnClip, _flight.LaunchTime,

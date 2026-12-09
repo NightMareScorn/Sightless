@@ -48,11 +48,13 @@ namespace Sightless.Audio
         /// Mix of a sound coming from an enemy at <paramref name="enemyOffset"/> (enemy − player, units): the
         /// GDD 3.3 rules of the tells, so the Stagger is heard where the enemy stands.
         /// </summary>
-        public static CueMix EnemyMix(in SpatialAudioSettings spatial, bool swapStereo, Vector2 enemyOffset, float volumeDb)
+        /// <param name="minCutoffHz">Floor of the distance low-pass (GDD 3.3, S4); 0 = none.</param>
+        public static CueMix EnemyMix(in SpatialAudioSettings spatial, bool swapStereo, Vector2 enemyOffset, float volumeDb,
+            float minCutoffHz = 0f)
         {
             float dx = swapStereo ? -enemyOffset.x : enemyOffset.x;
             int sign = (enemyOffset.x < 0f ? -1 : 1) * (swapStereo ? -1 : 1);
-            return CueSpatializer.ForEnemy(dx, enemyOffset.magnitude, sign, spatial, volumeDb);
+            return CueSpatializer.ForEnemy(dx, enemyOffset.magnitude, sign, spatial, volumeDb, 1f, minCutoffHz);
         }
 
         private void OnEnemyStaggered(IStrikeTarget target)
