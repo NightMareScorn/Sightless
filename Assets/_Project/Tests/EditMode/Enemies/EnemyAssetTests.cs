@@ -47,16 +47,18 @@ namespace Sightless.Tests.Enemies
             Assert.AreEqual(0.6f, profile.Windows.OpeningSeconds, EPS);
         }
 
-        [TestCase("Attack_Saber.asset", AttackReachShape.Front, 2f, 2000f)]
-        [TestCase("Attack_Spear.asset", AttackReachShape.Front, 3f, 5000f)]
-        [TestCase("Attack_Darts.asset", AttackReachShape.AroundAimPoint, 1.5f, 10000f)]
-        public void Attack_HasGddReach_AndTellLowPassFloor(string file, AttackReachShape shape, float reach, float floorHz)
+        [TestCase("Attack_Saber.asset", AttackReachShape.Front, 2f, 2000f, 0f)]
+        [TestCase("Attack_Spear.asset", AttackReachShape.Front, 3f, 5000f, 0f)]
+        [TestCase("Attack_Darts.asset", AttackReachShape.AroundAimPoint, 1.5f, 10000f, 10f)]
+        public void Attack_HasGddReach_TellLowPassFloor_AndMaxRange(string file, AttackReachShape shape, float reach,
+            float floorHz, float maxRange)
         {
-            // DEV-07 S3b (GDD 2.3, 5.6) and S4 (GDD 3.3).
+            // DEV-07 S3b (GDD 2.3, 5.6), S4 (GDD 3.3), T2 (Darts thrown from at most 10 u).
             var attack = Load<AttackDefinition>(ATTACKS + file);
             Assert.AreEqual(shape, attack.ReachShape);
             Assert.AreEqual(reach, attack.ReachUnits, EPS);
             Assert.AreEqual(floorHz, attack.MinTellLowPassHz, EPS);
+            Assert.AreEqual(maxRange, attack.MaxRangeUnits, EPS);
         }
 
         [Test]

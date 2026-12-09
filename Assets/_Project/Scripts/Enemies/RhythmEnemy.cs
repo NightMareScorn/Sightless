@@ -23,9 +23,13 @@ namespace Sightless.Enemies
     /// only once this enemy has the turn.
     /// </para>
     /// <para>
+    /// An attack with a maximum range (Darts 10 u, T2) is not started while the player is farther away: the enemy
+    /// skips its turn.
+    /// </para>
+    /// <para>
     /// Reach (GDD 2.3, 5.6; DEV-07 S3b): each attack is registered with a reach test the resolver asks once at T.
     /// A Front attack lands on the side the enemy faced when it was planned; a thrown attack is aimed at where the
-    /// player stood when its Tell 2 started. Out of reach = Miss for both sides (no Hit, no window, no result sound).
+    /// player stood at its Tell 1 (T2). Out of reach = Miss for both sides (no Hit, no window, no result sound).
     /// </para>
     /// Subclasses change what a Perfect or a Partial does (<see cref="OnPerfect"/>, <see cref="OnPartial"/>).
     /// The visual is a placeholder tinted by phase; it shows white ("revealed") only while staggered (GDD 4.1).
@@ -67,6 +71,7 @@ namespace Sightless.Enemies
         private EnemyHealth _health;
         private EnemyVulnerability _vulnerability;
         private System.Random _rng;
+        private bool _loggedOutOfRange;
         private int _lastTell1 = -1;
         private int _lastTell2 = -1;
         private bool _started;
@@ -237,6 +242,12 @@ namespace Sightless.Enemies
             AttackTokenScheduler turns = combat.AttackTurns;
             if (turns == null)
             {
+                if (!PlayerWithinRange)
+                {
+                    if (_planner.IsDue(now)) LogOutOfRange();
+                    return;
+                }
+                _loggedOutOfRange = false;
                 if (_planner.TryPlanCombo(now, _planned))
                     foreach (PlannedAttack p in _planned) PlanAttack(p);
                 return;
@@ -244,6 +255,14 @@ namespace Sightless.Enemies
 
             // Attack turns (GDD 5.6): wait for the turn, then plan the combo at the Tell 1 it grants.
             if (!_planner.IsDue(now)) return;
+            if (!PlayerWithinRange)
+            {
+                // Too far to throw (T2): skip the turn and let another enemy have it.
+                turns.Release(this, now);
+                LogOutOfRange();
+                return;
+            }
+            _loggedOutOfRange = false;
             double ahead = rhythm.ScheduleAheadSeconds;
             turns.Request(this, _planner.DesiredTell1 - ahead);
             if (!turns.TryTake(this, now, _planner.DesiredTell1, ahead, out double tell1)) return;
@@ -271,14 +290,26 @@ namespace Sightless.Enemies
             return c;
         }
 
-        /// <summary>A thrown attack is aimed at where the player stands when its Tell 2 starts (the throw).</summary>
+        /// <summary>True when the player is within this attack's maximum range (no limit when it has none).</summary>
+        private bool PlayerWithinRange =>
+            combat == null || combat.Player == null
+            || AttackReach.WithinRange(transform.position.x, PlayerCenterX, attack.MaxRangeUnits);
+
+        private void LogOutOfRange()
+        {
+            if (_loggedOutOfRange) return;
+            _loggedOutOfRange = true;
+            Debug.Log($"[{GetType().Name}] {name}: player farther than {attack.MaxRangeUnits:0.#} u, skips its turn.", this);
+        }
+
+        /// <summary>A thrown attack is aimed at where the player stands at its Tell 1 (T2).</summary>
         private void CaptureAimPoints(double now)
         {
             if (attack.ReachShape != AttackReachShape.AroundAimPoint) return;
             for (int i = 0; i < _live.Count; i++)
             {
                 IncomingAttack a = _live.AttackAt(i);
-                if (!_aimX.ContainsKey(a) && now >= a.ActiveTime - attack.Tell2OffsetSeconds)
+                if (!_aimX.ContainsKey(a) && now >= AttackReach.AimTime(a.ActiveTime, a.LeadTime))
                     _aimX[a] = PlayerCenterX;
             }
         }

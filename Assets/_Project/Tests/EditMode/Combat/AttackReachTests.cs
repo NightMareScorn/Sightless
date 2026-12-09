@@ -208,6 +208,72 @@ namespace Sightless.Tests.Combat
         }
 
         [Test]
+        public void Darts_AimIsTakenAtTell1_NotAtTell2()
+        {
+            // Arrange: Darts Tell 1 is 1.0 s before T, Tell 2 only 0.112 s (too late for a 0.3 s roll to escape).
+            const double lead = 1.0;
+
+            // Act
+            double aimTime = AttackReach.AimTime(T, lead);
+
+            // Assert
+            Assert.AreEqual(T - lead, aimTime, 1e-9);
+        }
+
+        [Test]
+        public void Darts_Roll4UnitsAfterTell1_IsMissAtT()
+        {
+            // Arrange: the player stands at -2 at Tell 1 (aim), then rolls 4 u away before T.
+            const float aim = -2f;
+            Register(DARTS);
+            _inReach = AttackReach.NearAimPoint(aim, aim + ROLL, DARTS_SPREAD, PLAYER_HALF);
+
+            // Act
+            TickAt(T);
+
+            // Assert
+            Assert.AreEqual(1, _judged.Count);
+            Assert.AreEqual(CombatResult.Miss, _judged[0].Result);
+        }
+
+        [Test]
+        public void Darts_StandingStillAfterTell1_IsAnUnansweredHit()
+        {
+            // Arrange
+            const float aim = -2f;
+            Register(DARTS);
+            _inReach = AttackReach.NearAimPoint(aim, aim, DARTS_SPREAD, PLAYER_HALF);
+
+            // Act
+            TickAt(T + 0.5);
+
+            // Assert
+            Assert.AreEqual(CombatResult.Hit, _judged[0].Result);
+        }
+
+        [TestCase(6f, true)]
+        [TestCase(10f, true)]
+        [TestCase(10.05f, false)]
+        [TestCase(14f, false)]
+        public void Darts_ThrowsOnlyWithin10Units(float distance, bool throws)
+        {
+            // Arrange: thrower at -8 (sandbox), player to its right.
+            const float thrower = -8f;
+
+            // Act
+            bool result = AttackReach.WithinRange(thrower, thrower + distance, 10f);
+
+            // Assert
+            Assert.AreEqual(throws, result);
+        }
+
+        [Test]
+        public void NoMaxRange_AlwaysAttacks()
+        {
+            Assert.IsTrue(AttackReach.WithinRange(0f, 100f, 0f));
+        }
+
+        [Test]
         public void Darts_StandingStill_StrikeOnTimeIsPerfect()
         {
             Register(DARTS);

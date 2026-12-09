@@ -60,8 +60,8 @@ namespace Sightless.Combat
         /// </summary>
         Front = 0,
         /// <summary>
-        /// Thrown: aimed at where the player stood when Tell 2 started (the throw) and spread ± the reach around that
-        /// point, plus the player's half body. Darts ± 1.5 u.
+        /// Thrown: aimed at where the player stood at Tell 1 (the thrower takes aim and swings, DEV-07 T2) and spread
+        /// ± the reach around that point, plus the player's half body. Darts ± 1.5 u.
         /// </summary>
         AroundAimPoint = 1,
     }
@@ -86,6 +86,20 @@ namespace Sightless.Combat
         /// <summary>True when the player is within <paramref name="spread"/> + its half width of the aim point.</summary>
         public static bool NearAimPoint(float aimX, float playerX, float spread, float playerHalfWidth) =>
             Mathf.Abs(playerX - aimX) <= spread + playerHalfWidth + EPSILON;
+
+        /// <summary>
+        /// When a thrown attack takes its aim (GDD 2.3, DEV-07 T2): at Tell 1, i.e. <paramref name="leadFromTell1"/>
+        /// before T, not at Tell 2. A roll after hearing Tell 1 can leave the spread.
+        /// </summary>
+        public static double AimTime(double activeTime, double leadFromTell1) => activeTime - leadFromTell1;
+
+        /// <summary>
+        /// True when an enemy with a maximum range (<paramref name="maxRange"/> u, |dx| centre to centre; 0 = no limit)
+        /// may start an attack on a player at <paramref name="playerX"/>. Dart Thrower: 10 u (GDD 2.3, 5.6, T2); farther
+        /// away it skips its turn.
+        /// </summary>
+        public static bool WithinRange(float enemyX, float playerX, float maxRange) =>
+            maxRange <= 0f || Mathf.Abs(playerX - enemyX) <= maxRange + EPSILON;
 
         /// <summary>One test for either shape (<paramref name="aimX"/> is used only by <see cref="AttackReachShape.AroundAimPoint"/>).</summary>
         public static bool IsInReach(AttackReachShape shape, float reach, float enemyX, int enemyFacing,

@@ -27,6 +27,7 @@ MonoBehaviour:
   requiresFacing: 1
   reachShape: 1
   reachUnits: 1.5
+  maxRangeUnits: 10
   perfectResultClips:
   - {fileID: 8300000, guid: 95a13fb61d6c4e0fab29b657ea1c4423, type: 3}
   partialResultClips:
