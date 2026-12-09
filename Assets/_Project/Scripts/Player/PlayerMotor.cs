@@ -138,6 +138,29 @@ namespace Sightless.Player
         /// <summary>Sets whether Down is held. Held long enough on a one-way platform, it drops through (GDD 2.9).</summary>
         public void SetDownHeld(bool held) => _downHeld = held;
 
+        /// <summary>
+        /// True while frozen (DEV-08: the death time, the move back to SafeGround): no movement, no gravity, input ignored.
+        /// </summary>
+        public bool IsFrozen { get; private set; }
+
+        /// <summary>Stops the Disciple where it is: velocity and any action cleared, fixed steps skipped until <see cref="Unfreeze"/>.</summary>
+        public void Freeze()
+        {
+            IsFrozen = true;
+            _jumpPressed = false;
+            _dodgePressed = false;
+            if (_model != null) _model.ResetState(grounded: _model.IsGrounded);
+            if (_caster != null) _caster.IgnoreRollThroughBodies = false;
+        }
+
+        /// <summary>Moves again from rest (after a respawn or a move to SafeGround).</summary>
+        public void Unfreeze()
+        {
+            IsFrozen = false;
+            _jumpPressed = false;
+            _dodgePressed = false;
+        }
+
         /// <summary>Moves the feet to <paramref name="feetPosition"/> and clears velocity and any action, e.g. on respawn.</summary>
         public void Teleport(Vector2 feetPosition)
         {
@@ -183,6 +206,7 @@ namespace Sightless.Player
 
         private void FixedUpdate()
         {
+            if (IsFrozen) return;
             var input = new MovementInput
             {
                 MoveX = _moveX,
