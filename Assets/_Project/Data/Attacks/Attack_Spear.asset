@@ -26,6 +26,8 @@ MonoBehaviour:
   tellVolumeDb: -4
   damage: 20
   requiresFacing: 0
+  reachShape: 0
+  reachUnits: 3
   perfectResultClips:
   - {fileID: 8300000, guid: b0f9647bb9f1414899ce34a1896f4d0a, type: 3}
   partialResultClips:

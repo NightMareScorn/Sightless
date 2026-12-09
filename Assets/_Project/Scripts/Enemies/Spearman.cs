@@ -31,6 +31,7 @@ namespace Sightless.Enemies
         [SerializeField] private Transform spear;
 
         private PlayerMotor _playerMotor;
+        private IncomingAttack _pulledThrough;
         private int _facing = -1;
 
         /// <summary>1 facing right, -1 facing left (frozen during a Stagger: its back is to the player).</summary>
@@ -42,18 +43,21 @@ namespace Sightless.Enemies
             if (Combat != null && Combat.Player != null) _playerMotor = Combat.Player.GetComponent<PlayerMotor>();
         }
 
-        protected override void OnPerfect(in JudgementRecord r, bool isLastHit)
+        /// <summary>The roll is pulled at the press, not when the thrust lands: it has to start that way.</summary>
+        protected override void OnAnswered(in JudgementRecord r)
         {
-            if (_playerMotor != null)
-            {
-                float distance = _playerMotor.RequestDodgeThrough(Position.x, BodyHalfWidth, rollBehindMargin,
-                    maxPullDistance);
-                Debug.Log(distance > 0f
-                    ? $"[Spearman] {name}: roll sent through and behind ({distance:0.0} u)."
-                    : $"[Spearman] {name}: Perfect Dodge, normal roll (away, farther than {maxPullDistance:0.#} u, or in the air).", this);
-            }
-            base.OnPerfect(r, isLastHit);
+            if (r.Result != CombatResult.Perfect || _playerMotor == null) return;
+            float distance = _playerMotor.RequestDodgeThrough(Position.x, BodyHalfWidth, rollBehindMargin,
+                maxPullDistance);
+            Debug.Log(distance > 0f
+                ? $"[Spearman] {name}: roll sent through and behind ({distance:0.0} u)."
+                : $"[Spearman] {name}: Perfect Dodge, normal roll (away, farther than {maxPullDistance:0.#} u, or in the air).", this);
+            if (distance > 0f) _pulledThrough = r.Attack;
         }
+
+        /// <summary>A roll pulled through the Spearman answers its thrust wherever it is at T (GDD 5.6).</summary>
+        protected override bool IsPlayerInReach(IncomingAttack a, int facing) =>
+            (a != null && ReferenceEquals(a, _pulledThrough)) || base.IsPlayerInReach(a, facing);
 
         protected override void LateUpdate()
         {

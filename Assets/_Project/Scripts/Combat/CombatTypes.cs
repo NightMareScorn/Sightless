@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 
 namespace Sightless.Combat
 {
@@ -42,6 +43,56 @@ namespace Sightless.Combat
         /// does not extend the lockout and does not count for anti-mash.
         /// </summary>
         Ignored = 4,
+        /// <summary>
+        /// The player was out of the attack's reach when it landed (T): it missed both ways (GDD 2.3, 5.6; DEV-07
+        /// S3b). No damage, no Perfect or Partial even if a press was on time, no Stagger, no Opening and no result
+        /// sound (only the attack's own tells were heard).
+        /// </summary>
+        Miss = 5,
+    }
+
+    /// <summary>Where an attack can land (GDD 2.3, 5.6).</summary>
+    public enum AttackReachShape
+    {
+        /// <summary>
+        /// A blade or a spear: lands on the side the enemy faces (fixed when the attack is planned), out to the reach
+        /// plus both half bodies, |dx| centre to centre. Saber 2 u, Spear 3 u.
+        /// </summary>
+        Front = 0,
+        /// <summary>
+        /// Thrown: aimed at where the player stood when Tell 2 started (the throw) and spread ± the reach around that
+        /// point, plus the player's half body. Darts ± 1.5 u.
+        /// </summary>
+        AroundAimPoint = 1,
+    }
+
+    /// <summary>Pure reach tests of GDD 2.3 / 5.6 (DEV-07 S3b). x values are body centres, in units.</summary>
+    public static class AttackReach
+    {
+        private const float EPSILON = 1e-4f;
+
+        /// <summary>
+        /// True when the player is on the side the enemy faces (<paramref name="enemyFacing"/>: 1 right, -1 left)
+        /// and |dx| ≤ reach + both half widths. A player exactly at the enemy's centre counts as in front.
+        /// </summary>
+        public static bool InFront(float enemyX, int enemyFacing, float playerX, float reach, float enemyHalfWidth,
+            float playerHalfWidth)
+        {
+            float dx = playerX - enemyX;
+            if (dx * (enemyFacing < 0 ? -1f : 1f) < -EPSILON) return false; // behind it
+            return Mathf.Abs(dx) <= reach + enemyHalfWidth + playerHalfWidth + EPSILON;
+        }
+
+        /// <summary>True when the player is within <paramref name="spread"/> + its half width of the aim point.</summary>
+        public static bool NearAimPoint(float aimX, float playerX, float spread, float playerHalfWidth) =>
+            Mathf.Abs(playerX - aimX) <= spread + playerHalfWidth + EPSILON;
+
+        /// <summary>One test for either shape (<paramref name="aimX"/> is used only by <see cref="AttackReachShape.AroundAimPoint"/>).</summary>
+        public static bool IsInReach(AttackReachShape shape, float reach, float enemyX, int enemyFacing,
+            float enemyHalfWidth, float aimX, float playerX, float playerHalfWidth) =>
+            shape == AttackReachShape.AroundAimPoint
+                ? NearAimPoint(aimX, playerX, reach, playerHalfWidth)
+                : InFront(enemyX, enemyFacing, playerX, reach, enemyHalfWidth, playerHalfWidth);
     }
 
     /// <summary>Why an attack resolved as <see cref="CombatResult.Hit"/>.</summary>
@@ -117,8 +168,10 @@ namespace Sightless.Combat
     /// </summary>
     public sealed class IncomingAttack
     {
-        internal IncomingAttack(int id, AttackSpec spec, CombatSide side, double activeTime, double leadTime, object source)
+        internal IncomingAttack(int id, AttackSpec spec, CombatSide side, double activeTime, double leadTime, object source,
+            Func<bool> inReach)
         {
+            InReach = inReach;
             Id = id;
             Spec = spec;
             Side = side;
@@ -143,6 +196,17 @@ namespace Sightless.Combat
         public bool IsResolved { get; internal set; }
         /// <summary>True if it was cancelled (e.g. the enemy was staggered) rather than judged.</summary>
         public bool IsCancelled { get; internal set; }
+        /// <summary>
+        /// Asked once, when the attack lands (T): is the player within reach? Null = always (no reach rule).
+        /// Out of reach turns the attack into a <see cref="CombatResult.Miss"/> (DEV-07 S3b).
+        /// </summary>
+        public Func<bool> InReach { get; }
+        /// <summary>True once the reach was checked at T.</summary>
+        public bool ReachChecked { get; internal set; }
+        /// <summary>True when a press answered the attack before T and its result waits for the reach check.</summary>
+        public bool IsAwaitingReach { get; internal set; }
+        /// <summary>The result held until T (valid while <see cref="IsAwaitingReach"/>).</summary>
+        internal JudgementRecord Provisional { get; set; }
         /// <summary>Δ of the most recent press that was too early for this attack, or NaN.</summary>
         public double LastEarlyDelta { get; internal set; } = double.NaN;
     }
@@ -201,6 +265,8 @@ namespace Sightless.Combat
         /// <inheritdoc />
         public override string ToString()
         {
+            if (Result == CombatResult.Miss)
+                return $"MISS  {(Attack == null ? "no attack" : $"{Attack.Spec.Name} from {Attack.Side}")}  out of reach (miss)";
             string attack = Attack == null ? "no attack" : $"{Attack.Spec.Name} from {Attack.Side}";
             string press = Response.HasValue ? $"{Response.Value} facing {PressSide}" : "no press";
             string delta = HasDelta ? $"Δ {(DeltaMs >= 0 ? "+" : "")}{DeltaMs} ms" : "Δ n/a";

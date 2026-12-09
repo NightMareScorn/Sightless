@@ -25,3 +25,5 @@ MonoBehaviour:
   pitchVariation: 0.03
   tellVolumeDb: -4
   damage: 20
+  reachShape: 0
+  reachUnits: 2

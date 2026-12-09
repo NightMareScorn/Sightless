@@ -68,10 +68,11 @@ namespace Sightless.Enemies
             Transform player = Combat.Player;
             _flightFrom = player != null ? (Vector2)player.position : Position;
             float distance = Vector2.Distance(_flightFrom, Position);
-            _flight.Start(r.PressTime, distance);
+            // The Perfect is final only once the volley lands (T, reach check, DEV-07 S3b): the darts leave from then.
+            _flight.Start(r.ResolvedAt, distance);
             ScheduleReturnSound(distance);
             Debug.Log($"[DartThrower] {name}: darts reflected, {distance:0.0} u, arriving in " +
-                      $"{_flight.ArrivalTime - r.PressTime:0.000} s.", this);
+                      $"{_flight.ArrivalTime - r.ResolvedAt:0.000} s.", this);
         }
 
         protected override void Update()

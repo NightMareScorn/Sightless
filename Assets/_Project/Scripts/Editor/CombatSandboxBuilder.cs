@@ -13,7 +13,7 @@ namespace Sightless.EditorTools
 {
     /// <summary>
     /// Builds the combat test room Sandbox/CombatSandbox (DEV-05, DEV-07): the player with a Saber Bandit at
-    /// x = −4, a Spearman at +3 and a Dart Thrower at −8 (plan Q15, GDD 5.6; only the Saber Bandit is on at start, keys
+    /// x = −1.8, a Spearman at +2.5 and a Dart Thrower at −8 (DEV-07 S3b, S5: inside each reach; only the Saber Bandit is on at start, keys
     /// 1/2/3 switch them, 0 respawns all), the combat director, cue scheduler, result sounds, the player's
     /// Strike, the readout (health and damage windows) and the F1 "eyes closed" blackout. Data assets in Data/Attacks are created only when missing
     /// (tuned values survive) and empty clip slots are filled with the placeholder SFX from
@@ -53,8 +53,8 @@ namespace Sightless.EditorTools
 
         private static readonly Color VOID = new Color32(0x0b, 0x0a, 0x12, 0xff);
         private static readonly Vector2 PLAYER_SPAWN = new Vector2(0f, 0.01f);
-        private const float SABER_X = -4f;     // |dx| = 4 u → |pan| = 0.8 (GDD 3.3)
-        private const float SPEAR_X = 3f;      // the thrust reaches 3 u (GDD 2.3)
+        private const float SABER_X = -1.8f;   // inside the Saber's 2 u reach (GDD 5.6, DEV-07 S3b)
+        private const float SPEAR_X = 2.5f;    // inside the 3 u thrust and the 4 u pull-through (GDD 5.6)
         private const float DARTS_X = -8f;     // throws from 6-10 u (GDD 5.6)
         private const float SPEAR_PHASE = 2f;  // with all three on, the attacks interleave at first
         private const float DARTS_PHASE = 1.2f;

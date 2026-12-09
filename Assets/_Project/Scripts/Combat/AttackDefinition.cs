@@ -50,6 +50,14 @@ namespace Sightless.Combat
         [Tooltip("The response must face the attacker (GDD 2.3). Spear: false, a Dodge works facing either way.")]
         [SerializeField] private bool requiresFacing = true;
 
+        [Header("Reach (GDD 2.3, 5.6)")]
+        [Tooltip("Front: lands on the side the enemy faces (Saber, Spear). Around Aim Point: thrown at where the " +
+                 "player stood when Tell 2 started, spread around it (Darts). Out of reach at T = the attack misses.")]
+        [SerializeField] private AttackReachShape reachShape = AttackReachShape.Front;
+        [Tooltip("Front: reach in front of the enemy (u), plus both half bodies, |dx| centre to centre. Saber 2, Spear 3. " +
+                 "Around Aim Point: spread ± around the aim point (u), plus the player's half body. Darts 1.5.")]
+        [SerializeField, Min(0f)] private float reachUnits = 2f;
+
         [Header("Result sounds of this attack (GDD 3.5; empty = the shared Parry sounds)")]
         [Tooltip("Played instead of the clang + ring + sparks on a Perfect (no streak pitch). " +
                  "Spear: the roll past the spear; Darts: three darts cut down. One variant is picked per Perfect.")]
@@ -79,6 +87,10 @@ namespace Sightless.Combat
         public int Damage => damage;
         /// <summary>True when the response must face the attacker.</summary>
         public bool RequiresFacing => requiresFacing;
+        /// <summary>How the reach is measured.</summary>
+        public AttackReachShape ReachShape => reachShape;
+        /// <summary>Reach (Front) or spread around the aim point (u).</summary>
+        public float ReachUnits => reachUnits;
         /// <summary>Perfect sounds of this attack; empty = the shared Parry sounds.</summary>
         public IReadOnlyList<AudioClip> PerfectResultClips => perfectResultClips;
         /// <summary>Partial sounds of this attack; empty = the shared Parry sounds.</summary>

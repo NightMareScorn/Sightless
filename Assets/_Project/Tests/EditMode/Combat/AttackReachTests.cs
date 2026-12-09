@@ -1,0 +1,231 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using Sightless.Combat;
+using Sightless.Enemies;
+
+namespace Sightless.Tests.Combat
+{
+    /// <summary>
+    /// DEV-07 S3b (GDD 2.3, 5.6): an attack whose target is out of reach when it lands (T) misses both ways: no Hit,
+    /// no Perfect or Partial even after an on-time press, so no Stagger and no Opening. In reach, nothing changes
+    /// except that a press made before T gets its final result at T.
+    /// </summary>
+    public class AttackReachTests
+    {
+        private const double T = 10.0;
+        private const int DAMAGE = 20;
+        private const float PLAYER_HALF = 0.3f;
+        private const float ENEMY_HALF = 0.4f;
+        private const float SABER_REACH = 2f;
+        private const float SPEAR_REACH = 3f;
+        private const float DARTS_SPREAD = 1.5f;
+        private const float ROLL = 4f;
+
+        private static readonly AttackSpec SABER = new AttackSpec("Saber", CombatResponse.Parry, DAMAGE);
+        private static readonly AttackSpec SPEAR = new AttackSpec("Spear", CombatResponse.Dodge, DAMAGE, requiresFacing: false);
+        private static readonly AttackSpec DARTS = new AttackSpec("Darts", CombatResponse.Strike, DAMAGE);
+
+        private FakeClock _clock;
+        private CombatResolver _resolver;
+        private List<JudgementRecord> _judged;
+        private List<JudgementRecord> _answered;
+        private bool _inReach;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _clock = new FakeClock(T - 1.0);
+            _resolver = new CombatResolver(_clock, JudgementWindows.GddDefault);
+            _judged = new List<JudgementRecord>();
+            _answered = new List<JudgementRecord>();
+            _resolver.Judged += r => _judged.Add(r);
+            _resolver.Answered += r => _answered.Add(r);
+            _inReach = true;
+        }
+
+        private IncomingAttack Register(AttackSpec spec, CombatSide side = CombatSide.Left) =>
+            _resolver.RegisterAttack(spec, side, T, 1.0, null, () => _inReach);
+
+        private void TickAt(double t)
+        {
+            _clock.Now = t;
+            _resolver.Tick();
+        }
+
+        private JudgementRecord Press(CombatResponse response, CombatSide facing, double t)
+        {
+            _clock.Now = t;
+            return _resolver.Submit(response, facing, t);
+        }
+
+        // ---------- resolver ----------
+
+        [Test]
+        public void OutOfReach_NoPress_IsMiss_NeverAHit()
+        {
+            Register(SABER);
+            _inReach = false;
+
+            TickAt(T);
+            TickAt(T + 1.0);
+
+            Assert.AreEqual(1, _judged.Count);
+            Assert.AreEqual(CombatResult.Miss, _judged[0].Result);
+            Assert.AreEqual(0, _resolver.PendingAttacks.Count);
+        }
+
+        [Test]
+        public void OutOfReach_PerfectPressBeforeT_IsMiss_NoPerfectRaised()
+        {
+            Register(SABER);
+            JudgementRecord atPress = Press(CombatResponse.Parry, CombatSide.Left, T - 0.05);
+            Assert.AreEqual(CombatResult.Perfect, atPress.Result, "provisional at the press");
+            Assert.AreEqual(0, _judged.Count, "nothing final before T");
+
+            _inReach = false; // e.g. the roll carried the player away
+            TickAt(T);
+
+            Assert.AreEqual(1, _judged.Count);
+            Assert.AreEqual(CombatResult.Miss, _judged[0].Result, "no Perfect, so no Stagger and no Opening");
+            Assert.AreEqual(CombatResponse.Parry, _judged[0].Response);
+            Assert.AreEqual(1, _answered.Count, "the press itself was seen");
+        }
+
+        [Test]
+        public void InReach_PerfectPressBeforeT_IsPerfectAtT()
+        {
+            Register(SABER);
+            Press(CombatResponse.Parry, CombatSide.Left, T - 0.05);
+            TickAt(T - 0.01);
+            Assert.AreEqual(0, _judged.Count);
+
+            TickAt(T);
+
+            Assert.AreEqual(1, _judged.Count);
+            Assert.AreEqual(CombatResult.Perfect, _judged[0].Result);
+            Assert.AreEqual(T - 0.05, _judged[0].PressTime, 1e-9, "keeps the press time (Stagger starts there)");
+        }
+
+        [Test]
+        public void InReach_NoPress_IsStillAnUnansweredHit()
+        {
+            Register(SABER);
+            TickAt(T);
+            Assert.AreEqual(0, _judged.Count, "in reach: waits for a late press");
+
+            TickAt(T + 0.2);
+
+            Assert.AreEqual(1, _judged.Count);
+            Assert.AreEqual(CombatResult.Hit, _judged[0].Result);
+            Assert.AreEqual(HitReason.Unanswered, _judged[0].Reason);
+        }
+
+        [Test]
+        public void InReach_WrongPressBeforeT_IsHitAtT()
+        {
+            Register(SABER);
+            Press(CombatResponse.Dodge, CombatSide.Left, T - 0.05); // a roll into the Saber
+            Assert.AreEqual(0, _judged.Count);
+
+            TickAt(T);
+
+            Assert.AreEqual(CombatResult.Hit, _judged[0].Result);
+            Assert.AreEqual(HitReason.WrongResponse, _judged[0].Reason);
+        }
+
+        [Test]
+        public void PressDeliveredInTheFrameOfT_ChecksTheReachAtOnce()
+        {
+            Register(SABER);
+            _inReach = false;
+            _clock.Now = T + 0.01; // the frame after T, Tick not run yet
+            JudgementRecord r = _resolver.Submit(CombatResponse.Parry, CombatSide.Left, T - 0.005);
+
+            Assert.AreEqual(CombatResult.Miss, r.Result);
+            Assert.AreEqual(1, _judged.Count);
+            Assert.AreEqual(CombatResult.Miss, _judged[0].Result);
+        }
+
+        [Test]
+        public void CancelledWhileAwaitingReach_RaisesNothing()
+        {
+            IncomingAttack a = Register(SABER);
+            Press(CombatResponse.Parry, CombatSide.Left, T - 0.05);
+
+            Assert.IsTrue(_resolver.CancelAttack(a));
+            TickAt(T + 1.0);
+
+            Assert.AreEqual(0, _judged.Count);
+        }
+
+        [Test]
+        public void NoReachTest_ResolvesAtThePressAsBefore()
+        {
+            _resolver.RegisterAttack(SABER, CombatSide.Left, T);
+            Press(CombatResponse.Parry, CombatSide.Left, T - 0.05);
+            Assert.AreEqual(1, _judged.Count);
+            Assert.AreEqual(CombatResult.Perfect, _judged[0].Result);
+        }
+
+        [Test]
+        public void Miss_EndsTheAttackForTheEnemy()
+        {
+            Assert.IsTrue(LiveAttackTracker<int>.EndsAttack(CombatResult.Miss));
+        }
+
+        // ---------- geometry (GDD 5.6) ----------
+
+        [Test]
+        public void Saber_PlayerBehindIt_IsOutOfReach()
+        {
+            // Saber at 0 facing right (it planned the attack with the player on its right); the player is now behind.
+            Assert.IsFalse(AttackReach.InFront(0f, 1, -1f, SABER_REACH, ENEMY_HALF, PLAYER_HALF));
+            Assert.IsTrue(AttackReach.InFront(0f, 1, 1.8f, SABER_REACH, ENEMY_HALF, PLAYER_HALF));
+        }
+
+        [TestCase(2.7f, true)]  // 2 + 0.4 + 0.3
+        [TestCase(2.8f, false)]
+        public void Saber_ReachIs2UnitsPlusBothHalfBodies(float dx, bool expected)
+        {
+            Assert.AreEqual(expected, AttackReach.InFront(0f, 1, dx, SABER_REACH, ENEMY_HALF, PLAYER_HALF));
+        }
+
+        [Test]
+        public void Spear_RollAway4UnitsFrom1Point5_IsOutOfReach()
+        {
+            const float start = 1.5f;
+            Assert.IsTrue(AttackReach.InFront(0f, 1, start, SPEAR_REACH, ENEMY_HALF, PLAYER_HALF));
+            Assert.IsFalse(AttackReach.InFront(0f, 1, start + ROLL, SPEAR_REACH, ENEMY_HALF, PLAYER_HALF), "5.5 u > 3.7 u");
+        }
+
+        [Test]
+        public void Darts_Roll4UnitsFromTheAimPoint_Misses_StandingStillIsJudged()
+        {
+            const float aim = -2f;
+            Assert.IsTrue(AttackReach.NearAimPoint(aim, aim, DARTS_SPREAD, PLAYER_HALF), "standing still");
+            Assert.IsTrue(AttackReach.NearAimPoint(aim, aim + 1.8f, DARTS_SPREAD, PLAYER_HALF), "edge: 1.5 + 0.3");
+            Assert.IsFalse(AttackReach.NearAimPoint(aim, aim + ROLL, DARTS_SPREAD, PLAYER_HALF), "rolled away");
+        }
+
+        [Test]
+        public void Darts_StandingStill_StrikeOnTimeIsPerfect()
+        {
+            Register(DARTS);
+            Press(CombatResponse.Strike, CombatSide.Left, T);
+            TickAt(T);
+            Assert.AreEqual(CombatResult.Perfect, _judged[0].Result);
+        }
+
+        [Test]
+        public void Spear_PerfectDodgeRollingAway_OutOfReachAtT_IsMiss()
+        {
+            Register(SPEAR, CombatSide.Right);
+            Press(CombatResponse.Dodge, CombatSide.Left, T - 0.2);
+            _inReach = AttackReach.InFront(0f, -1, -(1.5f + ROLL * 0.2f / 0.3f), SPEAR_REACH, ENEMY_HALF, PLAYER_HALF);
+
+            TickAt(T);
+
+            Assert.AreEqual(CombatResult.Miss, _judged[0].Result);
+        }
+    }
+}

@@ -18,6 +18,11 @@ namespace Sightless.Enemies
     /// guarded. At 0 health the enemy cancels its pending attacks and leaves the fight; enabling it again
     /// respawns it at full health.
     /// </para>
+    /// <para>
+    /// Reach (GDD 2.3, 5.6; DEV-07 S3b): each attack is registered with a reach test the resolver asks once at T.
+    /// A Front attack lands on the side the enemy faced when it was planned; a thrown attack is aimed at where the
+    /// player stood when its Tell 2 started. Out of reach = Miss for both sides (no Hit, no window, no result sound).
+    /// </para>
     /// Subclasses change what a Perfect or a Partial does (<see cref="OnPerfect"/>, <see cref="OnPartial"/>).
     /// The visual is a placeholder tinted by phase; it shows white ("revealed") only while staggered (GDD 4.1).
     /// </summary>
@@ -52,6 +57,8 @@ namespace Sightless.Enemies
 
         private readonly LiveAttackTracker<AttackCues> _live = new LiveAttackTracker<AttackCues>();
         private readonly List<PlannedAttack> _planned = new List<PlannedAttack>();
+        private readonly Dictionary<IncomingAttack, float> _aimX = new Dictionary<IncomingAttack, float>();
+        private BoxCollider2D _playerBox;
         private ComboPlanner _planner;
         private EnemyHealth _health;
         private EnemyVulnerability _vulnerability;
@@ -126,10 +133,50 @@ namespace Sightless.Enemies
             _rng = new System.Random(name.GetHashCode());
         }
 
+        /// <summary>Default player half width when the player has no BoxCollider2D (u).</summary>
+        private const float DEFAULT_PLAYER_HALF_WIDTH = 0.3f;
+
+        /// <summary>The player's body centre x (u), or this enemy's x when there is no player.</summary>
+        protected float PlayerCenterX
+        {
+            get
+            {
+                Transform p = combat != null ? combat.Player : null;
+                if (p == null) return transform.position.x;
+                if (_playerBox == null) _playerBox = p.GetComponent<BoxCollider2D>();
+                return p.position.x + (_playerBox != null ? _playerBox.offset.x : 0f);
+            }
+        }
+
+        /// <summary>Half the player's body width (u).</summary>
+        protected float PlayerHalfWidth
+        {
+            get
+            {
+                Transform p = combat != null ? combat.Player : null;
+                if (p != null && _playerBox == null) _playerBox = p.GetComponent<BoxCollider2D>();
+                return _playerBox != null ? _playerBox.size.x * 0.5f : DEFAULT_PLAYER_HALF_WIDTH;
+            }
+        }
+
+        /// <summary>
+        /// Reach test of one attack, asked by the resolver at T (GDD 2.3, 5.6). <paramref name="facing"/> is the side
+        /// the enemy faced when the attack was planned (1 right, -1 left).
+        /// </summary>
+        protected virtual bool IsPlayerInReach(IncomingAttack a, int facing)
+        {
+            if (combat == null || combat.Player == null) return true;
+            float playerX = PlayerCenterX;
+            float aimX = a != null && _aimX.TryGetValue(a, out float x) ? x : playerX;
+            return AttackReach.IsInReach(attack.ReachShape, attack.ReachUnits, transform.position.x, facing,
+                bodyHalfWidth, aimX, playerX, PlayerHalfWidth);
+        }
+
         protected virtual void OnEnable()
         {
             if (combat == null) return;
             combat.Judged += OnJudged;
+            combat.Answered += OnAnsweredRelay;
             combat.Register(this);
             if (_started) Respawn();
         }
@@ -138,6 +185,7 @@ namespace Sightless.Enemies
         {
             if (combat == null) return;
             combat.Judged -= OnJudged;
+            combat.Answered -= OnAnsweredRelay;
             combat.Unregister(this);
             CancelLive();
         }
@@ -176,6 +224,7 @@ namespace Sightless.Enemies
             if (_planner == null) return;
             _vulnerability.Settings = profile.Windows; // live tuning
             double now = Now;
+            CaptureAimPoints(now);
             if (_vulnerability.StateAt(now) == VulnerabilityState.Staggered) return;
 
             _planned.Clear();
@@ -201,6 +250,18 @@ namespace Sightless.Enemies
                 if (now >= a.ActiveTime - a.LeadTime) c = windupColor;
             }
             return c;
+        }
+
+        /// <summary>A thrown attack is aimed at where the player stands when its Tell 2 starts (the throw).</summary>
+        private void CaptureAimPoints(double now)
+        {
+            if (attack.ReachShape != AttackReachShape.AroundAimPoint) return;
+            for (int i = 0; i < _live.Count; i++)
+            {
+                IncomingAttack a = _live.AttackAt(i);
+                if (!_aimX.ContainsKey(a) && now >= a.ActiveTime - attack.Tell2OffsetSeconds)
+                    _aimX[a] = PlayerCenterX;
+            }
         }
 
         /// <summary>The placeholder body renderer (may be null).</summary>
@@ -233,7 +294,11 @@ namespace Sightless.Enemies
                 cues.Tell2 = scheduler.Schedule(VariantPicker.Pick(attack.Tell2Clips, ref _lastTell2, (float)_rng.NextDouble()),
                     p.ActiveTime - attack.Tell2OffsetSeconds, tell2);
             }
-            _live.Add(combat.Resolver.RegisterAttack(attack.ToSpec(), side, p.ActiveTime, p.LeadFromTell1, this), cues);
+            int facing = -(int)side; // toward the player, fixed for this attack
+            IncomingAttack registered = null;
+            registered = combat.Resolver.RegisterAttack(attack.ToSpec(), side, p.ActiveTime, p.LeadFromTell1, this,
+                () => IsPlayerInReach(registered, facing));
+            _live.Add(registered, cues);
         }
 
         private void OnJudged(JudgementRecord r)
@@ -247,9 +312,13 @@ namespace Sightless.Enemies
             // A Whiff (early press) carries the attack it was early for, but that attack is still
             // coming: it must stay live (body colour, stagger cancel). Only real results end it.
             _live.OnJudged(r);
+            if (r.Attack != null && LiveAttackTracker<AttackCues>.EndsAttack(r.Result)) _aimX.Remove(r.Attack);
 
             switch (r.Result)
             {
+                case CombatResult.Miss:
+                    Debug.Log($"[{GetType().Name}] {name}: {r.Attack.Spec.Name} out of reach (miss).", this);
+                    break;
                 case CombatResult.Perfect:
                     Blocked?.Invoke(r);
                     OnPerfect(r, isLastHit);
@@ -269,6 +338,19 @@ namespace Sightless.Enemies
                     PlayerHit?.Invoke(r);
                     break;
             }
+        }
+
+        private void OnAnsweredRelay(JudgementRecord r)
+        {
+            if (ReferenceEquals(r.Source, this)) OnAnswered(r);
+        }
+
+        /// <summary>
+        /// A press answered one of this enemy's attacks, at the press (the result may still turn into a Miss at T).
+        /// Default: nothing.
+        /// </summary>
+        protected virtual void OnAnswered(in JudgementRecord r)
+        {
         }
 
         /// <summary>A Perfect on one of this enemy's attacks. Default: Stagger from the press time.</summary>
@@ -307,6 +389,7 @@ namespace Sightless.Enemies
         {
             AudioCueScheduler scheduler = combat != null ? combat.Scheduler : null;
             CombatResolver resolver = combat != null ? combat.Resolver : null;
+            _aimX.Clear();
             return _live.CancelAll((a, cues) =>
             {
                 if (scheduler != null)

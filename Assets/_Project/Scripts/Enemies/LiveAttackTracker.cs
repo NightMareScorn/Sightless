@@ -9,7 +9,7 @@ namespace Sightless.Enemies
     /// resolved, each with the enemy's own data (scheduled cues, etc.). Pure logic, so the enemy's
     /// bookkeeping can be tested without a scene.
     /// <para>
-    /// Only a real judgement ends an attack: Perfect, Partial or Hit. A <see cref="CombatResult.Whiff"/>
+    /// Only a real judgement ends an attack: Perfect, Partial, Hit or Miss (out of reach). A <see cref="CombatResult.Whiff"/>
     /// can carry the attack the press was too early for; that attack is still coming, so it stays
     /// live (DEV-05 bug: removing it reset the enemy to idle and hid it from the stagger cancel).
     /// </para>
@@ -32,9 +32,10 @@ namespace Sightless.Enemies
         /// <summary>True while <paramref name="attack"/> is live.</summary>
         public bool Contains(IncomingAttack attack) => _attacks.Contains(attack);
 
-        /// <summary>True for the results that end an attack (Perfect, Partial, Hit).</summary>
+        /// <summary>True for the results that end an attack (Perfect, Partial, Hit, Miss).</summary>
         public static bool EndsAttack(CombatResult result) =>
-            result == CombatResult.Perfect || result == CombatResult.Partial || result == CombatResult.Hit;
+            result == CombatResult.Perfect || result == CombatResult.Partial || result == CombatResult.Hit
+            || result == CombatResult.Miss;
 
         /// <summary>Starts tracking an attack.</summary>
         public void Add(IncomingAttack attack, T payload)

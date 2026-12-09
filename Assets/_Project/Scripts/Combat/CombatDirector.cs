@@ -35,8 +35,11 @@ namespace Sightless.Combat
         private CombatResolver _resolver;
         private readonly List<IStrikeTarget> _targets = new List<IStrikeTarget>();
 
-        /// <summary>Raised for every judgement (Perfect, Partial, Hit, Whiff). Telemetry hook (tech doc §4).</summary>
+        /// <summary>Raised for every judgement (Perfect, Partial, Hit, Whiff, Miss). Telemetry hook (tech doc §4).</summary>
         public event Action<JudgementRecord> Judged;
+
+        /// <summary>A press answered an attack; may be provisional until the attack lands (see <see cref="CombatResolver.Answered"/>).</summary>
+        public event Action<JudgementRecord> Answered;
 
         /// <summary>An enemy's Stagger started (GDD 3.5: the Stagger sound, panned to the enemy).</summary>
         public event Action<IStrikeTarget> EnemyStaggered;
@@ -94,13 +97,18 @@ namespace Sightless.Combat
         /// </summary>
         public void Initialize(IGameClock gameClock)
         {
-            if (_resolver != null) _resolver.Judged -= Relay;
+            if (_resolver != null)
+            {
+                _resolver.Judged -= Relay;
+                _resolver.Answered -= RelayAnswered;
+            }
             _clock = gameClock ?? throw new ArgumentNullException(nameof(gameClock));
             JudgementWindows windows = judgementConfig != null ? judgementConfig.Windows : JudgementWindows.GddDefault;
             float grace = judgementConfig != null ? judgementConfig.UnansweredGraceSeconds : 0.05f;
             float lockout = judgementConfig != null ? judgementConfig.EarlyPressLockoutSeconds : 0.2f;
             _resolver = new CombatResolver(_clock, windows, grace, lockout) { AudioOffsetSeconds = audioOffsetMs / 1000.0 };
             _resolver.Judged += Relay;
+            _resolver.Answered += RelayAnswered;
             if (scheduler != null) scheduler.SetClock(_clock);
         }
 
@@ -129,9 +137,12 @@ namespace Sightless.Combat
 
         private void OnDestroy()
         {
-            if (_resolver != null) _resolver.Judged -= Relay;
+            if (_resolver == null) return;
+            _resolver.Judged -= Relay;
+            _resolver.Answered -= RelayAnswered;
         }
 
         private void Relay(JudgementRecord record) => Judged?.Invoke(record);
+        private void RelayAnswered(JudgementRecord record) => Answered?.Invoke(record);
     }
 }
