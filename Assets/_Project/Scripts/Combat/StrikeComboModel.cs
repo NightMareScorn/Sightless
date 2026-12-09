@@ -75,6 +75,9 @@ namespace Sightless.Combat
     /// I-frames for the whole move. Usable in the air. The combo restarts at hit 1 after it.</item>
     /// <item>Dodge (GDD 2.5, DEV-07 T1): in Startup it cancels the Strike (no Active, no damage); in Active it waits
     /// for the end of Active; in Recovery it cancels Recovery.</item>
+    /// <item>Walking (GDD 2.5, DEV-07 V3): A/D in the Recovery of a Strike started on the ground (combo hit or Counter)
+    /// cancels Recovery; like a Dodge it drops the buffered press and the combo restarts at hit 1. Startup and Active
+    /// still stand still (<see cref="CancelRecoveryByMove"/>).</item>
     /// <item>No Strike phase ever runs during a roll or air-dash: while <see cref="SetDodging"/> says a dodge is
     /// pending or running, a press is ignored and any move in progress is cancelled.</item>
     /// </list>
@@ -219,6 +222,25 @@ namespace Sightless.Combat
             }
         }
 
+        /// <summary>
+        /// Walking input (A/D) at <paramref name="t"/> (GDD 2.5, DEV-07 V3). In the Recovery of a Strike started on the
+        /// ground (combo hit or Counter) it cancels Recovery: idle at once, the buffered press is dropped and the combo
+        /// restarts at hit 1. Returns true when it cancelled. In Startup or Active, in the air, or idle it does nothing:
+        /// call it every frame the input is held, and a Strike started while already holding A/D runs Startup and Active,
+        /// then ends the moment Recovery begins.
+        /// </summary>
+        public bool CancelRecoveryByMove(double t)
+        {
+            t = Math.Max(t, _time);
+            while (AdvancePhases(t))
+            {
+            }
+            if (Phase != StrikePhase.Recovery || !_current.Grounded) return false;
+            EndMove(t, cancelled: true);
+            _time = Math.Max(_time, t);
+            return true;
+        }
+
         /// <summary>Back to idle with no history (respawn).</summary>
         public void Reset()
         {
@@ -321,7 +343,7 @@ namespace Sightless.Combat
             _lastEndTime = t;
             if (cancelled)
             {
-                // A Dodge breaks the combo and drops a buffered press.
+                // A Dodge (or walking out of Recovery, V3) breaks the combo and drops a buffered press.
                 _buffered = false;
                 _lastComboIndex = -1;
                 _lastComboEnd = double.NegativeInfinity;

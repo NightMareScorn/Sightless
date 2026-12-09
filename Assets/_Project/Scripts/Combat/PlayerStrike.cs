@@ -89,6 +89,19 @@ namespace Sightless.Combat
         /// </summary>
         public StrikeDodgeResult PressDodge(double t) => _model.PressDodge(t);
 
+        /// <summary>
+        /// Walking input <paramref name="moveX"/> this frame (GDD 2.5, DEV-07 V3): at or above the config's threshold it
+        /// cancels the Recovery of a ground Strike or Counter (combo back to hit 1, buffered press dropped). Returns true
+        /// when it cancelled.
+        /// </summary>
+        public bool ApplyMoveInput(float moveX)
+        {
+            float threshold = config != null ? config.MoveCancelThreshold : 0.5f;
+            if (_model == null || Mathf.Abs(moveX) < threshold || !_model.CancelRecoveryByMove(Now)) return false;
+            Debug.Log("[PlayerStrike] Recovery cancelled by walking (A/D).", this);
+            return true;
+        }
+
         private void OnStrikePressed(double t)
         {
             if (combat == null || combat.Clock == null) return;

@@ -351,5 +351,111 @@ namespace Sightless.Tests.Combat
             Ground(T0 + F(8) + 0.1);
             Assert.AreEqual(0, _model.Current.ComboIndex);
         }
+
+        // ---------- walking cancels Recovery (GDD 2.5, DEV-07 V3) ----------
+
+        [Test]
+        public void Move_InRecovery_CancelsIt_ComboRestartsAtHit1()
+        {
+            // Arrange: hit 1 (4/3/10), Recovery from 7/60 to 17/60.
+            Ground(T0);
+            Tick(T0 + F(8));
+            Assert.AreEqual(StrikePhase.Recovery, _model.Phase);
+
+            // Act
+            bool cancelled = _model.CancelRecoveryByMove(T0 + F(8));
+
+            // Assert
+            Assert.IsTrue(cancelled);
+            Assert.AreEqual(StrikePhase.Idle, _model.Phase);
+            Assert.IsFalse(_model.BlocksGroundMovement, "walks at once");
+            Ground(T0 + F(9)); // well inside the 0.3 s chain window
+            Assert.AreEqual(0, _model.Current.ComboIndex, "the combo restarts at hit 1");
+        }
+
+        [Test]
+        public void Move_InRecovery_DropsTheBufferedPress()
+        {
+            Ground(T0);
+            Ground(T0 + F(2)); // buffered
+            Tick(T0 + F(8));
+
+            Assert.IsTrue(_model.CancelRecoveryByMove(T0 + F(8)));
+            Tick(T0 + F(30));
+
+            Assert.AreEqual(1, _started.Count, "the buffered hit 2 never starts");
+            Assert.IsFalse(_model.HasBufferedPress);
+        }
+
+        [TestCase(0)] // first Startup frame
+        [TestCase(3)] // Startup
+        [TestCase(4)] // first Active frame
+        [TestCase(6)] // Active
+        public void Move_InStartupOrActive_DoesNothing(int frame)
+        {
+            Ground(T0);
+            Tick(T0 + F(frame));
+            StrikePhase before = _model.Phase;
+
+            bool cancelled = _model.CancelRecoveryByMove(T0 + F(frame));
+
+            Assert.IsFalse(cancelled);
+            Assert.AreEqual(before, _model.Phase);
+            Assert.IsTrue(_model.BlocksGroundMovement, "still standing still, facing locked");
+        }
+
+        [Test]
+        public void MoveHeldFromBeforeTheStrike_StartupAndActiveRun_RecoveryEndsTheMomentItBegins()
+        {
+            // Arrange: A/D held the whole time: the binder calls it every frame (60 fps).
+            Ground(T0);
+            double cancelledAt = double.NaN;
+
+            // Act
+            for (int frame = 0; frame <= 20 && double.IsNaN(cancelledAt); frame++)
+            {
+                double t = T0 + F(frame);
+                if (_model.CancelRecoveryByMove(t)) cancelledAt = t;
+                Tick(t);
+            }
+
+            // Assert
+            Assert.AreEqual(1, _active.Count, "Active ran: the hit still lands");
+            Assert.AreEqual(T0 + F(7), cancelledAt, EPS, "cancelled on the first frame of Recovery");
+            Assert.AreEqual(StrikePhase.Idle, _model.Phase);
+        }
+
+        [Test]
+        public void Move_InCounterRecoveryOnTheGround_CancelsIt_AndEndsTheIFrames()
+        {
+            // Counter 3/5/14: Recovery from 8/60.
+            _model.Press(T0, grounded: true, counterAvailable: true);
+            Tick(T0 + F(9));
+            Assert.AreEqual(StrikeKind.Counter, _model.Current.Kind);
+            Assert.AreEqual(StrikePhase.Recovery, _model.Phase);
+
+            Assert.IsTrue(_model.CancelRecoveryByMove(T0 + F(9)));
+            Assert.AreEqual(StrikePhase.Idle, _model.Phase);
+            Assert.IsFalse(_model.IsInvulnerable);
+        }
+
+        [Test]
+        public void Move_InAirStrikeRecovery_DoesNothing()
+        {
+            // Air 4/3/8: Recovery from 7/60; an air Strike never locks walking anyway.
+            _model.Press(T0, grounded: false, counterAvailable: false);
+            _model.Tick(T0 + F(8), grounded: false, counterAvailable: false);
+            Assert.AreEqual(StrikePhase.Recovery, _model.Phase);
+
+            Assert.IsFalse(_model.CancelRecoveryByMove(T0 + F(8)));
+            Assert.AreEqual(StrikePhase.Recovery, _model.Phase);
+        }
+
+        [Test]
+        public void Move_WhenIdle_DoesNothing()
+        {
+            Assert.IsFalse(_model.CancelRecoveryByMove(T0));
+            Assert.AreEqual(StrikePhase.Idle, _model.Phase);
+        }
     }
 }

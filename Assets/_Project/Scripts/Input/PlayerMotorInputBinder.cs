@@ -17,7 +17,8 @@ namespace Sightless.Input
     /// </para>
     /// <para>
     /// With a <see cref="PlayerStrike"/> (DEV-07): while a ground Strike runs the Disciple does not walk, turn
-    /// or jump (jump does not cancel Recovery, user decision Q6). Dodge (GDD 2.5, T1) cancels the Strike in Startup or
+    /// or jump (jump does not cancel Recovery, user decision Q6) during Startup and Active; walking (A/D) in Recovery
+    /// cancels it and walks at once (GDD 2.5, V3; also when A/D was held before the Strike). Dodge (GDD 2.5, T1) cancels the Strike in Startup or
     /// Recovery and rolls at once; pressed in Active it starts when Active ends. A Dodge that cannot start (cooldown,
     /// mid-dodge; S2) leaves the Strike alone.
     /// </para>
@@ -72,8 +73,10 @@ namespace Sightless.Input
 
         private void Update()
         {
+            float moveX = Mathf.Clamp(reader.Move.x, -1f, 1f);
+            if (strike != null) strike.ApplyMoveInput(moveX); // A/D cancels a ground Strike's Recovery (V3)
             bool locked = StrikeLocksMovement;
-            _motor.SetMoveInput(locked ? 0f : Mathf.Clamp(reader.Move.x, -1f, 1f));
+            _motor.SetMoveInput(locked ? 0f : moveX);
             _motor.SetJumpHeld(reader.JumpHeld);
             _motor.SetDownHeld(reader.DownHeld);
         }

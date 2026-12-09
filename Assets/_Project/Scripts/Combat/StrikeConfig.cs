@@ -29,6 +29,10 @@ namespace Sightless.Combat
         [Tooltip("A press this long after a hit's Recovery ends still goes to the next hit (s). GDD 2.5: 0.3.")]
         [SerializeField, Range(0f, 1f)] private float comboWindowSeconds = 0.3f;
 
+        [Tooltip("|A/D| (Move.x) from which walking cancels the Recovery of a ground Strike (GDD 2.5, DEV-07 V3). " +
+                 "Keys give 1; a stick must be pushed at least this far.")]
+        [SerializeField, Range(0.05f, 1f)] private float moveCancelThreshold = 0.5f;
+
         [Header("Reach (not in the GDD; plan Q8)")]
         [Tooltip("How far in front of the player's centre the blade reaches (u).")]
         [SerializeField, Min(0.1f)] private float reach = 1.5f;
@@ -39,6 +43,8 @@ namespace Sightless.Combat
         public float Reach => reach;
         /// <summary>Hit box height (u).</summary>
         public float ReachHeight => reachHeight;
+        /// <summary>|Move.x| from which walking cancels a ground Strike's Recovery (V3).</summary>
+        public float MoveCancelThreshold => moveCancelThreshold;
 
         /// <summary>Plain-C# copy of the frame data for <see cref="StrikeComboModel"/>.</summary>
         public StrikeFrameData ToFrameData() => new StrikeFrameData(combo, air, counter, comboWindowSeconds, frameRate);
