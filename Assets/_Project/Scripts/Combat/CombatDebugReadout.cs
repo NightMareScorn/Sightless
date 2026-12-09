@@ -9,6 +9,8 @@ namespace Sightless.Combat
     /// Sandbox-only readout (DEV-05, DEV-07): logs every judgement with Δ in ms and every Strike that reaches an
     /// enemy, and shows on screen (IMGUI) one line per enemy (health, damage window and time left, Counter used,
     /// revealed), the player's Strike (combo hit, phase, Counter) and the last few events.
+    /// F2 arms "force the next judgement to Partial" (<see cref="CombatResolver.ForceNextPartial"/>, S1), shown on
+    /// the readout until it is used.
     /// F1 toggles "eyes closed", which blacks out the whole screen including the readout; only an enemy that is
     /// revealed (staggered, GDD 4.1) is drawn on top of the black. The console keeps logging. Not the real HUD.
     /// </summary>
@@ -79,7 +81,15 @@ namespace Sightless.Combat
         private void Update()
         {
             Keyboard kb = Keyboard.current;
-            if (kb != null && kb.f1Key.wasPressedThisFrame) _eyesClosed = !_eyesClosed;
+            if (kb == null) return;
+            if (kb.f1Key.wasPressedThisFrame) _eyesClosed = !_eyesClosed;
+            if (kb.f2Key.wasPressedThisFrame && combat != null && combat.Resolver != null)
+            {
+                combat.Resolver.ForceNextPartial = !combat.Resolver.ForceNextPartial;
+                Add(combat.Resolver.ForceNextPartial
+                    ? "[Debug] F2: the next correct answer is judged Partial"
+                    : "[Debug] F2: off");
+            }
         }
 
         private void OnJudged(JudgementRecord r) => Add($"[Combat] {r}");
@@ -123,9 +133,11 @@ namespace Sightless.Combat
             }
 
             int enemyCount = enemyKeys != null ? enemyKeys.Enemies.Length : 0;
-            GUILayout.BeginArea(new Rect(10, 10, 1000, 80 + (lines + enemyCount + 1) * 24));
-            GUILayout.Label("DEV-07 Combat Sandbox   F1: close eyes   1/2/3: Saber / Spear / Darts on-off   0: respawn all   " +
-                            "Δ > 0 = early", _style);
+            GUILayout.BeginArea(new Rect(10, 10, 1100, 104 + (lines + enemyCount + 1) * 24));
+            GUILayout.Label("DEV-07 Combat Sandbox   F1: close eyes   F2: force next Partial   1/2/3: Saber / Spear / Darts " +
+                            "on-off   0: respawn all   Δ > 0 = early", _style);
+            if (combat != null && combat.Resolver != null && combat.Resolver.ForceNextPartial)
+                GUILayout.Label("F2 ARMED: next correct answer = Partial", _style);
             double now = combat != null && combat.Clock != null ? combat.Clock.Now : 0.0;
             if (enemyKeys != null)
                 foreach (RhythmEnemy e in enemyKeys.Enemies)

@@ -15,7 +15,7 @@ namespace Sightless.EditorTools
     /// Builds the combat test room Sandbox/CombatSandbox (DEV-05, DEV-07): the player with a Saber Bandit at
     /// x = −1.8, a Spearman at +2.5 and a Dart Thrower at −8 (DEV-07 S3b, S5: inside each reach; only the Saber Bandit is on at start, keys
     /// 1/2/3 switch them, 0 respawns all), the combat director, cue scheduler, result sounds, the player's
-    /// Strike, the readout (health and damage windows) and the F1 "eyes closed" blackout. Data assets in Data/Attacks are created only when missing
+    /// Strike (and its reach box while it swings, S1), the readout (health and damage windows) and the F1 "eyes closed" blackout. Data assets in Data/Attacks are created only when missing
     /// (tuned values survive) and empty clip slots are filled with the placeholder SFX from
     /// tools/audio/gen_placeholder_sfx.py. The scene is rebuilt every time.
     /// Menu: Sightless → Build Combat Sandbox.
@@ -251,6 +251,16 @@ namespace Sightless.EditorTools
                 SetRef(strike, "motor", motor);
                 SetRef(strike, "config", strikeConfig);
                 if (binder != null) SetRef(binder, "strike", strike);
+
+                // Sandbox-only: the Strike's reach box, bright while Active (S1).
+                var visualGo = new GameObject("Strike debug visual");
+                SpriteRenderer reachBox = Box(visualGo.transform, "Reach box", Vector2.zero, Vector2.one, block, unlit, 10);
+                reachBox.enabled = false;
+                var visual = visualGo.AddComponent<StrikeDebugVisual>();
+                SetRef(visual, "strike", strike);
+                SetRef(visual, "motor", motor);
+                SetRef(visual, "config", strikeConfig);
+                SetRef(visual, "box", reachBox);
             }
 
             // Enemies (plan Q15), switched by keys 1/2/3; only the first is on at start.
