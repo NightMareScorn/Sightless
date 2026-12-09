@@ -40,6 +40,31 @@ namespace Sightless.Tests.Player
             _model.ApplyCollisions(new MoveResult { Position = new Vector2(_x, 0f), Grounded = grounded });
         }
 
+        private const float MAX_PULL = 4f; // GDD 5.6 (DEV-07 S3)
+
+        [TestCase(1, 1.5f, true)]    // rolling right toward a Spearman 1.5 u to the right
+        [TestCase(-1, -3f, true)]    // toward, on the left
+        [TestCase(1, 4f, true)]      // exactly 4 u: still pulls
+        [TestCase(-1, 1.5f, false)]  // rolling away
+        [TestCase(1, -3f, false)]    // away, the other side
+        [TestCase(1, 4.5f, false)]   // toward but farther than 4 u
+        [TestCase(-1, -6f, false)]
+        public void ShouldDodgeThrough_OnlyTowardAndWithin4Units(int rollDirection, float dx, bool expected)
+        {
+            Assert.AreEqual(expected, PlayerMovementModel.ShouldDodgeThrough(rollDirection, dx, MAX_PULL));
+        }
+
+        [Test]
+        public void DodgeDirectionFor_HeldInputWins_ElseFacing_ElseTheRollJustStarted()
+        {
+            Assert.AreEqual(1, _model.DodgeDirectionFor(0f), "facing right by default");
+            Assert.AreEqual(-1, _model.DodgeDirectionFor(-1f), "held left");
+
+            _model.Tick(new MovementInput { MoveX = -1f, DodgePressed = true }, DT); // roll to the left starts
+            Assert.AreEqual(MovementAction.Roll, _model.CurrentAction);
+            Assert.AreEqual(-1, _model.DodgeDirectionFor(1f), "the roll that just started keeps its direction");
+        }
+
         [TestCase(3f, 4.2f)]   // spec D: Spearman 3 u away → 3 + 0.3 + 0.4 + 0.5
         [TestCase(1f, 4f)]     // close: the normal 4 u roll already gets behind
         [TestCase(-3.5f, 4.7f)]

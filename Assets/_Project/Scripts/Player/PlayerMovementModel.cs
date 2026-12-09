@@ -158,6 +158,33 @@ namespace Sightless.Player
             Mathf.Max(rollDistance, Mathf.Abs(dx) + playerHalfWidth + enemyHalfWidth + margin);
 
         /// <summary>
+        /// GDD 5.6 (DEV-07 S3, replaces Q5-A): a Perfect Dodge against the Spear pulls the roll through and behind
+        /// the Spearman only when the roll already points at it AND it stands within <paramref name="maxPullDistance"/>
+        /// (centre to centre). Rolling away, or from farther, keeps the normal roll.
+        /// </summary>
+        /// <param name="rollDirection">1 right, -1 left: the held direction, else the facing (or the running roll's).</param>
+        /// <param name="dx">Enemy centre x − Disciple centre x (u).</param>
+        /// <param name="maxPullDistance">Largest |dx| that still pulls (u). GDD 5.6: 4.</param>
+        public static bool ShouldDodgeThrough(int rollDirection, float dx, float maxPullDistance)
+        {
+            if (Mathf.Abs(dx) > maxPullDistance + TIME_EPSILON) return false;
+            int toward = dx < 0f ? -1 : 1;
+            return rollDirection == toward;
+        }
+
+        /// <summary>
+        /// Direction of the Dodge a press makes now: the running roll's direction if one started in the last couple
+        /// of steps, else the held horizontal input, else the facing (same rule as <see cref="TryStartDodge"/>).
+        /// </summary>
+        /// <param name="heldMoveX">Horizontal input held right now (-1..1).</param>
+        public int DodgeDirectionFor(float heldMoveX)
+        {
+            if (CurrentAction == MovementAction.Roll && _actionElapsed <= OVERRIDE_LATE_WINDOW + TIME_EPSILON)
+                return _actionDirection;
+            return Mathf.Abs(heldMoveX) > INPUT_DEADZONE ? (heldMoveX > 0f ? 1 : -1) : FacingDirection;
+        }
+
+        /// <summary>
         /// Makes the next ground roll go in <paramref name="direction"/> over at least
         /// <paramref name="minDistance"/> in the usual roll duration (Perfect Dodge against the Spear: through and
         /// behind it). Applies to a roll started in this step or the previous one (the request can arrive

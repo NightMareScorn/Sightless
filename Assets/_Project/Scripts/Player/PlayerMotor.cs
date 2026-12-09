@@ -97,15 +97,16 @@ namespace Sightless.Player
         public void PressDodge() => _dodgePressed = true;
 
         /// <summary>
-        /// Perfect Dodge against the Spear (DEV-07, user decision Q5-A): the roll that answers it goes toward the
-        /// enemy at <paramref name="enemyX"/> and far enough to come out behind it, in the usual roll time.
-        /// Only on the ground; the air-dash is unchanged. Ignored when no roll starts (e.g. during cooldown).
+        /// Perfect Dodge against the Spear (DEV-07; GDD 5.6, S3): when the roll points at the enemy at
+        /// <paramref name="enemyX"/> and it is within <paramref name="maxPullDistance"/>, the roll goes far enough to
+        /// come out behind it, in the usual roll time. Rolling away, standing farther, or in the air: unchanged.
         /// </summary>
-        /// <returns>The roll distance requested, or 0 when not applied (in the air).</returns>
-        public float RequestDodgeThrough(float enemyX, float enemyHalfWidth, float margin)
+        /// <returns>The roll distance requested, or 0 when not applied.</returns>
+        public float RequestDodgeThrough(float enemyX, float enemyHalfWidth, float margin, float maxPullDistance)
         {
             if (!_model.IsGrounded) return 0f;
             float dx = enemyX - (_body.position.x + _box.offset.x);
+            if (!PlayerMovementModel.ShouldDodgeThrough(_model.DodgeDirectionFor(_moveX), dx, maxPullDistance)) return 0f;
             float distance = PlayerMovementModel.DodgeThroughDistance(dx, _box.size.x * 0.5f, enemyHalfWidth, margin,
                 config.RollDistance);
             _model.RequestRollOverride(dx < 0f ? -1 : 1, distance);

@@ -9,10 +9,10 @@ namespace Sightless.Enemies
     /// Spearman (GDD 2.3, 3.2, 5.6): 50 health, a single long thrust (3 u) that only a Dodge answers, facing
     /// either way (Parry or Strike → Hit, WrongResponse).
     /// <list type="bullet">
-    /// <item>Perfect Dodge: on the ground the answering roll is sent toward the Spearman and far enough to come
-    /// out behind it (user decision Q5-A, <see cref="PlayerMotor.RequestDodgeThrough"/>); the Spearman staggers
-    /// 1.0 s with its back to the player (it keeps facing where the player was), and the first Strike is a
-    /// Counter. In the air it only staggers.</item>
+    /// <item>Perfect Dodge: the Spearman staggers 1.0 s and the first Strike is a Counter. When the roll points
+    /// at the Spearman and it is at most 4 u away (GDD 5.6, DEV-07 S3), the roll is pulled through and out behind
+    /// it (<see cref="PlayerMotor.RequestDodgeThrough"/>), and the Spearman has its back to the player (it keeps
+    /// facing where the player was). Rolling away, from farther, or in the air: the normal roll or air-dash.</item>
     /// <item>Partial Dodge: Opening 0.6 s.</item>
     /// <item>Either way the roll sound <c>sfx_dodge_spear</c> plays (the attack's own result sounds).</item>
     /// </list>
@@ -21,6 +21,10 @@ namespace Sightless.Enemies
     {
         [Tooltip("Clearance behind the Spearman at the end of a Perfect roll (u). User decision Q5-A: 0.5.")]
         [SerializeField, Min(0f)] private float rollBehindMargin = 0.5f;
+
+        [Tooltip("A Perfect roll is pulled through only when the Spearman is at most this far (centre to centre, u) " +
+                 "and the roll points at it. GDD 5.6: 4.")]
+        [SerializeField, Min(0f)] private float maxPullDistance = 4f;
 
         [Tooltip("Placeholder spear shown on the side the Spearman faces (debug; the body is a plain box).")]
         [OptionalReference]
@@ -42,10 +46,11 @@ namespace Sightless.Enemies
         {
             if (_playerMotor != null)
             {
-                float distance = _playerMotor.RequestDodgeThrough(Position.x, BodyHalfWidth, rollBehindMargin);
+                float distance = _playerMotor.RequestDodgeThrough(Position.x, BodyHalfWidth, rollBehindMargin,
+                    maxPullDistance);
                 Debug.Log(distance > 0f
                     ? $"[Spearman] {name}: roll sent through and behind ({distance:0.0} u)."
-                    : $"[Spearman] {name}: Perfect Dodge in the air, no roll through.", this);
+                    : $"[Spearman] {name}: Perfect Dodge, normal roll (away, farther than {maxPullDistance:0.#} u, or in the air).", this);
             }
             base.OnPerfect(r, isLastHit);
         }
