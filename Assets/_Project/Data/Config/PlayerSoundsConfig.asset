@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d4f74563f3332494a9308fccbbae04d3, type: 3}
+  m_Name: PlayerSoundsConfig
+  m_EditorClassIdentifier: Sightless.Runtime::Sightless.Audio.PlayerSoundsConfig
+  teaDrinkClip: {fileID: 8300000, guid: a9e62f96e435d4141a2988e2924cab46, type: 3}
+  teaDrinkVolumeDb: -8
+  flaskEmptyClip: {fileID: 8300000, guid: b3c170af7f9d1f0439cb20dfe40cd5d7, type: 3}
+  flaskEmptyVolumeDb: -8
+  flaskEmptyDelaySeconds: 0.3
+  teaDeniedClip: {fileID: 8300000, guid: 55d72bda81caccc44bba74abc4e6f566, type: 3}
+  teaDeniedVolumeDb: -10
+  deathClip: {fileID: 8300000, guid: 2bacf2bedd7f89542b785a9aeb5aac5e, type: 3}
+  deathVolumeDb: -4
+  heartbeatClip: {fileID: 8300000, guid: 641fe529864c4054ab6958ccc99c7e34, type: 3}
+  heartbeatVolumeDb: -14
+  heartbeatIntervalSeconds: 0.8
+  heartbeatLookaheadSeconds: 0.1
