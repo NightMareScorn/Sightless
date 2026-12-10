@@ -22,6 +22,10 @@ namespace Sightless.Player
     /// <item>Death: 1.0 s frozen, every pending enemy attack cancelled, no new Tell 1 until respawn + 1.5 s; then the
     /// <see cref="RespawnRules"/> plan (Tea left: in place, −1 charge; none: the room's door and a room reset), full health,
     /// 3.0 s invulnerable, camera cut.</item>
+    /// <item>A level may give the respawn point instead (<see cref="IRespawnOverride"/>, the Prologue, LD-01): a
+    /// <see cref="RespawnKind.Checkpoint"/> there, full health, Tea refilled, no room reset.</item>
+    /// <item>Camera shake (GDD 2.10, <see cref="CombatShakeRules"/>): an enemy hit that took health shakes Hit, a Counter
+    /// that landed shakes Counter.</item>
     /// </list>
     /// The invulnerability it adds to the <see cref="CombatDirector"/> covers dying, returning and the i-frames after them.
     /// Placeholder look (no animation yet): grey while dead, hidden while returning, fast blink while appearing (1.5 s),
@@ -47,6 +51,9 @@ namespace Sightless.Player
         [Tooltip("Optional: cut to the player after a respawn or a move to SafeGround (GDD 2.10).")]
         [OptionalReference]
         [SerializeField] private GameCamera gameCamera;
+        [Tooltip("Optional: a level that gives the respawn point (the Prologue). Must implement IRespawnOverride.")]
+        [OptionalReference]
+        [SerializeField] private MonoBehaviour respawnOverride;
         [Tooltip("Placeholder look. Empty: the first SpriteRenderer under the player.")]
         [OptionalReference]
         [SerializeField] private SpriteRenderer body;
@@ -59,6 +66,7 @@ namespace Sightless.Player
         private PlayerHealthModel _health;
         private PlayerLifeModel _life;
         private Func<bool> _invulnerable;
+        private IRespawnOverride _respawnOverride;
         private readonly System.Collections.Generic.List<Func<bool>> _controlLocks = new System.Collections.Generic.List<Func<bool>>();
         private Color _bodyColor = Color.white;
         private bool _bodyColorKnown;
@@ -135,13 +143,23 @@ namespace Sightless.Player
             _health.TeaChanged += RelayTea;
             _invulnerable = () => _life.IsInvulnerable(Now);
             if (body == null) body = GetComponentInChildren<SpriteRenderer>();
+            if (respawnOverride != null && _respawnOverride == null)
+            {
+                _respawnOverride = respawnOverride as IRespawnOverride;
+                if (_respawnOverride == null)
+                    Debug.LogError($"[PlayerHealth] {respawnOverride.name}: respawnOverride does not implement IRespawnOverride.", this);
+            }
         }
+
+        /// <summary>Sets (or clears, with null) the level that gives the respawn point.</summary>
+        public void SetRespawnOverride(IRespawnOverride source) => _respawnOverride = source;
 
         private void OnEnable()
         {
             if (combat != null)
             {
                 combat.PlayerHit += OnPlayerHit;
+                combat.StrikeLanded += OnStrikeLanded;
                 combat.AddInvulnerability(_invulnerable);
             }
             if (input != null) input.TeaPressed += OnTeaPressed;
@@ -153,6 +171,7 @@ namespace Sightless.Player
             if (combat != null)
             {
                 combat.PlayerHit -= OnPlayerHit;
+                combat.StrikeLanded -= OnStrikeLanded;
                 combat.RemoveInvulnerability(_invulnerable);
             }
             if (input != null) input.TeaPressed -= OnTeaPressed;
@@ -232,16 +251,32 @@ namespace Sightless.Player
         private void OnPlayerHit(JudgementRecord r, int damage)
         {
             if (!_life.IsAlive) return; // the director already filtered invulnerability; belt and braces
-            TakeDamage(damage, Now);
+            ShakeCamera(CombatShakeRules.ForPlayerDamage(TakeDamage(damage, Now)));
         }
 
-        /// <summary>Damage that is not a pit or spikes (an enemy hit, the debug key). Kills at 0.</summary>
-        public void TakeDamage(int amount, double now)
+        private void OnStrikeLanded(IStrikeTarget target, StrikeOutcome outcome) =>
+            ShakeCamera(CombatShakeRules.ForStrike(outcome));
+
+        private void ShakeCamera(ShakeKind? kind)
         {
-            if (!_life.IsAlive) return;
-            _health.Damage(amount, now);
-            if (_health.IsDead) BeginDeath(now, diedToHazard: false, Feet);
+            if (kind.HasValue && gameCamera != null) gameCamera.Shake(kind.Value);
         }
+
+        /// <summary>Damage that is not a pit or spikes (an enemy hit, the debug key). Kills at 0. Returns the health lost.</summary>
+        public int TakeDamage(int amount, double now)
+        {
+            if (!_life.IsAlive) return 0;
+            int lost = _health.Damage(amount, now);
+            if (_health.IsDead) BeginDeath(now, diedToHazard: false, Feet);
+            return lost;
+        }
+
+        /// <summary>
+        /// Sets health to <paramref name="value"/> at once (the Prologue's falling beam, LD-01 spec E beat 7): ignores
+        /// invulnerability, kept within 1..Max so it never kills, drops a running heal. Ignored (false) while dying or
+        /// returning to SafeGround. No shake or sound: the caller plays them.
+        /// </summary>
+        public bool SetHealthScripted(int value) => _life.IsAlive && _health.SetHealth(value);
 
         private void OnHazard(HazardKind kind, Vector2 feet) => TouchHazard(kind, feet, Now);
 
@@ -281,8 +316,10 @@ namespace Sightless.Player
         private void BeginDeath(double now, bool diedToHazard, Vector2 safePoint)
         {
             Room room = rooms != null ? rooms.Current : null;
-            RespawnPlan plan = RespawnRules.Decide(_health.TeaCharges, diedToHazard, Feet, safePoint,
-                room != null ? room.EntryPoint : Feet, room != null && room.IsBossRoom);
+            RespawnPlan plan = _respawnOverride != null && _respawnOverride.TryGetRespawnPoint(out Vector2 checkpoint)
+                ? RespawnRules.Checkpoint(checkpoint)
+                : RespawnRules.Decide(_health.TeaCharges, diedToHazard, Feet, safePoint,
+                    room != null ? room.EntryPoint : Feet, room != null && room.IsBossRoom);
             if (!_life.BeginDeath(now, plan)) return;
             _health.StopHealing();
             if (motor != null) motor.Freeze();
@@ -300,6 +337,7 @@ namespace Sightless.Player
         {
             _health.RestoreFull();
             if (plan.ConsumesTea) _health.ConsumeCharge();
+            if (plan.RefillsTea) _health.SetTeaCharges(_health.MaxTeaCharges);
             if (plan.ResetsRoom)
             {
                 if (plan.Kind == RespawnKind.BossShrine)

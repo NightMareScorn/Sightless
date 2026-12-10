@@ -61,10 +61,20 @@ namespace Sightless.CameraRig
             set => shakeIntensity = Mathf.Clamp01(value);
         }
 
+        /// <summary>The last shake started (diagnostics, tests), or null before any.</summary>
+        public ShakeKind? LastShake { get; private set; }
+        /// <summary>Number of shakes started (diagnostics, tests).</summary>
+        public int ShakeCount { get; private set; }
+        /// <summary>True while a shake runs.</summary>
+        public bool IsShaking => _shake.IsShaking;
+
         /// <summary>Starts the shake for <paramref name="kind"/>, replacing any running shake.</summary>
         public void Shake(ShakeKind kind)
         {
-            if (config != null) _shake.Shake(config.Shake(kind));
+            if (config == null) return;
+            _shake.Shake(config.Shake(kind));
+            LastShake = kind;
+            ShakeCount++;
         }
 
         /// <summary>Abruptly offsets the camera by <paramref name="pixels"/> (x right, y up); it then eases back.</summary>
