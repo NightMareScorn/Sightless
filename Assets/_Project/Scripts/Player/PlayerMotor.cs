@@ -103,6 +103,9 @@ namespace Sightless.Player
         /// <summary>Sets the horizontal axis, -1 to 1. Holds until changed.</summary>
         public void SetMoveInput(float moveX) => _moveX = moveX;
 
+        /// <summary>The horizontal move input last set (−1…1).</summary>
+        public float MoveInput => _moveX;
+
         /// <summary>
         /// Registers a jump press; consumed by the next fixed step (and buffered by the model).
         /// </summary>

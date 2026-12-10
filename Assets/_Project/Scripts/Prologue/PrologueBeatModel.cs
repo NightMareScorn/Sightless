@@ -77,6 +77,7 @@ namespace Sightless.Prologue
         private bool _drankAfterBeam;
 
         private float _feetX;
+        private double _wallNagAt = double.NaN;
         private PrologueEnemy? _entering;      // running into arena A (held)
         private bool _enterTeach;              // its Tell 1 once + TEACH on arrival (first meeting)
         private bool _walkingToCentre;         // the Disciple walks to arena A's centre first (controls locked)
@@ -289,6 +290,25 @@ namespace Sightless.Prologue
                     _out.Add(PrologueCommand.End());
                     break;
             }
+        }
+
+        /// <summary>The Elder's line when the Disciple pushes into a locked arena's wall (fix 1 B).</summary>
+        public const string CALL_WALL = "P0-02";
+
+        /// <summary>
+        /// The Disciple pushes into a wall of <paramref name="arena"/> (touching it and holding toward it, on the ground or in
+        /// the air). While that arena is locked and an enemy in it lives, the Elder calls P0-02, at most every
+        /// <see cref="PrologueSettings.wallNagIntervalSeconds"/>; not while <paramref name="boxOpen"/> (a box line is up),
+        /// not in the hall.
+        /// </summary>
+        public void OnPushingWall(PrologueArena arena, bool boxOpen)
+        {
+            if (!_started || IsFinished || _dying || boxOpen) return;
+            if (arena == PrologueArena.Hall || LockedArena != arena) return;
+            if (Beat == 3 && _saberDead) return; // P3-03: nobody left until the Spearman comes
+            if (!double.IsNaN(_wallNagAt) && Now < _wallNagAt + Settings.wallNagIntervalSeconds) return;
+            _wallNagAt = Now;
+            _out.Add(PrologueCommand.Call(CALL_WALL));
         }
 
         /// <summary>An enemy running into arena A (<see cref="PrologueCommandKind.EnemyEnter"/>) stands where it should.</summary>

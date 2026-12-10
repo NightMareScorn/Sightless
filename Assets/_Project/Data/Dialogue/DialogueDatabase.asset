@@ -24,6 +24,17 @@ MonoBehaviour:
       condition: 0
       amount: 0
     choiceLabels: []
+  - id: P0-02
+    speaker: 0
+    mode: 2
+    text: You have to defeat it first.
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
   - id: P1-01
     speaker: 0
     mode: 0

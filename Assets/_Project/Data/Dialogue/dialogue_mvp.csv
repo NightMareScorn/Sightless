@@ -1,5 +1,6 @@
 id,speaker,mode,text,lock,hint,choices,trigger,notes
 P0-01,ELDER,CALL,Up! Again.,no,,,Hồi sinh ở đầu nhịp sau khi chết,Dùng cho mọi nhịp
+P0-02,ELDER,CALL,You have to defeat it first.,no,,,Đẩy vào tường trận khi còn địch sống (tối đa mỗi 6 s),Không ở sảnh; không khi hộp thoại đang mở
 P1-01,ELDER,TALK,Wake up! They are inside the walls!,yes,,,"Mở cảnh, tiếng chuông báo động",
 P1-02,ELDER,TALK,To the gate! Over the cart!,yes,Jump:idle20,,Ngay sau P1-01,Đứng yên 20 s: icon Jump
 P1-03,ELDER,CALL,Jump again in the air!,no,Jump:idle20,,Tới khoảng trống giữa hai mái nhà,Dạy nhảy đôi; đứng yên 20 s: icon Jump

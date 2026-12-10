@@ -18,6 +18,7 @@ MonoBehaviour:
     previewToTeachSeconds: 0.4
     teachToFightSeconds: 0.5
     lowHealthFraction: 0.4
+    wallNagIntervalSeconds: 6
     entrySpeed: 6
     entryStopMargin: 0.5
     discipleWalkSpeed: 3

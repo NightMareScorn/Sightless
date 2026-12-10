@@ -228,6 +228,7 @@ namespace Sightless.Prologue
         {
             _model.Settings = Settings;
             if (player != null) _model.OnFeet(player.position, motor == null || !motor.isActiveAndEnabled || motor.IsGrounded);
+            CheckWallPush();
             if (saber != null)
             {
                 bool staggered = saber.isActiveAndEnabled && saber.IsStaggered;
@@ -519,6 +520,45 @@ namespace Sightless.Prologue
         /// attack reach − <see cref="PrologueSettings.entryStopMargin"/> from the Disciple; the Spearman never right of
         /// <see cref="PrologueLayout.spearmanMaxStopX"/>.
         /// </summary>
+        /// <summary>Touching a wall means the body's side is within this of it, u (fix 1 B).</summary>
+        public const float WALL_TOUCH = 0.1f;
+        /// <summary>Holding toward the wall means |move| at least this.</summary>
+        public const float WALL_PUSH_INPUT = 0.5f;
+        private const float DEFAULT_HALF_WIDTH = 0.3f;
+
+        /// <summary>
+        /// Reports to the model when the Disciple pushes into a wall of the locked arena: its side within
+        /// <see cref="WALL_TOUCH"/> of the wall and the move input toward it at least <see cref="WALL_PUSH_INPUT"/>,
+        /// grounded or not. Arena D counts both walls like the others.
+        /// </summary>
+        private void CheckWallPush()
+        {
+            if (player == null || motor == null || _moving || !_model.LockedArena.HasValue) return;
+            PrologueArena arena = _model.LockedArena.Value;
+            if (arena == PrologueArena.Hall) return;
+            if (!PushesWall(player.position.x, PlayerHalfWidth(), motor.MoveInput, layout.Edges(arena))) return;
+            bool boxOpen = runner != null && runner.Sequence.IsActive;
+            _model.OnPushingWall(arena, boxOpen);
+        }
+
+        /// <summary>
+        /// True when a body centred at <paramref name="x"/> (half width <paramref name="halfWidth"/>) touches a wall at
+        /// <paramref name="edges"/> (left, right) within <see cref="WALL_TOUCH"/> and <paramref name="move"/> holds toward it
+        /// at least <see cref="WALL_PUSH_INPUT"/>.
+        /// </summary>
+        public static bool PushesWall(float x, float halfWidth, float move, Vector2 edges)
+        {
+            if (Mathf.Abs(move) < WALL_PUSH_INPUT) return false;
+            if (move < 0f) return x - halfWidth - edges.x <= WALL_TOUCH;
+            return edges.y - (x + halfWidth) <= WALL_TOUCH;
+        }
+
+        private float PlayerHalfWidth()
+        {
+            var box = player.GetComponent<BoxCollider2D>();
+            return box != null ? box.size.x * 0.5f * Mathf.Abs(player.lossyScale.x) : DEFAULT_HALF_WIDTH;
+        }
+
         private void StartEntrance(PrologueEnemy e, float fromX)
         {
             RhythmEnemy enemy = EnemyOf(e);
