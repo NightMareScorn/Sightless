@@ -36,6 +36,8 @@ namespace Sightless.CameraRig
         private readonly List<Rect> _roomRects = new List<Rect>();
         private readonly CameraShakeModel _shake = new CameraShakeModel();
         private readonly FallLookDown _lookDown = new FallLookDown();
+        private readonly CameraHoldBlend _hold = new CameraHoldBlend();
+        private Vector2 _holdFocus;
         private FollowCameraModel _follow;
         private int _room = -1;
         private Vector2 _lastFeet;
@@ -80,8 +82,29 @@ namespace Sightless.CameraRig
         /// <summary>Abruptly offsets the camera by <paramref name="pixels"/> (x right, y up); it then eases back.</summary>
         public void Bump(Vector2 pixels) => _shake.Bump(pixels);
 
-        /// <summary>Cuts to the Disciple on the next frame (respawn, scripted move).</summary>
+        /// <summary>Cuts to the Disciple on the next frame (respawn, scripted move). A hold in progress jumps to its end.</summary>
         public void CutToPlayer() => _started = false;
+
+        /// <summary>True while the camera is held (or easing toward) a fixed point (<see cref="SetHold"/>).</summary>
+        public bool IsHeld => _hold.IsHeld;
+        /// <summary>Weight of the held point this frame, 0..1 (diagnostics, tests).</summary>
+        public float HoldWeight => _hold.Weight;
+
+        /// <summary>
+        /// Holds the camera centre at <paramref name="focus"/> (u), or releases it with null (LD-01 spec D: an arena locks the
+        /// camera at its centre). The change eases over <paramref name="blendSeconds"/> with a smoothstep (no cut); the follow
+        /// camera keeps tracking underneath, so the release eases back to where it would be. Shake still applies.
+        /// </summary>
+        public void SetHold(Vector2? focus, float blendSeconds = 0.35f)
+        {
+            _hold.BlendSeconds = blendSeconds;
+            if (focus.HasValue)
+            {
+                _holdFocus = focus.Value;
+                _hold.Hold();
+            }
+            else _hold.Release();
+        }
 
         private void Awake()
         {
@@ -130,10 +153,13 @@ namespace Sightless.CameraRig
             if (cut)
             {
                 _follow.SnapTo(target, bounds); // no glide across the dark
+                _hold.Snap();
                 _started = true;
             }
             Vector2 focus = _follow.Step(target, feet, bounds, Time.deltaTime);
             Lag = target - focus;
+            float holdWeight = _hold.Step(Time.deltaTime);
+            if (holdWeight > 0f) focus = Vector2.LerpUnclamped(focus, _holdFocus, holdWeight);
 
             _shake.MaxPixels = config.ShakeMaxPixels;
             _shake.BumpFriction = config.BumpFriction;
