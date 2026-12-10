@@ -18,8 +18,6 @@ namespace Sightless.Dialogue
     /// hits2 counters for Parry / Dodge / Strike are armed.</item>
     /// <item>F9: S2-01 with {weapon} / {side} of the last hit taken (Darts: S2-02).</item>
     /// <item>4: L0-04 (Tap:idle10). 5: P7-02 (Tea:wait3).</item>
-    /// <item>F10: "Text sounds" level, round 40% → 30% → 20% → 100% (30% chosen; its neighbours to compare); run time only, the
-    /// asset keeps its value.</item>
     /// </list>
     /// </summary>
     public sealed class DialogueSandboxKeys : MonoBehaviour
@@ -36,11 +34,6 @@ namespace Sightless.Dialogue
         [SerializeField] private DialogueHints hints;
         [SerializeField] private CombatCallouts callouts;
         [SerializeField] private CombatDirector combat;
-        [Tooltip("The blips, for F10.")]
-        [SerializeField] private TextBlipPlayer blips;
-
-        /// <summary>The F10 levels, in order; after the last comes the first.</summary>
-        public static readonly float[] TEXT_SOUNDS_LEVELS = { 0.4f, 0.3f, 0.2f, 1.0f };
 
         private Func<bool> _hold;
         private bool _teaching;
@@ -92,7 +85,6 @@ namespace Sightless.Dialogue
             if (kb.f9Key.wasPressedThisFrame) PlayHitCall();
             if (kb.digit4Key.wasPressedThisFrame) Play(IDLE_HINT_ID);
             if (kb.digit5Key.wasPressedThisFrame) Play(TEA_HINT_ID);
-            if (kb.f10Key.wasPressedThisFrame) CycleTextSounds();
         }
 
         /// <summary>F3.</summary>
@@ -154,29 +146,6 @@ namespace Sightless.Dialogue
                 : null;
             Debug.Log($"[Sandbox] F9: {id} for the last hit ({response}, {side}).", this);
             runner.Play(id, values);
-        }
-
-        /// <summary>
-        /// The F10 level after <paramref name="current"/>: the next one in <see cref="TEXT_SOUNDS_LEVELS"/>, wrapping round; a
-        /// level not in the list goes to the first.
-        /// </summary>
-        public static float NextTextSoundsLevel(float current)
-        {
-            for (int i = 0; i < TEXT_SOUNDS_LEVELS.Length; i++)
-                if (Mathf.Abs(TEXT_SOUNDS_LEVELS[i] - current) < 0.005f)
-                    return TEXT_SOUNDS_LEVELS[(i + 1) % TEXT_SOUNDS_LEVELS.Length];
-            return TEXT_SOUNDS_LEVELS[0];
-        }
-
-        /// <summary>"Text sounds 30%".</summary>
-        public static string TextSoundsLabel(float volume) => $"Text sounds {Mathf.RoundToInt(volume * 100f)}%";
-
-        /// <summary>F10: the next "Text sounds" level, at run time only.</summary>
-        public void CycleTextSounds()
-        {
-            if (blips == null) return;
-            blips.TextSoundsOverride = NextTextSoundsLevel(blips.TextSoundsVolume);
-            Debug.Log($"[Sandbox] F10: {TextSoundsLabel(blips.TextSoundsVolume)} (not saved in DialogueConfig).", this);
         }
 
         private void Play(string id)
@@ -246,7 +215,6 @@ namespace Sightless.Dialogue
                 sb.Append($" | keys: {hints.CurrentLayout}");
             }
             sb.Append($" | Elder: {(ElderMode ? _teaching ? "on (teaching)" : "on" : "off")}");
-            if (blips != null) sb.Append(" | ").Append(TextSoundsLabel(blips.TextSoundsVolume));
             return sb.ToString();
         }
     }

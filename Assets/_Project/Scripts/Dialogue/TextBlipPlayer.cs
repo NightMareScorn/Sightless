@@ -38,14 +38,8 @@ namespace Sightless.Dialogue
         /// <summary>Clip of the last blip.</summary>
         public AudioClip LastClip { get; private set; }
 
-        /// <summary>
-        /// Run-time "Text sounds" level that replaces the config's (sandbox F10); null uses the config. Never written to the
-        /// asset.
-        /// </summary>
-        public float? TextSoundsOverride { get; set; }
-
-        /// <summary>The "Text sounds" volume in use: the override, else the config's, else 1.</summary>
-        public float TextSoundsVolume => TextSoundsOverride ?? (config != null ? config.TextSoundsVolume : 1f);
+        /// <summary>The "Text sounds" volume in use: the config's, else 1.</summary>
+        public float TextSoundsVolume => config != null ? config.TextSoundsVolume : 1f;
 
         /// <summary>Replaces the random source (tests).</summary>
         public void SetSeed(int seed) => _rng = new System.Random(seed);
