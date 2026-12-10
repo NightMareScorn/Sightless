@@ -21,13 +21,23 @@ namespace Sightless.Tests.Prologue
     /// LD-01 spec A, D, E: the committed Prologue scene is at index 1 of the build list after Bootstrap; it has the Ground and
     /// OneWay tilemaps (one-way through an effector); each of the 8 respawn points stands on floor; the 5 arenas' walls are
     /// off at start and their inner faces sit on the section edges; the enemies wait (held, lead 1.5 s), the bandits and The
-    /// Sect Leader are hidden; there is no sandbox debug layer (F1 black, readout, sandbox keys, reach box).
+    /// Sect Leader are hidden; there is no sandbox debug layer (F1 black, readout, sandbox keys, reach box). ART-06: Ground and
+    /// OneWay use only the courtyard tiles (no greybox tile left); the Decor tilemap has no collider and draws over the tiles
+    /// and under every character; the hall has two 5-tile beams, each with a column (head, shafts, foot on the ground) at its
+    /// middle, x 168 and 179.
     /// </summary>
     public class PrologueSceneTests
     {
         private const string SCENE = "Assets/_Project/Scenes/Prologue.unity";
         private const string BOOTSTRAP = "Assets/_Project/Scenes/Bootstrap.unity";
         private const float LEAD = 1.5f;
+        private const string COURTYARD = "Assets/_Project/Art/Tiles/Courtyard/";
+        private const string GREYBOX_SOLID = "Assets/_Project/Art/Tiles/tile_greybox_solid.asset";
+        private const string GREYBOX_ONE_WAY = "Assets/_Project/Art/Tiles/tile_greybox_oneway.asset";
+        private const int BEAM_ROW = 5;
+        private static readonly int[] COLUMN_X = { 168, 179 };
+        private static readonly (int from, int to)[] BEAMS = { (166, 170), (177, 181) };
+        private const int HALL_FROM = 160, HALL_TO = 190;
         private Scene _scene;
 
         [SetUp]
@@ -79,6 +89,93 @@ namespace Sightless.Tests.Prologue
             var composite = oneWay.GetComponent<CompositeCollider2D>();
             Assert.IsTrue(composite.usedByEffector);
             Assert.IsTrue(oneWay.GetComponent<PlatformEffector2D>().useOneWay);
+        }
+
+        private static T Tile<T>(string path) where T : Object
+        {
+            var tile = AssetDatabase.LoadAssetAtPath<T>(path);
+            Assert.IsNotNull(tile, path);
+            return tile;
+        }
+
+        private static TileBase[] UsedTiles(Tilemap map)
+        {
+            var used = new TileBase[map.GetUsedTilesCount()];
+            map.GetUsedTilesNonAlloc(used);
+            return used;
+        }
+
+        [Test]
+        public void Tiles_CourtyardOnly_NoGreyboxLeft()
+        {
+            var solid = Tile<TileBase>(COURTYARD + "tile_courtyard_solid.asset");
+            var oneWay = Tile<TileBase>(COURTYARD + "tile_courtyard_oneway.asset");
+            var greySolid = Tile<TileBase>(GREYBOX_SOLID);
+            var greyOneWay = Tile<TileBase>(GREYBOX_ONE_WAY);
+
+            CollectionAssert.AreEqual(new[] { solid }, UsedTiles(Map("Ground")));
+            CollectionAssert.AreEqual(new[] { oneWay }, UsedTiles(Map("OneWay")));
+            foreach (Tilemap map in All<Tilemap>())
+            {
+                CollectionAssert.DoesNotContain(UsedTiles(map), greySolid, map.name);
+                CollectionAssert.DoesNotContain(UsedTiles(map), greyOneWay, map.name);
+            }
+        }
+
+        [Test]
+        public void Decor_NoCollider_DrawnOverTheTilesAndUnderEveryCharacter()
+        {
+            Tilemap decor = Map("Decor");
+            var renderer = decor.GetComponent<TilemapRenderer>();
+            int Order(string name) => Map(name).GetComponent<TilemapRenderer>().sortingOrder;
+            SpriteRenderer[] characters = All<RhythmEnemy>().Cast<Component>()
+                .Concat(All<ElderActor>()).Concat(All<PlayerMotor>())
+                .SelectMany(c => c.GetComponentsInChildren<SpriteRenderer>(true)).ToArray();
+
+            Assert.IsEmpty(decor.GetComponents<Collider2D>());
+            foreach (TileBase tile in UsedTiles(decor))
+                Assert.AreEqual(UnityEngine.Tilemaps.Tile.ColliderType.None, ((UnityEngine.Tilemaps.Tile)tile).colliderType, tile.name);
+            Assert.Greater(renderer.sortingOrder, Order("Ground"));
+            Assert.Greater(renderer.sortingOrder, Order("OneWay"));
+            Assert.IsNotEmpty(characters);
+            foreach (SpriteRenderer sr in characters)
+            {
+                Assert.AreEqual(renderer.sortingLayerID, sr.sortingLayerID, sr.name);
+                Assert.Less(renderer.sortingOrder, sr.sortingOrder, $"{sr.transform.root.name}/{sr.name}");
+            }
+        }
+
+        [Test]
+        public void Hall_TwoFiveTileBeams_EachWithAColumnOnTheGround()
+        {
+            Tilemap oneWay = Map("OneWay");
+            Tilemap decor = Map("Decor");
+            Tilemap ground = Map("Ground");
+            var head = Tile<TileBase>(COURTYARD + "tile_courtyard_column_head.asset");
+            var shaft = Tile<TileBase>(COURTYARD + "tile_courtyard_column_shaft.asset");
+            var foot = Tile<TileBase>(COURTYARD + "tile_courtyard_column_foot.asset");
+
+            for (int x = HALL_FROM; x <= HALL_TO; x++)
+            {
+                bool beam = BEAMS.Any(b => x >= b.from && x <= b.to);
+                Assert.AreEqual(beam, oneWay.HasTile(new Vector3Int(x, BEAM_ROW, 0)), $"beam at x {x}");
+            }
+            foreach (int x in COLUMN_X)
+            {
+                Assert.IsTrue(BEAMS.Any(b => x == (b.from + b.to) / 2), $"column x {x} under a beam middle");
+                Assert.AreSame(head, decor.GetTile(new Vector3Int(x, BEAM_ROW, 0)), $"head x {x}");
+                for (int y = 2; y < BEAM_ROW; y++) Assert.AreSame(shaft, decor.GetTile(new Vector3Int(x, y, 0)), $"shaft x {x} y {y}");
+                Assert.AreSame(foot, decor.GetTile(new Vector3Int(x, 1, 0)), $"foot x {x}");
+                Assert.IsTrue(ground.HasTile(new Vector3Int(x, 0, 0)), $"ground under x {x}");
+            }
+            Assert.AreEqual(COLUMN_X.Length * BEAM_ROW, CountTiles(decor), "only the two columns on Decor");
+        }
+
+        private static int CountTiles(Tilemap map)
+        {
+            int n = 0;
+            foreach (Vector3Int c in map.cellBounds.allPositionsWithin) if (map.HasTile(c)) n++;
+            return n;
         }
 
         [Test]

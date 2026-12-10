@@ -21,7 +21,8 @@ namespace Sightless.EditorTools.Prologue
 {
     /// <summary>
     /// Builds <c>Scenes/Prologue.unity</c> (LD-01 spec A) once, from <see cref="PrologueMap"/>: the Ground and OneWay
-    /// tilemaps (greybox Rule Tiles, so ART-06 can <c>Tilemap.SwapTile</c>), the arena walls (off), one Room / CameraRoom,
+    /// tilemaps (ART-06 courtyard Rule Tiles, no ash: the night is still burning), the Decor tilemap (the hall's columns, no
+    /// collider; drawn over the beams and under every character), the arena walls (off), one Room / CameraRoom,
     /// the player and the combat / health / HUD / dialogue systems shared with the combat sandbox (without its debug
     /// layers: no F1 black, readout, sandbox keys or reach box), the five enemies (held, lead 1.5 s; the bandits hidden),
     /// the Elder, The Sect Leader (hidden), the beam and the cut placeholders, the fire, the director, the end screen and the
@@ -34,8 +35,12 @@ namespace Sightless.EditorTools.Prologue
         /// <summary>The scene this builds.</summary>
         public const string SCENE_PATH = "Assets/_Project/Scenes/Prologue.unity";
         private const string BOOTSTRAP_PATH = "Assets/_Project/Scenes/Bootstrap.unity";
-        private const string SOLID_TILE_PATH = "Assets/_Project/Art/Tiles/tile_greybox_solid.asset";
-        private const string ONE_WAY_TILE_PATH = "Assets/_Project/Art/Tiles/tile_greybox_oneway.asset";
+        private const string SOLID_TILE_PATH = CourtyardRuleTileBuilder.SOLID_PATH;
+        private const string ONE_WAY_TILE_PATH = CourtyardRuleTileBuilder.ONE_WAY_PATH;
+        /// <summary>Tilemap names under the Grid.</summary>
+        internal const string GROUND = "Ground", ONE_WAY = "OneWay", DECOR = "Decor";
+        // Ground 0, OneWay 1, Decor 2; then the fallen beam 4, the Elder and enemies 5, the Disciple 10.
+        internal const int DECOR_SORTING = 2;
         private const string PROLOGUE_CONFIG_PATH = "Assets/_Project/Data/Config/PrologueConfig.asset";
         private const string FIRE_PATH = "Assets/_Project/Audio/Ambience/amb_prologue_fire.ogg";
         // White, so a placeholder takes its palette colour as is (the grey block would darken it).
@@ -85,7 +90,7 @@ namespace Sightless.EditorTools.Prologue
             }
         }
 
-        private static T Need<T>(string path) where T : UnityEngine.Object
+        internal static T Need<T>(string path) where T : UnityEngine.Object
         {
             var asset = AssetDatabase.LoadAssetAtPath<T>(path);
             if (asset == null) throw new InvalidOperationException($"Missing {path}");
@@ -211,7 +216,7 @@ namespace Sightless.EditorTools.Prologue
             so.FindProperty(field).objectReferenceValue = clip;
         }
 
-        /// <summary>Ground and OneWay tilemaps on a 1 u grid (spec A; plan §4).</summary>
+        /// <summary>Ground, OneWay and Decor tilemaps on a 1 u grid (spec A; plan §4; ART-06).</summary>
         private static void BuildTiles(PrologueMap map)
         {
             var solid = Need<TileBase>(SOLID_TILE_PATH);
@@ -219,7 +224,7 @@ namespace Sightless.EditorTools.Prologue
             var gridGo = new GameObject("Grid");
             gridGo.AddComponent<Grid>().cellSize = Vector3.one;
 
-            Tilemap ground = Layer(gridGo.transform, "Ground", 0);
+            Tilemap ground = Layer(gridGo.transform, GROUND, 0);
             foreach (Vector2Int c in map.Ground) ground.SetTile(new Vector3Int(c.x, c.y, 0), solid);
             var groundCollider = ground.gameObject.AddComponent<TilemapCollider2D>();
             groundCollider.compositeOperation = Collider2D.CompositeOperation.Merge;
@@ -227,7 +232,7 @@ namespace Sightless.EditorTools.Prologue
             var groundComposite = ground.gameObject.AddComponent<CompositeCollider2D>();
             groundComposite.geometryType = CompositeCollider2D.GeometryType.Polygons;
 
-            Tilemap oneWay = Layer(gridGo.transform, "OneWay", 1);
+            Tilemap oneWay = Layer(gridGo.transform, ONE_WAY, 1);
             foreach (Vector2Int c in map.OneWay) oneWay.SetTile(new Vector3Int(c.x, c.y, 0), oneWayTile);
             var oneWayCollider = oneWay.gameObject.AddComponent<TilemapCollider2D>();
             oneWayCollider.compositeOperation = Collider2D.CompositeOperation.Merge;
@@ -236,9 +241,30 @@ namespace Sightless.EditorTools.Prologue
             oneWayComposite.geometryType = CompositeCollider2D.GeometryType.Polygons;
             oneWayComposite.usedByEffector = true;
             oneWay.gameObject.AddComponent<PlatformEffector2D>().useOneWay = true;
+
+            PaintColumns(Layer(gridGo.transform, DECOR, DECOR_SORTING), map);
         }
 
-        private static Tilemap Layer(Transform grid, string name, int order)
+        /// <summary>
+        /// Paints the map's columns on <paramref name="decor"/> (cleared first): the lowest <c>!</c> of a column is
+        /// COLUMN_FOOT, the rest COLUMN_SHAFT, and the beam cell above the top one gets COLUMN_HEAD (its empty top 8 px are
+        /// the beam's). Plain tiles without collider (art bible §6: scenery never reads as an obstacle).
+        /// </summary>
+        internal static void PaintColumns(Tilemap decor, PrologueMap map)
+        {
+            var head = Need<TileBase>(CourtyardRuleTileBuilder.COLUMN_HEAD_PATH);
+            var shaft = Need<TileBase>(CourtyardRuleTileBuilder.COLUMN_SHAFT_PATH);
+            var foot = Need<TileBase>(CourtyardRuleTileBuilder.COLUMN_FOOT_PATH);
+            decor.ClearAllTiles();
+            foreach (Vector2Int c in map.Columns)
+            {
+                bool lowest = !map.Columns.Contains(c + Vector2Int.down);
+                decor.SetTile(new Vector3Int(c.x, c.y, 0), lowest ? foot : shaft);
+                if (!map.Columns.Contains(c + Vector2Int.up)) decor.SetTile(new Vector3Int(c.x, c.y + 1, 0), head);
+            }
+        }
+
+        internal static Tilemap Layer(Transform grid, string name, int order)
         {
             var go = new GameObject(name);
             go.transform.SetParent(grid, false);

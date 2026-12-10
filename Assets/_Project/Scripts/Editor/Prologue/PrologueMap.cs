@@ -8,8 +8,8 @@ namespace Sightless.EditorTools.Prologue
     /// <summary>
     /// The Prologue's text map (LD-01 spec B, <c>prologue_map.txt</c>) read into tiles and markers. A map row is a row
     /// number in the first three characters (the y of the tile row), one space, then one character per tile from x = −1:
-    /// <c>#</c> Ground, <c>=</c> OneWay, <c>|</c> an arena wall position (not a tile), a letter a marker standing on that
-    /// row (feet y = row, x = column + 0.5). Comment lines (<c>#</c> first) and the x ruler are skipped.
+    /// <c>#</c> Ground, <c>=</c> OneWay, <c>!</c> a column cell under a beam (Decor, no collider), <c>|</c> an arena wall
+    /// position (not a tile), a letter a marker standing on that row (feet y = row, x = column + 0.5). Comment lines (<c>#</c> first) and the x ruler are skipped.
     /// </summary>
     public sealed class PrologueMap
     {
@@ -24,6 +24,8 @@ namespace Sightless.EditorTools.Prologue
         public HashSet<Vector2Int> Ground { get; } = new HashSet<Vector2Int>();
         /// <summary>One-way tiles (x, y).</summary>
         public HashSet<Vector2Int> OneWay { get; } = new HashSet<Vector2Int>();
+        /// <summary>Column cells (x, y) under the hall beams (ART-06; Decor layer, no collider).</summary>
+        public HashSet<Vector2Int> Columns { get; } = new HashSet<Vector2Int>();
         /// <summary>x of every wall mark (<c>|</c>), sorted, without repeats.</summary>
         public List<int> WallX { get; } = new List<int>();
         /// <summary>Markers by letter: (x = column + 0.5, feet y = row).</summary>
@@ -59,6 +61,7 @@ namespace Sightless.EditorTools.Prologue
                     char c = cells[i];
                     if (c == '#') map.Ground.Add(new Vector2Int(x, y));
                     else if (c == '=') map.OneWay.Add(new Vector2Int(x, y));
+                    else if (c == '!') map.Columns.Add(new Vector2Int(x, y));
                     else if (c == '|') walls.Add(x);
                     else if (char.IsLetter(c))
                     {
