@@ -106,3 +106,8 @@ A104,sfx_darts_return.wav,result,Perfect với Darts: ám khí vút bay ngược
 A105,sfx_strike_connect.wav,result,Strike gây sát thương cho địch,Hở / Stagger / Counter; pan theo địch,P0,AUD-04,Chưa tìm,,,,,đang dùng placeholder sfx_strike_connect_ph
 A106,sfx_strike_guarded.wav,result,Strike bị địch đỡ (0 sát thương),ngoài cửa sổ; pan theo địch,P0,AUD-04,Chưa tìm,,,,,đang dùng placeholder sfx_strike_guarded_ph
 A107,sfx_player_tea_denied.wav,player,"Bấm Tea không hợp lệ: tiếng ""không"" (máu đầy, hết lượt, đang hồi, đang bận)","pan 0, ngắn, trầm, nhỏ; không che tell",P0,AUD-05,Chưa tìm,,,,,đang dùng placeholder sfx_player_tea_denied_ph (DEV-08)
+A108,sfx_prologue_bell.wav,prologue,Chuông báo động mở Prologue (nhịp 1),"có vị trí, không che tell",P0,AUD-05,Chưa tìm,,,,,đang dùng placeholder sfx_prologue_bell_ph (LD-01)
+A109,sfx_beam_crack.wav,prologue,"Gỗ cháy gãy trước khi xà rơi (nhịp 7, P7-01)",1 s trước xà rơi,P0,AUD-05,Chưa tìm,,,,,đang dùng placeholder sfx_beam_crack_ph (LD-01)
+A110,sfx_beam_fall.wav,prologue,Xà mái rơi trúng Disciple (nhịp 7),phát cùng tiếng trúng đòn + rung Hit,P0,AUD-05,Chưa tìm,,,,,đang dùng placeholder sfx_beam_fall_ph (LD-01)
+A111,sfx_prologue_flute.wav,prologue,"Tiếng sáo của The Sect Leader trong đêm (nhịp 8, P8-01)",báo trước sáo B3 (A073–A076),P0,AUD-04,Chưa tìm,,,,,đang dùng placeholder sfx_prologue_flute_ph (LD-01)
+A112,sfx_elder_fall.wav,prologue,Elder ngã sau nhát chém (nhịp 8),,P0,AUD-04,Chưa tìm,,,,,đang dùng placeholder sfx_elder_fall_ph (LD-01); nhát chém dùng lại sfx_whiff_a
