@@ -179,6 +179,7 @@ Xây trên bảng màu đã chốt ở tài liệu kỹ thuật 5.1 (`Assets/_Pr
 
 **Bề mặt: khối sắc độ phẳng, không dither**
 - Mỗi tile tối đa 3 sắc độ trong dải màu của khu. Mặt đi được có dải sáng hơn 1 bậc, dày 2 px, ở phía trên.
+  - Ngoại lệ: tileset sân môn phái ART-06 (`tile_courtyard_*`, Prologue và A1) dùng 4 sắc độ: Ink slate, Ash, Shadow, cộng Night ở khe đá và đường viền trong mép (Ember chỉ là đốm than trên ô tro). Người dùng chấp nhận 2026-12-11.
 - Lý do bỏ dither:
   - Ô fade 100% → 45% thì dither nhấp nháy.
   - Dither đã mang nghĩa Recovery (Section 4).
@@ -192,6 +193,14 @@ Xây trên bảng màu đã chốt ở tài liệu kỹ thuật 5.1 (`Assets/_Pr
 | Traversal | 2–3 |
 | Listening Hall | 1–2 (Straw Dummy, giá binh khí) |
 | Hub | 4–6, tập trung quanh Shrine |
+
+**Cảnh nền chìm vào nền:** vật trang trí và cảnh nền (cột, dây treo, xà không đứng được…) phải tối và ít chi tiết hơn mặt đi, đọc như phông, không trông như vật cản hay chỗ đứng. Chúng nằm trên lớp Decor không collider, vẽ sau Ground / OneWay và trước mọi nhân vật. Người dùng nhấn mạnh 2026-12-11.
+
+**Luật dựng màn: xà phải có đỡ.** Mỗi xà (OneWay) dài 3 hoặc 5 ô và có một trong hai kiểu đỡ:
+- một cột ở ô giữa, đứng trên mặt đất (COLUMN_HEAD chồng lên ô giữa của xà, COLUMN_SHAFT, COLUMN_FOOT ngay trên mặt đất);
+- hai dây treo ở hai đầu, từ khối đá phía trên (ROPE_HOOK, ROPE, ROPE_KNOT).
+
+Ví dụ: sảnh Prologue nhịp 7 có 2 xà 5 ô, cột ở x 168 và x 179; khoảng giữa bỏ trống là chỗ mái đã sập.
 
 **Chừa chỗ cho dáng nhân vật:** dải 2 ô (64 px) ngay trên mặt đi được không có prop sáng hơn Shadow. Background không lên quá Night/Shadow, cộng màu tối nhất của khu.
 
@@ -265,7 +274,12 @@ Xây trên bảng màu đã chốt ở tài liệu kỹ thuật 5.1 (`Assets/_Pr
 - Tên sheet: `[loại]_[tên]_[hành động].png`, viết thường, snake_case, **không có số trên tên sheet** (ví dụ `chr_disciple_idle.png`). Unity tự đặt tên frame `_0…_n` khi cắt.
   - Tiền tố: `chr_` (Disciple, NPC), `enm_` (enemy), `boss_`, `tile_`, `bg_`, `ui_`, `vfx_`.
   - Mỗi animation là một sprite sheet nằm ngang (Sprite Mode Multiple), frame xếp sát nhau, không padding.
-- File nguồn là script Python. Mỗi PNG là kết quả xuất ra, không vẽ sửa tay trên PNG.
+- Quy trình tile / sprite thật (chốt 2026-12-10):
+  1. Claude viết prompt Nano Banana (Gemini), người dùng tạo ảnh.
+  2. Claude kiểm tra ảnh rồi viết danh sách yêu cầu cho người vẽ.
+  3. Người vẽ vẽ lại ở cỡ thật. Claude kiểm tra lại, người dùng chốt.
+- File nguồn là PNG cỡ thật, kèm file gốc của app vẽ nếu có, để ngoài repo trong folder thiết kế. Chỉ PNG đã chốt được chép vào `Assets/`.
+- Script Python (`tools/art/`) chỉ còn dùng cho placeholder và greybox. Với các asset này, PNG là kết quả xuất ra, không vẽ sửa tay trên PNG.
 
 **Kích thước theo loại asset**
 
@@ -285,7 +299,7 @@ Xây trên bảng màu đã chốt ở tài liệu kỹ thuật 5.1 (`Assets/_Pr
 
 **Thay cho LOD:** pixel art không có LOD. Mỗi sprite phải đọc được ở 3 mức: (1) kích thước gốc 1×; (2) tô đặc một màu (Form); (3) chỉ còn một sắc độ ở 45%. Camera pixel-perfect 640×360, chỉ phóng theo bội số nguyên.
 
-**Xuất file:** không resample, không làm mượt cạnh, không giảm độ chính xác màu. Pivot và kích thước khung do script cố định, không chỉnh trong Unity.
+**Xuất file:** không resample, không làm mượt cạnh, không giảm độ chính xác màu. Pivot và kích thước khung do `PixelArtImportPostprocessor` cố định theo tiền tố file, không chỉnh tay trong Unity. Trong sheet `tile_`, ô trong suốt hoàn toàn không tạo sprite.
 
 **Thiết lập Unity (Unity 6000.5.10f1, URP 2D)**
 
@@ -316,7 +330,7 @@ Xây trên bảng màu đã chốt ở tài liệu kỹ thuật 5.1 (`Assets/_Pr
 5. Mọi cụm pixel ≥ 2 px, trừ các ngoại lệ ở Section 5.
 6. Đặt trên Void vẫn đọc được: mép ngoài sáng hơn Ink slate.
 7. Qua cả 3 mức đọc ở mục "Thay cho LOD".
-8. Tile có tối đa 3 sắc độ, không dither. Mặt đi được có dải sáng dày 2 px ở trên.
+8. Tile có tối đa 3 sắc độ (ngoại lệ ART-06 ở Section 6), không dither. Mặt đi được có dải sáng dày 2 px ở trên.
 9. Asset tải về nằm trong `Assets/ThirdParty/` và đã ghi credit.
 
 **Ghi chú cho Dev:** enemy ẩn thì tắt `SpriteRenderer.enabled`, không chỉ đặt alpha = 0 (alpha 0 vẫn tốn draw call và overdraw). Đây là suy luận của technical-artist, reference không ghi.
