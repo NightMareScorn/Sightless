@@ -38,6 +38,8 @@ namespace Sightless.EditorTools.Prologue
         private const string ONE_WAY_TILE_PATH = "Assets/_Project/Art/Tiles/tile_greybox_oneway.asset";
         private const string PROLOGUE_CONFIG_PATH = "Assets/_Project/Data/Config/PrologueConfig.asset";
         private const string FIRE_PATH = "Assets/_Project/Audio/Ambience/amb_prologue_fire.ogg";
+        // White, so a placeholder takes its palette colour as is (the grey block would darken it).
+        private const string WHITE_BLOCK_PATH = "Assets/_Project/Art/Placeholders/ph_block_white.png";
 
         private const float LEAD_TIME = 1.5f;              // spec E, plan Q2
         private const float WALL_TOP = 17f;                // plan Q6: up to y 16 and more
@@ -104,6 +106,7 @@ namespace Sightless.EditorTools.Prologue
             var config = Need<PrologueConfig>(PROLOGUE_CONFIG_PATH);
             var unlit = Need<Material>(B.UNLIT_MATERIAL_PATH);
             var block = Need<Sprite>(B.BLOCK_TEXTURE_PATH);
+            var white = Need<Sprite>(WHITE_BLOCK_PATH);
             PrologueLayout layout = PrologueLayout.Default;
             Vector2 spawn = layout.RespawnPoint(1) + new Vector2(0f, 0.01f);
 
@@ -126,16 +129,16 @@ namespace Sightless.EditorTools.Prologue
             BuildSystemLine(dialogue);
 
             Dictionary<PrologueEnemy, RhythmEnemy> enemies = BuildEnemies(map, core.Director, block, unlit);
-            ElderActor elder = BuildElder(map, layout, config, core.Motor, block, unlit);
+            ElderActor elder = BuildElder(map, layout, config, core.Motor, white, unlit);
             Transform props = new GameObject("Prologue props").transform;
             GameObject sectLeader = Placeholder(props, "The Sect Leader", Marker(map, 'K'), SECT_LEADER_SIZE, HudPalette.Gold,
-                block, unlit, 5);
+                white, unlit, 5);
             sectLeader.SetActive(false);
-            GameObject beam = Placeholder(props, "Fallen beam", Marker(map, 'B'), BEAM_SIZE, HudPalette.Recovery, block,
+            GameObject beam = Placeholder(props, "Fallen beam", Marker(map, 'B'), BEAM_SIZE, HudPalette.Recovery, white,
                 unlit, 4);
             beam.SetActive(false);
             GameObject slash = Placeholder(props, "Slash", new Vector2(layout.elderGateX - 1f, layout.groundFeetY + 1f),
-                SLASH_SIZE, HudPalette.Danger, block, unlit, 12);
+                SLASH_SIZE, HudPalette.Danger, white, unlit, 12);
             slash.SetActive(false);
             BuildFire();
 

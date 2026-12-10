@@ -23,6 +23,8 @@ namespace Sightless.Prologue
         [SerializeField] private float groundY = 1f;
         [SerializeField, Min(0f)] private float pushBlinkSeconds = 0.6f;
         [SerializeField, Min(1f)] private float pushBlinkHz = 10f;
+        [Tooltip("Lying down turns the body about its feet: lift it by half its width so it lies on the floor.")]
+        [SerializeField, Min(0f)] private float fallenLift = 0.4f;
 
         private ElderFollowModel _model;
         private float _blinkUntil = float.NegativeInfinity;
@@ -53,7 +55,7 @@ namespace Sightless.Prologue
             if (!_fallen && disciple != null)
                 m.Step(disciple.transform.position.x, disciple.isActiveAndEnabled && disciple.Config != null
                     ? disciple.FacingDirection : 1, deltaTime);
-            transform.position = new Vector3(m.X, groundY, transform.position.z);
+            transform.position = new Vector3(m.X, FeetY, transform.position.z);
             if (body == null) return;
             if (!_fallen) body.flipX = m.Facing < 0;
             body.enabled = Time.time >= _blinkUntil || (Time.time * pushBlinkHz) % 1f < 0.5f;
@@ -69,8 +71,10 @@ namespace Sightless.Prologue
         public void Place(float x)
         {
             EnsureModel().Place(x);
-            transform.position = new Vector3(x, groundY, transform.position.z);
+            transform.position = new Vector3(x, FeetY, transform.position.z);
         }
+
+        private float FeetY => groundY + (_fallen ? fallenLift : 0f);
 
         /// <summary>Pushed back to the left (beat 6): steps back and blinks.</summary>
         public void PushBack(float distance)
@@ -84,6 +88,7 @@ namespace Sightless.Prologue
         {
             _fallen = true;
             transform.rotation = Quaternion.Euler(0f, 0f, 90f);
+            transform.position = new Vector3(transform.position.x, FeetY, transform.position.z);
         }
 
         /// <summary>Stands again (debug jump).</summary>
@@ -91,6 +96,7 @@ namespace Sightless.Prologue
         {
             _fallen = false;
             transform.rotation = Quaternion.identity;
+            transform.position = new Vector3(transform.position.x, FeetY, transform.position.z);
         }
     }
 }
