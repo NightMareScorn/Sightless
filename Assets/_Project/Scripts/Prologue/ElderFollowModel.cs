@@ -78,6 +78,29 @@ namespace Sightless.Prologue
             _speed = run ? Settings.elderRunSpeed : Settings.elderWalkSpeed;
         }
 
+        /// <summary>Walks to <paramref name="x"/> at <paramref name="speed"/> u/s and stays (beat 7: ahead into the hall).</summary>
+        public void Hold(float x, float speed)
+        {
+            _holdSteps = 0;
+            Mode = ElderMode.Hold;
+            HoldX = x;
+            _speed = Mathf.Max(0.01f, speed);
+        }
+
+        /// <summary>
+        /// True in a hold once a step after it stood still: at its x, or as near as its stretch of ground allows (never
+        /// waits forever for a spot it cannot reach).
+        /// </summary>
+        public bool ReachedHold => Mode == ElderMode.Hold && _holdSteps > 0 && !IsMoving;
+
+        private int _holdSteps;
+
+        /// <summary>Turns to <paramref name="direction"/> (sign); a hold keeps it until it moves.</summary>
+        public void Face(int direction)
+        {
+            if (direction != 0) Facing = direction < 0 ? -1 : 1;
+        }
+
         /// <summary>Puts the Elder at <paramref name="x"/> at once; a hold moves there too.</summary>
         public void Place(float x)
         {
@@ -103,6 +126,7 @@ namespace Sightless.Prologue
         public float Step(float discipleX, int discipleFacing, float deltaTime)
         {
             Teleported = false;
+            if (Mode == ElderMode.Hold) _holdSteps++;
             float previous = X;
             float target = Mode == ElderMode.Hold ? HoldX : FollowTarget(discipleX, discipleFacing);
 

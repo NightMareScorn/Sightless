@@ -93,9 +93,21 @@ namespace Sightless.Prologue
         [Tooltip("The Sect Leader (placeholder block), hidden until beat 8.")]
         [OptionalReference]
         [SerializeField] private GameObject sectLeader;
-        [Tooltip("The fallen beam (placeholder), hidden until it falls.")]
+        [Tooltip("The fallen beam (placeholder), hidden until it falls from the top of the frame by the Disciple (beat 7).")]
         [OptionalReference]
         [SerializeField] private GameObject beam;
+        [Tooltip("Dust and embers (placeholder: a few small blocks) dropped from above the Elder before the beam (beat 7).")]
+        [OptionalReference]
+        [SerializeField] private Transform dust;
+        [SerializeField, Min(0f)] private float dustStartHeight = 3.5f;
+        [SerializeField, Min(0f)] private float dustFallDistance = 1.5f;
+        [SerializeField, Min(0.01f)] private float dustFallSeconds = 0.6f;
+        [Tooltip("A 3D source moved above the Elder for the crack: heard before it is seen (beat 7).")]
+        [OptionalReference]
+        [SerializeField] private AudioSource crackSource;
+        [SerializeField, Min(0f)] private float crackHeight = 4f;
+        [Tooltip("Kneeling (placeholder): the body shrinks to this part of its height, feet kept on the floor.")]
+        [SerializeField, Range(0.1f, 1f)] private float kneelHeight = 0.6f;
         [Tooltip("The cut (placeholder red block), flashed in beat 8.")]
         [OptionalReference]
         [SerializeField] private GameObject slashFlash;
@@ -128,6 +140,13 @@ namespace Sightless.Prologue
         private float _moveToX, _moveSpeed;
         private bool _moveFaceRight;
         private double _lastStepAt = double.NaN;
+        private bool _elderLeading;
+        private double _dustFrom = double.NaN;
+        private Vector3 _dustStart;
+        private double _beamFrom = double.NaN;
+        private float _beamSeconds, _beamTopY, _beamX;
+        private double _kneelUntil = double.NaN;
+        private Vector3 _bodyScale, _bodyPos;
 
         /// <summary>The beat machine (valid after Awake).</summary>
         public PrologueBeatModel Model => _model;
@@ -182,6 +201,7 @@ namespace Sightless.Prologue
             {
                 runner.SequenceStarted += OnSequenceStarted;
                 runner.SequenceFinished += OnSequenceFinished;
+                runner.LineTyped += OnLineTyped;
             }
             if (_spear != null) _spear.PulledThrough += OnPulledThrough;
         }
@@ -211,6 +231,7 @@ namespace Sightless.Prologue
             {
                 runner.SequenceStarted -= OnSequenceStarted;
                 runner.SequenceFinished -= OnSequenceFinished;
+                runner.LineTyped -= OnLineTyped;
             }
             if (_spear != null) _spear.PulledThrough -= OnPulledThrough;
         }
@@ -240,6 +261,7 @@ namespace Sightless.Prologue
             _lastStepAt = now;
             StepEntrance(dt);
             StepDiscipleMove(dt);
+            StepHall(now);
             _model.Tick();
             Execute();
             if (slashFlash != null && slashFlash.activeSelf && Time.time >= _slashUntil) slashFlash.SetActive(false);
@@ -329,6 +351,8 @@ namespace Sightless.Prologue
             Execute();
         }
 
+        private void OnLineTyped(DialogueLine line) => Feed(() => _model.OnLineTyped(line.Id));
+
         private void OnSequenceFinished()
         {
             if (_startingOwn) return;
@@ -414,7 +438,13 @@ namespace Sightless.Prologue
                     if (elder != null) elder.Hold(c.Value, run: Mathf.Abs(elder.transform.position.x - c.Value) > 3f);
                     break;
                 case PrologueCommandKind.ElderPlace: if (elder != null) elder.Place(c.Value); break;
-                case PrologueCommandKind.ElderPushBack: if (elder != null) elder.PushBack(c.Value); break;
+                case PrologueCommandKind.ElderPushBack:
+                    if (elder != null) elder.PushBack(c.Value, c.Value2 > 0f ? 1 : -1);
+                    break;
+                case PrologueCommandKind.ElderLead: StartElderLead(c.Value, c.Value2); break;
+                case PrologueCommandKind.StopSequence: StopSequence(c.Key); break;
+                case PrologueCommandKind.Dust: StartDust(); break;
+                case PrologueCommandKind.Kneel: Kneel(c.Value); break;
                 case PrologueCommandKind.ElderFall: if (elder != null) elder.Fall(); break;
                 case PrologueCommandKind.ArmHits: if (hints != null) hints.ArmHits(c.Hint); break;
                 case PrologueCommandKind.ComboHold: _comboHeld = c.Flag; break;
@@ -430,7 +460,7 @@ namespace Sightless.Prologue
                 case PrologueCommandKind.RefillTea: if (health != null) health.SetTeaCharges(Mathf.RoundToInt(c.Value)); break;
                 case PrologueCommandKind.RefillAll: if (health != null) health.RefillAll(); break;
                 case PrologueCommandKind.Shake: if (gameCamera != null) gameCamera.Shake(c.Shake); break;
-                case PrologueCommandKind.ShowBeam: if (beam != null) beam.SetActive(true); break;
+                case PrologueCommandKind.ShowBeam: DropBeam(c.Value); break;
                 case PrologueCommandKind.LockControls: _locked = c.Flag; break;
                 case PrologueCommandKind.SectLeader: if (sectLeader != null) sectLeader.SetActive(true); break;
                 case PrologueCommandKind.Slash:
@@ -507,7 +537,122 @@ namespace Sightless.Prologue
                 PrologueSound.Slash => sounds.slash,
                 _ => sounds.elderFall,
             };
+            if (s == PrologueSound.BeamCrack && crackSource != null && clip != null)
+            {
+                // Above the Elder: the crack is placed before it is seen (fix 1 D).
+                float x = elder != null ? elder.transform.position.x : layout.elderLeadX;
+                crackSource.transform.position = new Vector3(x, layout.groundFeetY + crackHeight, 0f);
+                crackSource.PlayOneShot(clip);
+                return;
+            }
             if (sfx != null && clip != null) sfx.PlayOneShot(clip);
+        }
+
+        // ---------- beat 7 (fix 1 D) ----------
+
+        /// <summary>True while the Elder walks ahead into the hall.</summary>
+        public bool ElderLeading => _elderLeading;
+        /// <summary>True while the Disciple kneels after the beam.</summary>
+        public bool Kneeling => !double.IsNaN(_kneelUntil);
+
+        private void StartElderLead(float x, float speed)
+        {
+            if (elder == null)
+            {
+                _model.OnElderLeadArrived();
+                return;
+            }
+            _elderLeading = true;
+            elder.Lead(x, speed);
+        }
+
+        private void StopSequence(string key)
+        {
+            _queue.RemoveAll(q => q.Key == key);
+            if (_playing == key && runner != null) runner.Sequence.Stop(); // reported through SequenceFinished
+        }
+
+        private void StartDust()
+        {
+            if (dust == null) return;
+            float x = elder != null ? elder.transform.position.x : layout.elderLeadX;
+            _dustStart = new Vector3(x, layout.groundFeetY + dustStartHeight, 0f);
+            dust.position = _dustStart;
+            dust.gameObject.SetActive(true);
+            _dustFrom = Now;
+        }
+
+        private void DropBeam(float seconds)
+        {
+            if (beam == null) return;
+            _beamX = layout.elderLeadX;
+            Camera cam = Camera.main;
+            _beamTopY = cam != null && cam.orthographic ? cam.transform.position.y + cam.orthographicSize
+                : layout.groundFeetY + 10f;
+            _beamSeconds = Mathf.Max(0.01f, seconds);
+            beam.transform.position = new Vector3(_beamX, _beamTopY, beam.transform.position.z);
+            beam.SetActive(true);
+            _beamFrom = Now;
+        }
+
+        private void Kneel(float seconds)
+        {
+            if (double.IsNaN(_kneelUntil) && discipleBody != null)
+            {
+                _bodyScale = discipleBody.localScale;
+                _bodyPos = discipleBody.localPosition;
+                var sr = discipleBody.GetComponent<SpriteRenderer>();
+                float bottom = sr != null ? sr.bounds.min.y : discipleBody.position.y;
+                discipleBody.localScale = new Vector3(_bodyScale.x, _bodyScale.y * kneelHeight, _bodyScale.z);
+                if (sr != null) discipleBody.position += Vector3.up * (bottom - sr.bounds.min.y); // feet stay down
+            }
+            _kneelUntil = Now + seconds;
+        }
+
+        private void StandFromKneel()
+        {
+            if (double.IsNaN(_kneelUntil)) return;
+            _kneelUntil = double.NaN;
+            if (discipleBody == null) return;
+            discipleBody.localScale = _bodyScale;
+            discipleBody.localPosition = _bodyPos;
+        }
+
+        private void StepHall(double now)
+        {
+            if (_elderLeading && elder != null && elder.Model.ReachedHold)
+            {
+                _elderLeading = false;
+                elder.Face(player != null && player.position.x < elder.transform.position.x ? -1 : 1);
+                _model.OnElderLeadArrived();
+            }
+            if (!double.IsNaN(_dustFrom) && dust != null)
+            {
+                float k = Mathf.Clamp01((float)((now - _dustFrom) / dustFallSeconds));
+                dust.position = _dustStart + Vector3.down * (dustFallDistance * k);
+                if (k >= 1f)
+                {
+                    _dustFrom = double.NaN;
+                    dust.gameObject.SetActive(false);
+                }
+            }
+            if (!double.IsNaN(_beamFrom) && beam != null)
+            {
+                float k = Mathf.Clamp01((float)((now - _beamFrom) / _beamSeconds));
+                float y = Mathf.Lerp(_beamTopY, layout.groundFeetY, k * k); // falls, faster at the end
+                beam.transform.position = new Vector3(_beamX, y, beam.transform.position.z);
+                if (k >= 1f) _beamFrom = double.NaN;
+            }
+            if (!double.IsNaN(_kneelUntil) && now >= _kneelUntil - 1e-9) StandFromKneel();
+        }
+
+        private void ClearHall()
+        {
+            _elderLeading = false;
+            _dustFrom = double.NaN;
+            _beamFrom = double.NaN;
+            if (dust != null) dust.gameObject.SetActive(false);
+            StandFromKneel();
         }
 
         /// <summary>The enemy that is running into arena A, or null (tests, readout).</summary>
@@ -637,6 +782,7 @@ namespace Sightless.Prologue
         {
             _entrance = null;
             StopDiscipleMove();
+            ClearHall();
             _queue.Clear();
             _playing = null;
             _startingOwn = true;
@@ -680,7 +826,7 @@ namespace Sightless.Prologue
                 for (int i = 0; i < l.respawnX.Length; i++)
                     Gizmos.DrawWireSphere(new Vector3(l.respawnX[i], l.groundFeetY + 0.3f), 0.3f);
             Gizmos.color = new Color(1f, 0.3f, 0.3f, 0.9f);
-            foreach (float x in new[] { l.yardEndX, l.banditsX, l.beamX, l.gateX })
+            foreach (float x in new[] { l.yardEndX, l.banditsX, l.elderLeadX, l.gateX })
                 Gizmos.DrawLine(new Vector3(x, 1f), new Vector3(x, 6f));
         }
 

@@ -54,6 +54,9 @@ namespace Sightless.EditorTools.Prologue
         private static readonly Vector2 SECT_LEADER_SIZE = new Vector2(0.9f, 2.2f);
         private static readonly Vector2 BEAM_SIZE = new Vector2(3f, 0.4f);
         private static readonly Vector2 SLASH_SIZE = new Vector2(1.6f, 0.15f);
+        private const float DUST_SIZE = 0.25f;                                         // 4 px at 16 px/u
+        private static readonly Vector2[] DUST_OFFSETS =
+            { new Vector2(-0.6f, 0.2f), new Vector2(-0.15f, 0.5f), new Vector2(0.3f, 0f), new Vector2(0.7f, 0.35f) };
         private static readonly float[] FIRE_X = { 10f, 45f, 82f, 145f };            // yard ×2, passage, burning hall
         private const float FIRE_VOLUME = 0.25f;
         private const float FIRE_MIN_DISTANCE = 2f;
@@ -142,6 +145,8 @@ namespace Sightless.EditorTools.Prologue
             GameObject beam = Placeholder(props, "Fallen beam", Marker(map, 'B'), BEAM_SIZE, HudPalette.Recovery, white,
                 unlit, 4);
             beam.SetActive(false);
+            Transform dust = BuildDust(props, white, unlit);
+            AudioSource crack = BuildCrackSource(props, layout);
             GameObject slash = Placeholder(props, "Slash", new Vector2(layout.elderGateX - 1f, layout.groundFeetY + 1f),
                 SLASH_SIZE, HudPalette.Danger, white, unlit, 12);
             slash.SetActive(false);
@@ -173,6 +178,8 @@ namespace Sightless.EditorTools.Prologue
             B.SetRef(director, "banditRight", enemies[PrologueEnemy.BanditRight]);
             B.SetRef(director, "sectLeader", sectLeader);
             B.SetRef(director, "beam", beam);
+            B.SetRef(director, "dust", dust);
+            B.SetRef(director, "crackSource", crack);
             B.SetRef(director, "slashFlash", slash);
             SpriteRenderer body = core.Player.GetComponentInChildren<SpriteRenderer>();
             B.SetRef(director, "discipleBody", body != null ? body.transform : null);
@@ -373,6 +380,36 @@ namespace Sightless.EditorTools.Prologue
                 order);
             sr.color = color;
             return go;
+        }
+
+        /// <summary>Beat 7's dust and embers (Q-F11): four 4 px Recovery-orange blocks, hidden until the crack.</summary>
+        private static Transform BuildDust(Transform parent, Sprite block, Material unlit)
+        {
+            var go = new GameObject("Dust (placeholder)");
+            go.transform.SetParent(parent, false);
+            for (int i = 0; i < DUST_OFFSETS.Length; i++)
+            {
+                SpriteRenderer sr = B.Box(go.transform, $"Ember {i + 1}", DUST_OFFSETS[i], new Vector2(DUST_SIZE, DUST_SIZE),
+                    block, unlit, 12);
+                sr.color = HudPalette.Recovery;
+            }
+            go.SetActive(false);
+            return go.transform;
+        }
+
+        /// <summary>Beat 7's crack: a 3D source the director moves above the Elder (heard before it is seen).</summary>
+        private static AudioSource BuildCrackSource(Transform parent, PrologueLayout layout)
+        {
+            var go = new GameObject("Crack (3D)");
+            go.transform.SetParent(parent, false);
+            go.transform.position = new Vector3(layout.elderLeadX, layout.groundFeetY + 4f, 0f);
+            var src = go.AddComponent<AudioSource>();
+            src.playOnAwake = false;
+            src.spatialBlend = 1f;
+            src.rolloffMode = AudioRolloffMode.Linear;
+            src.minDistance = FIRE_MIN_DISTANCE;
+            src.maxDistance = FIRE_MAX_DISTANCE;
+            return src;
         }
 
         /// <summary>Fire loops placed in the yard, the passage and the burning hall (spec H). No mixer group yet (DEV-11).</summary>

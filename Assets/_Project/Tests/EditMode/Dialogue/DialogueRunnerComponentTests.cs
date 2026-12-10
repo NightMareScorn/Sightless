@@ -84,6 +84,31 @@ namespace Sightless.Tests.Dialogue
         }
 
         [Test]
+        public void LineTyped_OnceWhenTheLastCharacterShows_AgainForTheNextLine()
+        {
+            var typed = new List<string>();
+            _runner.LineTyped += l => typed.Add(l.Id);
+            DialogueLine p701 = _db.Get("P7-01");
+            double cps = _runner.Settings.charactersPerSecond;
+            double typing = p701.Text.Length / cps;
+
+            Assert.IsTrue(_runner.PlaySequence(new[] { "P7-01", "P7-05" }));
+            Run(typing - 0.1);
+            CollectionAssert.IsEmpty(typed, "still typing");
+            Run(0.2);
+            CollectionAssert.AreEqual(new[] { "P7-01" }, typed);
+            Run(0.5);
+            CollectionAssert.AreEqual(new[] { "P7-01" }, typed, "once per line");
+
+            _runner.PressAdvance(_now); // on to P7-05
+            Assert.AreEqual("P7-05", _runner.Sequence.Current.Id);
+            _runner.PressAdvance(_now); // reveal it all at once
+            _runner.Step(_now, false, 0f);
+
+            CollectionAssert.AreEqual(new[] { "P7-01", "P7-05" }, typed, "revealed by E counts too");
+        }
+
+        [Test]
         public void LockingSequence_LocksControlsUntilItEnds()
         {
             int finished = 0;

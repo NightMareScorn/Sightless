@@ -24,10 +24,11 @@ P6-01,ELDER,TEACH,"Saber, your left! I hold the right.",no,,,Hai Saber Bandit t�
 P6-02,ELDER,CALL,Left!,no,,,Sau Tell 1 của địch bên trái,
 P6-03,ELDER,TALK,Right side! He got past me!,no,,,Địch bên trái chết; tên bên phải thoát khỏi Elder,
 P6-04,ELDER,CALL,Right!,no,,,Sau Tell 1 của địch bên phải,Sau P6-03 hai phía xen kẽ (luật lượt GDD 5.6)
-P7-01,ELDER,TALK,The roof! Look out!,no,,,"Tiếng gỗ cháy gãy, 1 s sau xà nhà rơi trúng (không né được): máu còn 30",Cảnh bắt buộc; không thể chết vì xà
-P7-02,ELDER,TALK,Drink. You are bleeding.,no,Tea:wait3,,Sau P7-01,Chưa uống sau 3 s: icon Tea
+P7-01,ELDER,TALK,"The gate is just ahead. Once we are through, we run, and we do not look—",no,,,"Elder đi trước trong sảnh, quay lại nhìn Disciple",Bị cắt ngang ở dấu — bởi tiếng gỗ nứt
+P7-02,ELDER,TALK,Drink. You are bleeding.,no,Tea:wait3,,Sau P7-05,Chưa uống sau 3 s: icon Tea
 P7-03,ELDER,TALK,Drink. Your wounds are deep.,no,,,Lần đầu máu ≤ 40% ở nhịp 2–6 mà chưa uống,Một lần; nếu đã nói câu này thì P7-02 vẫn nói ở nhịp 7
 P7-04,ELDER,TALK,Better. Stay close to me.,no,,,Uống Tea xong ở nhịp 7,Hết nhịp 7
+P7-05,ELDER,TALK,Child! That was meant for me.,no,,,Ngay sau khi xà rơi trúng Disciple,Rồi P7-02
 P8-01,ELDER,TALK,That flute… The Sect Leader is here.,yes,,,"Tiếng sáo trong đêm, đám cướp lùi lại",Từ đây hết điều khiển
 P8-02,ELDER,TALK,"Stay behind me, child.",yes,,,Sau P8-01,
 P8-03,ELDER,TALK,Live… and listen.,yes,,,Elder ngã sau một nhát của The Sect Leader,"Disciple bị hạ, màn hình tối"

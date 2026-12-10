@@ -25,7 +25,10 @@ namespace Sightless.Prologue
         ElderHold,
         /// <summary>The Elder is put at x = <see cref="PrologueCommand.Value"/> at once (respawn, debug jump).</summary>
         ElderPlace,
-        /// <summary>The Elder is pushed back <see cref="PrologueCommand.Value"/> u (placeholder: step back + blink).</summary>
+        /// <summary>
+        /// The Elder is pushed <see cref="PrologueCommand.Value"/> u at once toward <see cref="PrologueCommand.Value2"/>
+        /// (sign; 0 = left) (placeholder: step + blink).
+        /// </summary>
         ElderPushBack,
         /// <summary>The Elder falls (beat 8).</summary>
         ElderFall,
@@ -53,7 +56,10 @@ namespace Sightless.Prologue
         RefillAll,
         /// <summary>Camera shake <see cref="PrologueCommand.Shake"/>.</summary>
         Shake,
-        /// <summary>The beam falls on the Disciple (placeholder visual).</summary>
+        /// <summary>
+        /// The beam block falls from the top of the frame onto the floor by the Disciple in <see cref="PrologueCommand.Value"/> s
+        /// (placeholder visual; beat 7).
+        /// </summary>
         ShowBeam,
         /// <summary>Lock every control (<see cref="PrologueCommand.Flag"/>) or unlock (beat 8's own lock).</summary>
         LockControls,
@@ -78,6 +84,17 @@ namespace Sightless.Prologue
         /// <see cref="PrologueBeatModel.OnDiscipleArrived"/>.
         /// </summary>
         DiscipleMove,
+        /// <summary>
+        /// Beat 7: the Elder walks ahead to x <see cref="Value"/> at <see cref="Value2"/> u/s, then turns back to the
+        /// Disciple; the director reports <see cref="PrologueBeatModel.OnElderLeadArrived"/>.
+        /// </summary>
+        ElderLead,
+        /// <summary>Ends the box sequence <see cref="Key"/> now if it plays (or drops it from the queue): P7-01 cut short.</summary>
+        StopSequence,
+        /// <summary>Dust and embers fall from above the Elder (placeholder; beat 7).</summary>
+        Dust,
+        /// <summary>The Disciple kneels for <see cref="Value"/> s (placeholder: the body shrinks; beat 7).</summary>
+        Kneel,
         /// <summary>
         /// Debug jump: stop the dialogue, walls off, camera released, combo hold off, controls unlocked, callouts on,
         /// the Sect Leader hidden, the Elder and the Disciple standing, the screen clear.
@@ -158,7 +175,8 @@ namespace Sightless.Prologue
         /// <summary>The Elder is put at x.</summary>
         public static PrologueCommand ElderPlace(float x) => new PrologueCommand(PrologueCommandKind.ElderPlace, value: x);
         /// <summary>The Elder is pushed back.</summary>
-        public static PrologueCommand ElderPushBack(float d) => new PrologueCommand(PrologueCommandKind.ElderPushBack, value: d);
+        public static PrologueCommand ElderPushBack(float d, int direction = -1) =>
+            new PrologueCommand(PrologueCommandKind.ElderPushBack, value: d, value2: direction);
         /// <summary>The Elder falls.</summary>
         public static PrologueCommand ElderFall() => new PrologueCommand(PrologueCommandKind.ElderFall);
         /// <summary>Arm a hits2 hint.</summary>
@@ -188,7 +206,17 @@ namespace Sightless.Prologue
         /// <summary>Camera shake.</summary>
         public static PrologueCommand ShakeCamera(ShakeKind k) => new PrologueCommand(PrologueCommandKind.Shake, shake: k);
         /// <summary>The beam visual.</summary>
-        public static PrologueCommand ShowBeam() => new PrologueCommand(PrologueCommandKind.ShowBeam);
+        public static PrologueCommand ShowBeam(float fallSeconds) =>
+            new PrologueCommand(PrologueCommandKind.ShowBeam, value: fallSeconds);
+        /// <summary>Beat 7: the Elder walks ahead to <paramref name="x"/>, then turns back.</summary>
+        public static PrologueCommand ElderLead(float x, float speed) =>
+            new PrologueCommand(PrologueCommandKind.ElderLead, value: x, value2: speed);
+        /// <summary>Ends the sequence <paramref name="key"/> now.</summary>
+        public static PrologueCommand StopSequence(string key) => new PrologueCommand(PrologueCommandKind.StopSequence, key);
+        /// <summary>Dust and embers above the Elder.</summary>
+        public static PrologueCommand Dust() => new PrologueCommand(PrologueCommandKind.Dust);
+        /// <summary>The Disciple kneels for <paramref name="seconds"/>.</summary>
+        public static PrologueCommand Kneel(float seconds) => new PrologueCommand(PrologueCommandKind.Kneel, value: seconds);
         /// <summary>Controls locked / unlocked.</summary>
         public static PrologueCommand LockControls(bool on) => new PrologueCommand(PrologueCommandKind.LockControls, flag: on);
         /// <summary>The Sect Leader appears.</summary>

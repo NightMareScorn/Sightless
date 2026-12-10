@@ -22,7 +22,16 @@ MonoBehaviour:
     entrySpeed: 6
     entryStopMargin: 0.5
     discipleWalkSpeed: 3
-    beamDelaySeconds: 1
+    elderLeadSpeed: 3
+    crackAfterTypedSeconds: 0.4
+    elderTurnSeconds: 0.2
+    dustAfterCrackSeconds: 0.3
+    pushStartSeconds: 0.3
+    pushEndSeconds: 0.7
+    elderPushDistance: 2.5
+    beamHitSeconds: 1
+    beamFallSeconds: 0.2
+    kneelSeconds: 0.8
     beamHealth: 30
     teaCharges: 2
     elderFollowDistance: 2

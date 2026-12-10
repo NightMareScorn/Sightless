@@ -11,7 +11,7 @@ namespace Sightless.Tests.Prologue
 {
     /// <summary>
     /// LD-01 spec E, F, I, K: the eight beats with fake events, in order; beat 2 → 3 at the first Stagger; the Tell 1 preview
-    /// and the combo hold around each TEACH; beat 6's right bandit held until the left one dies; beat 7's beam (health 30
+    /// and the combo hold around each TEACH; beat 6's right bandit held until the left one dies; beat 7's beam (the scene itself: PrologueHallSceneTests; health 30
     /// after exactly 1.0 s, Tea 2, no way on without a drink after it); lines said once; death and respawn per beat; the
     /// debug jumps; beat 8's order to the end.
     /// </summary>
@@ -158,8 +158,7 @@ namespace Sightless.Tests.Prologue
 
             Feet(138f);
             Assert.IsTrue(HasWalls(Take(), PrologueArena.Hall, true));
-            Feet(146f);
-            Wait(1.0);
+            BeamFalls();
             Take();
             _m.OnDrank();
             Assert.IsNotNull(Seq(Take(), PrologueBeatModel.KEY_BETTER));
@@ -318,33 +317,20 @@ namespace Sightless.Tests.Prologue
             Assert.IsTrue(Take().Any(x => x.Kind == PrologueCommandKind.RefillTea && Mathf.Approximately(x.Value, 2f)));
         }
 
-        [Test]
-        public void Beat7_BeamAfterExactlyOneSecond_Health30_HitSoundAndShake()
+        /// <summary>Beat 7's scene up to the Disciple standing again (P7-01 typed, the Elder at its spot, t0 + 1.8).</summary>
+        private void BeamFalls()
         {
-            _m.JumpTo(7);
-            Take();
-            Feet(146f);
-            List<PrologueCommand> c = Take();
-            Assert.IsTrue(c.Any(x => x.Kind == PrologueCommandKind.Sound && x.Sound == PrologueSound.BeamCrack));
-            CollectionAssert.AreEqual(new[] { "P7-01", "P7-02" }, Seq(c, PrologueBeatModel.KEY_ROOF).Value.Lines);
-
-            _clock.Now += 0.99;
-            _m.Tick();
-            Assert.IsFalse(Has(Take(), PrologueCommandKind.SetHealth));
-            _clock.Now += 0.01 + EPS;
-            _m.Tick();
-            c = Take();
-
-            Assert.IsTrue(c.Any(x => x.Kind == PrologueCommandKind.SetHealth && Mathf.Approximately(x.Value, 30f)));
-            Assert.IsTrue(c.Any(x => x.Kind == PrologueCommandKind.Sound && x.Sound == PrologueSound.HitTaken));
-            Assert.IsTrue(c.Any(x => x.Kind == PrologueCommandKind.Shake && x.Shake == ShakeKind.Hit));
+            _m.OnLineTyped("P7-01");
+            _m.OnElderLeadArrived();
+            Wait(_s.crackAfterTypedSeconds + EPS);
+            Wait(_s.beamHitSeconds + _s.kneelSeconds + EPS);
         }
 
         [Test]
         public void Beat7_NoDrink_NoWayOn()
         {
             _m.JumpTo(7);
-            Feet(146f);
+            BeamFalls();
             Wait(60.0);
             _m.OnSequenceFinished(PrologueBeatModel.KEY_ROOF);
             Feet(153f);
@@ -358,10 +344,9 @@ namespace Sightless.Tests.Prologue
         public void Beat7_DrinkBeforeTheBeam_DoesNotCount()
         {
             _m.JumpTo(7);
-            Feet(146f);
             _m.OnDrank();
             Assert.IsNull(Seq(Take(), PrologueBeatModel.KEY_BETTER));
-            Wait(1.0);
+            BeamFalls();
 
             Assert.AreEqual(7, _m.Beat);
             _m.OnDrank();
@@ -689,8 +674,8 @@ namespace Sightless.Tests.Prologue
             _m.Start();
             StringAssert.Contains("58", _m.Waiting);
             _m.JumpTo(7);
-            Feet(146f);
-            Wait(1.0);
+            StringAssert.Contains("P7-01", _m.Waiting);
+            BeamFalls();
             StringAssert.Contains("Tea", _m.Waiting);
         }
     }

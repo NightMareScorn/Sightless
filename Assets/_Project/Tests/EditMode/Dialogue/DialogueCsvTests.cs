@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Sightless.Tests.Dialogue
 {
     /// <summary>
-    /// DEV-06 spec A: the committed table reads whole (76 lines with LD-01's P0-02, ids unique, speakers / modes valid, every hint parses,
+    /// DEV-06 spec A: the committed table reads whole (77 lines with LD-01's P0-02 and P7-05, ids unique, speakers / modes valid, every hint parses,
     /// every CHOICE but S1-01 has two labels) and the CSV reader handles quotes, commas, BOM and CRLF.
     /// </summary>
     public class DialogueCsvTests
@@ -30,7 +30,7 @@ namespace Sightless.Tests.Dialogue
         {
             List<DialogueLine> lines = LoadTable(out List<string> errors);
             CollectionAssert.IsEmpty(errors, string.Join("\n", errors));
-            Assert.AreEqual(76, lines.Count);
+            Assert.AreEqual(77, lines.Count);
         }
 
         [Test]
@@ -62,12 +62,12 @@ namespace Sightless.Tests.Dialogue
         {
             List<DialogueLine> lines = LoadTable(out _);
             Assert.AreEqual(9, lines.Count(l => l.Speaker == DialogueSpeakerId.System));
-            Assert.AreEqual(32, lines.Count(l => l.Speaker == DialogueSpeakerId.Elder));
+            Assert.AreEqual(33, lines.Count(l => l.Speaker == DialogueSpeakerId.Elder));
             Assert.AreEqual(35, lines.Count(l => l.Speaker == DialogueSpeakerId.Master));
             Assert.AreEqual(6, lines.Count(l => l.Mode == DialogueMode.Choice));
             Assert.AreEqual(7, lines.Count(l => l.Mode == DialogueMode.Teach));
             Assert.AreEqual(16, lines.Count(l => l.Mode == DialogueMode.Call));
-            Assert.AreEqual(47, lines.Count(l => l.Mode == DialogueMode.Talk));
+            Assert.AreEqual(48, lines.Count(l => l.Mode == DialogueMode.Talk));
         }
 
         [Test]

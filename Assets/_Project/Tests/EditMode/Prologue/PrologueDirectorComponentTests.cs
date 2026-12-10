@@ -224,6 +224,50 @@ namespace Sightless.Tests.Prologue
         }
 
         [Test]
+        public void HallScene_DiscipleAt147UnderTheBeam_ElderPushedTo149Point5_ControlsLockedThenBack()
+        {
+            var elder = Make("Elder").AddComponent<ElderActor>();
+            Assign(elder, "config", Load<PrologueConfig>("Config/PrologueConfig.asset"));
+            Call(elder, "Awake");
+            Assign(_director, "elder", elder);
+            var beam = Make("Fallen beam");
+            beam.SetActive(false);
+            Assign(_director, "beam", beam);
+            Call(_director, "Start");
+
+            _director.JumpTo(7); // feet 139, Elder 137: the hall locks
+            _director.Step();
+            Assert.IsTrue(_director.LocksControls, "the beat's own lock");
+            Assert.IsTrue(_director.ElderLeading);
+            Assert.AreEqual(PrologueBeatModel.KEY_ROOF_LEAD, _director.PlayingKey);
+
+            bool sawBeamHit = false;
+            for (int i = 0; i < 60 * 12 && !sawBeamHit; i++)
+            {
+                _clock.Now += FRAME;
+                _now = _clock.Now;
+                _runner.Step(_now, false, 0f);
+                elder.Step((float)FRAME);
+                _director.Step();
+                if (_director.Kneeling)
+                {
+                    sawBeamHit = true;
+                    Assert.AreEqual(147f, _player.transform.position.x, 1e-3f, "the Disciple stands where the Elder stood");
+                    Assert.AreEqual(149.5f, elder.transform.position.x, 1e-3f, "the Elder pushed 2.5 u right");
+                    Assert.AreEqual(30, _health.Model.Current, "health 30");
+                    Assert.IsTrue(beam.activeSelf);
+                    Assert.IsTrue(_director.LocksControls, "still locked while kneeling");
+                }
+            }
+            Assert.IsTrue(sawBeamHit, "the beam fell");
+            Assert.AreEqual(1f, beam.transform.position.y, 1e-3f, "the beam lies on the floor");
+
+            Frames(1.0);
+            Assert.IsFalse(_director.Kneeling);
+            Assert.IsFalse(_director.LocksControls, "controls back when the Disciple stands");
+        }
+
+        [Test]
         public void ConfigAsset_CarriesTheSpecValues()
         {
             PrologueSettings s = Load<PrologueConfig>("Config/PrologueConfig.asset").Settings;
@@ -239,6 +283,17 @@ namespace Sightless.Tests.Prologue
             Assert.AreEqual(d.entrySpeed, s.entrySpeed);
             Assert.AreEqual(d.entryStopMargin, s.entryStopMargin);
             Assert.AreEqual(d.discipleWalkSpeed, s.discipleWalkSpeed);
+            Assert.AreEqual(d.wallNagIntervalSeconds, s.wallNagIntervalSeconds);
+            Assert.AreEqual(d.elderLeadSpeed, s.elderLeadSpeed);
+            Assert.AreEqual(d.crackAfterTypedSeconds, s.crackAfterTypedSeconds);
+            Assert.AreEqual(d.elderTurnSeconds, s.elderTurnSeconds);
+            Assert.AreEqual(d.dustAfterCrackSeconds, s.dustAfterCrackSeconds);
+            Assert.AreEqual(d.pushStartSeconds, s.pushStartSeconds);
+            Assert.AreEqual(d.pushEndSeconds, s.pushEndSeconds);
+            Assert.AreEqual(d.elderPushDistance, s.elderPushDistance);
+            Assert.AreEqual(d.beamHitSeconds, s.beamHitSeconds);
+            Assert.AreEqual(d.beamFallSeconds, s.beamFallSeconds);
+            Assert.AreEqual(d.kneelSeconds, s.kneelSeconds);
         }
 
         private GameObject Make(string name)

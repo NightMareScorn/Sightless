@@ -29,9 +29,13 @@ namespace Sightless.Prologue
     /// <item>Arena D locks at x 118; at x 124 the weapon CALLs stop, the left bandit appears and fights, the right one appears
     /// held, the Elder runs to 157, [P6-01] with combos held. P6-02 / P6-04 at each Tell 1 of the left / right bandit. The
     /// left one dies: [P6-03], the Elder pushed back, the right one joins. Both dead: the arena opens, the CALLs return.</item>
-    /// <item>Hall (x 138): Tea back to 2. At x 146 the crack and [P7-01, P7-02], 1.0 s later the beam: health 30, hit sound,
-    /// Hit shake. A drink after the beam: [P7-04] (over P7-02); when it ends the hall opens. (P7-03 once, at the first time
-    /// health is at or under 40% in beats 2–6 before any drink.)</item>
+    /// <item>Hall (x 138), a scripted scene (fix 1 D): walls, camera, controls locked, Tea back to 2. The Elder walks ahead to
+    /// x 147 (between the beams) and turns back, the Disciple walks to 144, [P7-01]. t0 = the later of "P7-01 typed out +
+    /// 0.4 s" and "the Elder at 147 + 0.2 s": the crack above the Elder, P7-01 cut short; t0 + 0.3 dust; t0 + 0.3 → 0.7 the
+    /// Disciple rushes to 147 and the Elder is pushed 2.5 u right; t0 + 1.0 the beam: health 30, Tea 2, hit sounds, Hit
+    /// shake, the Disciple kneels, [P7-05, P7-02]; t0 + 1.8 the controls come back. A drink after the beam: [P7-04] (over
+    /// P7-02); when it ends the hall opens. (P7-03 once, at the first time health is at or under 40% in beats 2–6 before
+    /// any drink.)</item>
     /// <item>Gate (x 162): controls locked to the end, flute, the Sect Leader, [P8-01, P8-02], the cut, the Elder falls,
     /// [P8-03], the Disciple falls and the screen fades, [P8-04, P8-05] (no lock), then <see cref="PrologueCommandKind.End"/>.</item>
     /// </list>
@@ -45,7 +49,7 @@ namespace Sightless.Prologue
         /// <summary>Sequence keys reported back by the director.</summary>
         public const string KEY_YARD = "P1", KEY_TEACH_SABER = "TEACH-2", KEY_SABER_DEAD = "P3-03",
             KEY_TEACH_SPEAR = "TEACH-4", KEY_TEACH_DARTS = "TEACH-5", KEY_TWO_BANDITS = "P6-01", KEY_GOT_PAST = "P6-03",
-            KEY_ROOF = "P7", KEY_DEEP_WOUNDS = "P7-03", KEY_BETTER = "P7-04", KEY_FLUTE = "P8-A", KEY_LIVE = "P8-03",
+            KEY_ROOF_LEAD = "P7-01", KEY_ROOF = "P7", KEY_DEEP_WOUNDS = "P7-03", KEY_BETTER = "P7-04", KEY_FLUTE = "P8-A", KEY_LIVE = "P8-03",
             KEY_BLACK = "P8-B";
 
         private readonly IGameClock _clock;
@@ -71,8 +75,12 @@ namespace Sightless.Prologue
         private bool _leftDead;
         private bool _rightDead;
 
-        private bool _beamTriggered;
-        private double _beamAt = double.NaN;
+        private double _leadTypedAt = double.NaN;   // P7-01 typed out
+        private double _elderLeadAt = double.NaN;   // the Elder stood at its spot
+        private double _crackAt = double.NaN;
+        private bool _cracked;
+        private double _dustAt = double.NaN, _pushAt = double.NaN, _pushHitAt = double.NaN;
+        private double _beamDropAt = double.NaN, _beamAt = double.NaN, _standAt = double.NaN;
         private bool _beamFell;
         private bool _drankAfterBeam;
 
@@ -147,8 +155,11 @@ namespace Sightless.Prologue
                         return TeachWaiting() ?? (_leftDead ? "right bandit dead" : "left bandit dead");
                     case 7:
                         if (!_engaged) return $"feet x ≥ {Layout.LockX(PrologueArena.Hall):0}";
-                        if (!_beamTriggered) return $"feet x ≥ {Layout.beamX:0}";
+                        if (!_cracked)
+                            return double.IsNaN(_leadTypedAt) ? "P7-01 typed out"
+                                : double.IsNaN(_elderLeadAt) ? "the Elder at its spot" : "the crack";
                         if (!_beamFell) return "the beam";
+                        if (!double.IsNaN(_standAt)) return "the Disciple stands";
                         return _drankAfterBeam ? "P7-04 to end" : "a drink of Tea";
                     default:
                         if (!_gateStarted) return $"feet x ≥ {Layout.gateX:0}";
@@ -239,19 +250,7 @@ namespace Sightless.Prologue
                     if (_engaged && !_banditsIn && x >= Layout.banditsX) BanditsIn();
                     break;
                 case 7:
-                    if (!_engaged && x >= Layout.LockX(PrologueArena.Hall))
-                    {
-                        Lock(PrologueArena.Hall);
-                        _out.Add(PrologueCommand.ElderHold(Layout.ElderWaitX(PrologueArena.Hall)));
-                        _out.Add(PrologueCommand.RefillTea(Settings.teaCharges));
-                    }
-                    if (_engaged && !_beamTriggered && x >= Layout.beamX)
-                    {
-                        _beamTriggered = true;
-                        _out.Add(PrologueCommand.Play(PrologueSound.BeamCrack));
-                        _out.Add(PrologueCommand.Sequence(KEY_ROOF, false, "P7-01", "P7-02"));
-                        _beamAt = Now + Settings.beamDelaySeconds;
-                    }
+                    if (!_engaged && x >= Layout.LockX(PrologueArena.Hall)) HallIn();
                     break;
                 case 8:
                     if (!_gateStarted && x >= Layout.gateX) GateIn();
@@ -274,6 +273,11 @@ namespace Sightless.Prologue
                 case KEY_SABER_DEAD when Beat == 3 && _saberDead:
                     SpearmanIn();
                     break;
+                case KEY_ROOF_LEAD when Beat == 7 && !_cracked && double.IsNaN(_leadTypedAt):
+                    // Ended without a typed-out report (nothing shown, or skipped): never wait for it.
+                    _leadTypedAt = Now;
+                    ScheduleCrack();
+                    break;
                 case KEY_BETTER when Beat == 7 && _drankAfterBeam:
                     Open(PrologueArena.Hall, 8);
                     break;
@@ -290,6 +294,39 @@ namespace Sightless.Prologue
                     _out.Add(PrologueCommand.End());
                     break;
             }
+        }
+
+        /// <summary>A box line finished typing out (<c>DialogueRunner.LineTyped</c>): P7-01 sets the crack's clock.</summary>
+        public void OnLineTyped(string id)
+        {
+            if (Beat != 7 || !_engaged || _cracked || id != "P7-01" || !double.IsNaN(_leadTypedAt)) return;
+            _leadTypedAt = Now;
+            ScheduleCrack();
+        }
+
+        /// <summary>The Elder reached its spot in the hall (<see cref="PrologueCommandKind.ElderLead"/>) and turned back.</summary>
+        public void OnElderLeadArrived()
+        {
+            if (Beat != 7 || !_engaged || _cracked || !double.IsNaN(_elderLeadAt)) return;
+            _elderLeadAt = Now;
+            ScheduleCrack();
+        }
+
+        private void ScheduleCrack()
+        {
+            if (double.IsNaN(_leadTypedAt) || double.IsNaN(_elderLeadAt) || !double.IsNaN(_crackAt)) return;
+            _crackAt = System.Math.Max(_leadTypedAt + Settings.crackAfterTypedSeconds, _elderLeadAt + Settings.elderTurnSeconds);
+        }
+
+        /// <summary>Beat 7 at x 138: the hall locks with the controls, the Elder leads, the Disciple walks up, P7-01.</summary>
+        private void HallIn()
+        {
+            Lock(PrologueArena.Hall);
+            _out.Add(PrologueCommand.LockControls(true));
+            _out.Add(PrologueCommand.RefillTea(Settings.teaCharges));
+            _out.Add(PrologueCommand.ElderLead(Layout.elderLeadX, Settings.elderLeadSpeed));
+            _out.Add(PrologueCommand.DiscipleMove(Layout.discipleStopX, Settings.discipleWalkSpeed, true));
+            _out.Add(PrologueCommand.Sequence(KEY_ROOF_LEAD, false, "P7-01"));
         }
 
         /// <summary>The Elder's line when the Disciple pushes into a locked arena's wall (fix 1 B).</summary>
@@ -491,16 +528,7 @@ namespace Sightless.Prologue
                 _out.Add(PrologueCommand.Sequence(_teachKey, false, _teachLines));
             }
             if (Due(ref _releaseAt, now)) SetComboHold(false);
-            if (Due(ref _beamAt, now))
-            {
-                _beamFell = true;
-                _out.Add(PrologueCommand.SetHealth(Settings.beamHealth));
-                _out.Add(PrologueCommand.RefillTea(Settings.teaCharges)); // never stuck without Tea after the beam
-                _out.Add(PrologueCommand.ShowBeam());
-                _out.Add(PrologueCommand.Play(PrologueSound.BeamFall));
-                _out.Add(PrologueCommand.Play(PrologueSound.HitTaken));
-                _out.Add(PrologueCommand.ShakeCamera(ShakeKind.Hit));
-            }
+            TickHall(now);
             if (Due(ref _slashAt, now))
             {
                 _out.Add(PrologueCommand.Slash());
@@ -511,6 +539,47 @@ namespace Sightless.Prologue
             }
             if (Due(ref _liveAt, now)) _out.Add(PrologueCommand.Sequence(KEY_LIVE, false, "P8-03"));
             if (Due(ref _blackAt, now)) _out.Add(PrologueCommand.Sequence(KEY_BLACK, false, "P8-04", "P8-05"));
+        }
+
+        /// <summary>Beat 7 from the crack (t0) on; every mark is t0 + a config time, on the game clock.</summary>
+        private void TickHall(double now)
+        {
+            if (!double.IsNaN(_crackAt) && now >= _crackAt - 1e-9)
+            {
+                double t0 = _crackAt;
+                _crackAt = double.NaN;
+                _cracked = true;
+                _out.Add(PrologueCommand.Play(PrologueSound.BeamCrack)); // the director plays it above the Elder
+                _out.Add(PrologueCommand.StopSequence(KEY_ROOF_LEAD));    // cut at the dash
+                _dustAt = t0 + Settings.dustAfterCrackSeconds;
+                _pushAt = t0 + Settings.pushStartSeconds;
+                _pushHitAt = t0 + Settings.pushEndSeconds;
+                _beamDropAt = t0 + Settings.beamHitSeconds - Settings.beamFallSeconds;
+                _beamAt = t0 + Settings.beamHitSeconds;
+            }
+            if (Due(ref _dustAt, now)) _out.Add(PrologueCommand.Dust());
+            if (Due(ref _pushAt, now))
+            {
+                float seconds = Mathf.Max(0.01f, Settings.pushEndSeconds - Settings.pushStartSeconds);
+                float speed = Mathf.Abs(Layout.elderLeadX - Layout.discipleStopX) / seconds;
+                _out.Add(PrologueCommand.DiscipleMove(Layout.elderLeadX, speed, true));
+            }
+            if (Due(ref _pushHitAt, now)) _out.Add(PrologueCommand.ElderPushBack(Settings.elderPushDistance, 1));
+            if (Due(ref _beamDropAt, now)) _out.Add(PrologueCommand.ShowBeam(Settings.beamFallSeconds));
+            double hitAt = _beamAt;
+            if (Due(ref _beamAt, now))
+            {
+                _beamFell = true;
+                _out.Add(PrologueCommand.SetHealth(Settings.beamHealth));
+                _out.Add(PrologueCommand.RefillTea(Settings.teaCharges)); // never stuck without Tea after the beam
+                _out.Add(PrologueCommand.Play(PrologueSound.BeamFall));
+                _out.Add(PrologueCommand.Play(PrologueSound.HitTaken));
+                _out.Add(PrologueCommand.ShakeCamera(ShakeKind.Hit));
+                _out.Add(PrologueCommand.Kneel(Settings.kneelSeconds));
+                _out.Add(PrologueCommand.Sequence(KEY_ROOF, true, "P7-05", "P7-02"));
+                _standAt = hitAt + Settings.kneelSeconds;
+            }
+            if (Due(ref _standAt, now)) _out.Add(PrologueCommand.LockControls(false));
         }
 
         private static bool Due(ref double at, double now)
@@ -714,8 +783,12 @@ namespace Sightless.Prologue
             _banditsIn = false;
             _leftDead = false;
             _rightDead = false;
-            _beamTriggered = false;
-            _beamAt = double.NaN;
+            _leadTypedAt = double.NaN;
+            _elderLeadAt = double.NaN;
+            _crackAt = double.NaN;
+            _cracked = false;
+            _dustAt = _pushAt = _pushHitAt = double.NaN;
+            _beamDropAt = _beamAt = _standAt = double.NaN;
             _beamFell = false;
             _drankAfterBeam = false;
             _entering = null;

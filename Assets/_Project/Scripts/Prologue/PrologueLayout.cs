@@ -19,8 +19,6 @@ namespace Sightless.Prologue
         public Vector2 arenaA, arenaC, arenaD, hall;
         [Tooltip("Beat 6's bandits appear when the feet pass this x (124).")]
         public float banditsX;
-        [Tooltip("The beam scene of beat 7 starts when the feet pass this x (146).")]
-        public float beamX;
         [Tooltip("Beat 8 starts when the feet pass this x (162).")]
         public float gateX;
         [Tooltip("Where the Saber Bandit appears and starts running left into arena A (beat 2).")]
@@ -66,7 +64,6 @@ namespace Sightless.Prologue
             arenaD = new Vector2(116f, 136f),
             hall = new Vector2(136f, 154f),
             banditsX = 124f,
-            beamX = 146f,
             gateX = 162f,
             saberEntryX = 76.5f,
             spearmanEntryX = 76.5f,

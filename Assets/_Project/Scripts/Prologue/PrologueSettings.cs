@@ -29,9 +29,27 @@ namespace Sightless.Prologue
         [Tooltip("Speed of the Disciple walking by itself (to the arena centre; beat 7) (u/s). Q-F2: ~3.")]
         [Min(0.5f)] public float discipleWalkSpeed;
 
-        [Header("Beat 7")]
-        [Tooltip("The beam falls this long after the crack and P7-01 (s). Spec E: 1.0.")]
-        [Min(0f)] public float beamDelaySeconds;
+        [Header("Beat 7 (fix 1 D: the Disciple pushes the Elder out from under the beam)")]
+        [Tooltip("The Elder walks ahead to the gap between the beams at this speed (u/s). Q-F10: 3.")]
+        [Min(0.5f)] public float elderLeadSpeed;
+        [Tooltip("The crack (t0) comes this long after P7-01 is typed out (s). Fix 1 D: 0.4.")]
+        [Min(0f)] public float crackAfterTypedSeconds;
+        [Tooltip("…and not before the Elder has stood at its spot and turned this long (s). Q-F10: 0.2.")]
+        [Min(0f)] public float elderTurnSeconds;
+        [Tooltip("Dust and embers fall this long after the crack (s). Fix 1 D: 0.3.")]
+        [Min(0f)] public float dustAfterCrackSeconds;
+        [Tooltip("The Disciple's push starts this long after the crack (s). Fix 1 D: 0.3.")]
+        [Min(0f)] public float pushStartSeconds;
+        [Tooltip("…and reaches the Elder's spot (the Elder is pushed) this long after the crack (s). Fix 1 D: 0.7.")]
+        [Min(0f)] public float pushEndSeconds;
+        [Tooltip("The Elder is pushed this far to the right (u). Fix 1 D: 2.5.")]
+        [Min(0f)] public float elderPushDistance;
+        [Tooltip("The beam hits the Disciple this long after the crack (s). Fix 1 D: 1.0.")]
+        [Min(0f)] public float beamHitSeconds;
+        [Tooltip("The beam block falls from the top of the frame during this long before the hit (s). Q-F11: 0.2.")]
+        [Min(0f)] public float beamFallSeconds;
+        [Tooltip("The Disciple kneels this long after the hit; the controls come back when it stands (s). Fix 1 D: 0.8.")]
+        [Min(0f)] public float kneelSeconds;
         [Tooltip("Health after the beam. Spec E: 30.")]
         [Min(1)] public int beamHealth;
         [Tooltip("Tea charges at the start of beat 7 (and after a respawn). Spec E, F: 2.")]
@@ -75,7 +93,16 @@ namespace Sightless.Prologue
             entrySpeed = 6f,
             entryStopMargin = 0.5f,
             discipleWalkSpeed = 3f,
-            beamDelaySeconds = 1.0f,
+            elderLeadSpeed = 3f,
+            crackAfterTypedSeconds = 0.4f,
+            elderTurnSeconds = 0.2f,
+            dustAfterCrackSeconds = 0.3f,
+            pushStartSeconds = 0.3f,
+            pushEndSeconds = 0.7f,
+            elderPushDistance = 2.5f,
+            beamHitSeconds = 1.0f,
+            beamFallSeconds = 0.2f,
+            kneelSeconds = 0.8f,
             beamHealth = 30,
             teaCharges = 2,
             elderFollowDistance = 2f,

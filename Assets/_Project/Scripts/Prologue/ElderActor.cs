@@ -55,6 +55,8 @@ namespace Sightless.Prologue
             if (!_fallen && disciple != null)
                 m.Step(disciple.transform.position.x, disciple.isActiveAndEnabled && disciple.Config != null
                     ? disciple.FacingDirection : 1, deltaTime);
+            else if (!_fallen && m.Mode == ElderMode.Hold)
+                m.Step(m.X, m.Facing, deltaTime); // a hold needs no Disciple (tests)
             transform.position = new Vector3(m.X, FeetY, transform.position.z);
             if (body == null) return;
             if (!_fallen) body.flipX = m.Facing < 0;
@@ -67,6 +69,16 @@ namespace Sightless.Prologue
         /// <summary>Walks (or runs) to <paramref name="x"/> and stays.</summary>
         public void Hold(float x, bool run = false) => EnsureModel().Hold(x, run);
 
+        /// <summary>Walks ahead to <paramref name="x"/> at <paramref name="speed"/> u/s and stays (beat 7).</summary>
+        public void Lead(float x, float speed) => EnsureModel().Hold(x, speed);
+
+        /// <summary>Turns to <paramref name="direction"/> (sign).</summary>
+        public void Face(int direction)
+        {
+            EnsureModel().Face(direction);
+            if (body != null && !_fallen) body.flipX = EnsureModel().Facing < 0;
+        }
+
         /// <summary>Puts the Elder at <paramref name="x"/> at once.</summary>
         public void Place(float x)
         {
@@ -76,10 +88,11 @@ namespace Sightless.Prologue
 
         private float FeetY => groundY + (_fallen ? fallenLift : 0f);
 
-        /// <summary>Pushed back to the left (beat 6): steps back and blinks.</summary>
-        public void PushBack(float distance)
+        /// <summary>Pushed toward <paramref name="direction"/> (beat 6: back to the left; beat 7: out from under the beam to the right): steps and blinks.</summary>
+        public void PushBack(float distance, int direction = -1)
         {
-            EnsureModel().PushBack(distance, -1);
+            EnsureModel().PushBack(distance, direction);
+            transform.position = new Vector3(EnsureModel().X, FeetY, transform.position.z);
             _blinkUntil = Time.time + pushBlinkSeconds;
         }
 

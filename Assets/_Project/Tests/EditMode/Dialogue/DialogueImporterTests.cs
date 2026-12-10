@@ -10,7 +10,7 @@ namespace Sightless.Tests.Dialogue
 {
     /// <summary>
     /// DEV-06 spec A: the importer can run twice without making duplicates and keeps tuned speaker values; the committed
-    /// database holds the 76 lines, looked up by id, with the speakers of the spec (Elder × 0.8, Master × 1.0, System no
+    /// database holds the 77 lines, looked up by id, with the speakers of the spec (Elder × 0.8, Master × 1.0, System no
     /// blip).
     /// </summary>
     public class DialogueImporterTests
@@ -47,8 +47,8 @@ namespace Sightless.Tests.Dialogue
             Assert.AreEqual(3, AssetCount<DialogueSpeaker>(TEMP));
             Assert.AreEqual(1, AssetCount<DialogueConfig>(TEMP));
             var db = AssetDatabase.LoadAssetAtPath<DialogueDatabase>(DB);
-            Assert.AreEqual(76, db.Lines.Count);
-            Assert.AreEqual(76, db.Lines.Select(l => l.Id).Distinct().Count());
+            Assert.AreEqual(77, db.Lines.Count);
+            Assert.AreEqual(77, db.Lines.Select(l => l.Id).Distinct().Count());
             Assert.AreEqual(3, db.Vocabulary.Weapons.Count);
         }
 
@@ -72,7 +72,7 @@ namespace Sightless.Tests.Dialogue
         {
             System.IO.File.AppendAllText(CSV, "X-01,NOBODY,TALK,Hi,no,,,,\n");
             AssetDatabase.ImportAsset(CSV);
-            UnityEngine.TestTools.LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("line 78"));
+            UnityEngine.TestTools.LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("line 79"));
 
             DialogueImportResult r = DialogueImporter.Import(CSV, DB, SPEAKERS, CONFIG);
 
@@ -85,7 +85,7 @@ namespace Sightless.Tests.Dialogue
         {
             var db = AssetDatabase.LoadAssetAtPath<DialogueDatabase>(DialogueImporter.DATABASE_PATH);
             Assert.IsNotNull(db, DialogueImporter.DATABASE_PATH);
-            Assert.AreEqual(76, db.Lines.Count);
+            Assert.AreEqual(77, db.Lines.Count);
             Assert.IsTrue(db.TryGet("P2-03", out DialogueLine saber));
             Assert.AreEqual("Saber!", saber.Text);
             Assert.AreEqual(DialogueMode.Call, saber.Mode);

@@ -54,6 +54,11 @@ namespace Sightless.Dialogue
         public event Action<IReadOnlyList<DialogueLine>> SequenceStarted;
         /// <summary>A line appeared: every box line as it starts, and every CALL.</summary>
         public event Action<DialogueLine> LineShown;
+        /// <summary>
+        /// A box line has finished typing out (its last character shown, or revealed by E / Enter), once per line shown
+        /// (LD-01 beat 7 times the crack from it).
+        /// </summary>
+        public event Action<DialogueLine> LineTyped;
         /// <summary>The box sequence ended (the level builder's "go on": e.g. let the enemy attack).</summary>
         public event Action SequenceFinished;
         /// <summary>A CHOICE was answered: the line and the button (0 = first / left).</summary>
@@ -74,6 +79,8 @@ namespace Sightless.Dialogue
         /// <summary>The tuning in use.</summary>
         public DialogueSettings Settings => config != null ? config.Settings : DialogueSettings.Default;
 
+        private int _lineSerial, _typedSerial;
+
         /// <summary>Replaces the clock (tests).</summary>
         public void SetClock(Func<double> clock) => _clock = clock;
 
@@ -81,7 +88,11 @@ namespace Sightless.Dialogue
         {
             if (_sequence != null) return _sequence;
             _sequence = new DialogueSequence(Settings, SessionRead);
-            _sequence.LineStarted += (l, i) => LineShown?.Invoke(l);
+            _sequence.LineStarted += (l, i) =>
+            {
+                _lineSerial++;
+                LineShown?.Invoke(l);
+            };
             _sequence.Finished += () => SequenceFinished?.Invoke();
             _sequence.ChoiceMade += (l, i) => ChoiceMade?.Invoke(l, i);
             return _sequence;
@@ -191,6 +202,11 @@ namespace Sightless.Dialogue
             DialogueLine before = s.Current;
             if (s.Tick(now, interactHeld) > 0 && before != null) PlayBlip(before);
             _call.Tick(now);
+            if (s.IsActive && _typedSerial != _lineSerial && s.IsLineComplete(now))
+            {
+                _typedSerial = _lineSerial;
+                LineTyped?.Invoke(s.Current);
+            }
         }
 
         /// <summary>Presses E / Enter at <paramref name="now"/> (tests; in play the InputReader does it).</summary>
