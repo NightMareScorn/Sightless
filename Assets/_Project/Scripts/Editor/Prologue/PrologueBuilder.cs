@@ -49,12 +49,12 @@ namespace Sightless.EditorTools.Prologue
         private const float LEAD_TIME = 1.5f;              // spec E, plan Q2
         private const float WALL_TOP = 17f;                // plan Q6: up to y 16 and more
         private const float WALL_THICKNESS = 1f;
-        private static readonly Rect ROOM = Rect.MinMaxRect(-1f, -1f, 200f, 17f); // plan Q1: roof B feet y 10 stays ≥ 2 u from the top
+        private static readonly Rect ROOM = Rect.MinMaxRect(-1f, -1f, 172f, 17f); // plan Q1: roof B feet y 10 stays ≥ 2 u from the top
         private static readonly Vector2 ELDER_SIZE = new Vector2(0.8f, 1.6f);       // as tall as the Disciple
         private static readonly Vector2 SECT_LEADER_SIZE = new Vector2(0.9f, 2.2f);
         private static readonly Vector2 BEAM_SIZE = new Vector2(3f, 0.4f);
         private static readonly Vector2 SLASH_SIZE = new Vector2(1.6f, 0.15f);
-        private static readonly float[] FIRE_X = { 10f, 45f, 82f, 173f };            // yard ×2, passage, burning hall
+        private static readonly float[] FIRE_X = { 10f, 45f, 82f, 145f };            // yard ×2, passage, burning hall
         private const float FIRE_VOLUME = 0.25f;
         private const float FIRE_MIN_DISTANCE = 2f;
         private const float FIRE_MAX_DISTANCE = 14f;
@@ -133,7 +133,7 @@ namespace Sightless.EditorTools.Prologue
             B.DialogueKit dialogue = B.BuildDialogueCore(core.Reader, core.Director, health);
             BuildSystemLine(dialogue);
 
-            Dictionary<PrologueEnemy, RhythmEnemy> enemies = BuildEnemies(map, core.Director, block, unlit);
+            Dictionary<PrologueEnemy, RhythmEnemy> enemies = BuildEnemies(map, layout, core.Director, block, unlit);
             ElderActor elder = BuildElder(map, layout, config, core.Motor, white, unlit);
             Transform props = new GameObject("Prologue props").transform;
             GameObject sectLeader = Placeholder(props, "The Sect Leader", Marker(map, 'K'), SECT_LEADER_SIZE, HudPalette.Gold,
@@ -182,7 +182,7 @@ namespace Sightless.EditorTools.Prologue
             list.arraySize = walls.Count;
             for (int i = 0; i < walls.Count; i++)
             {
-                list.GetArrayElementAtIndex(i).FindPropertyRelative("arena").enumValueIndex = (int)walls[i].Key;
+                list.GetArrayElementAtIndex(i).FindPropertyRelative("arena").intValue = (int)walls[i].Key; // the value: PrologueArena skips 1 (B)
                 list.GetArrayElementAtIndex(i).FindPropertyRelative("walls").objectReferenceValue = walls[i].Value;
             }
             SetClip(so, "sounds.bell", $"{B.PLACEHOLDER_DIR}/sfx_prologue_bell_ph.wav");
@@ -299,34 +299,38 @@ namespace Sightless.EditorTools.Prologue
             go.AddComponent<BoxCollider2D>().size = new Vector2(WALL_THICKNESS, WALL_TOP - bottom);
         }
 
-        private static Dictionary<PrologueEnemy, RhythmEnemy> BuildEnemies(PrologueMap map, CombatDirector director,
-            Sprite block, Material unlit)
+        /// <summary>
+        /// The five enemies, held. The Saber and the Spearman stand hidden at their entry x in arena A (they come in at beats 2
+        /// and 4; LD-01 fix 1); the Dart Thrower on its roof (map D); the bandits hidden at the map's L / R.
+        /// </summary>
+        private static Dictionary<PrologueEnemy, RhythmEnemy> BuildEnemies(PrologueMap map, PrologueLayout layout,
+            CombatDirector director, Sprite block, Material unlit)
         {
             var saberAttack = Need<AttackDefinition>(B.ATTACK_PATH);
             var saberRhythm = Need<EnemyRhythm>(B.RHYTHM_PATH);
             var saberProfile = Need<EnemyCombatProfile>(B.SABER_PROFILE_PATH);
             var parent = new GameObject("Enemies").transform;
-            var kits = new (PrologueEnemy who, char marker, B.EnemyKit kit)[]
+            Vector2 Feet(float x) => new Vector2(x, layout.groundFeetY);
+            var kits = new (PrologueEnemy who, Vector2 at, B.EnemyKit kit)[]
             {
-                (PrologueEnemy.Saber, 'S', new B.EnemyKit(typeof(SaberBandit), "Saber Bandit", 0f, 0f, saberAttack, saberRhythm,
-                    saberProfile, true)),
-                (PrologueEnemy.Spearman, 'T', new B.EnemyKit(typeof(Spearman), "Spearman", 0f, 0f,
+                (PrologueEnemy.Saber, Feet(layout.saberEntryX), new B.EnemyKit(typeof(SaberBandit), "Saber Bandit", 0f, 0f,
+                    saberAttack, saberRhythm, saberProfile, false)),
+                (PrologueEnemy.Spearman, Feet(layout.spearmanEntryX), new B.EnemyKit(typeof(Spearman), "Spearman", 0f, 0f,
                     Need<AttackDefinition>(B.SPEAR_ATTACK_PATH), Need<EnemyRhythm>(B.SPEAR_RHYTHM_PATH),
-                    Need<EnemyCombatProfile>(B.SPEAR_PROFILE_PATH), true)),
-                (PrologueEnemy.DartThrower, 'D', new B.EnemyKit(typeof(DartThrower), "Dart Thrower", 0f, 0f,
+                    Need<EnemyCombatProfile>(B.SPEAR_PROFILE_PATH), false)),
+                (PrologueEnemy.DartThrower, Marker(map, 'D'), new B.EnemyKit(typeof(DartThrower), "Dart Thrower", 0f, 0f,
                     Need<AttackDefinition>(B.DARTS_ATTACK_PATH), Need<EnemyRhythm>(B.DARTS_RHYTHM_PATH),
                     Need<EnemyCombatProfile>(B.DARTS_PROFILE_PATH), true)),
-                (PrologueEnemy.BanditLeft, 'L', new B.EnemyKit(typeof(SaberBandit), "Saber Bandit L", 0f, 0f, saberAttack,
-                    saberRhythm, saberProfile, false)),
-                (PrologueEnemy.BanditRight, 'R', new B.EnemyKit(typeof(SaberBandit), "Saber Bandit R", 0f, 0f, saberAttack,
-                    saberRhythm, saberProfile, false)),
+                (PrologueEnemy.BanditLeft, Marker(map, 'L'), new B.EnemyKit(typeof(SaberBandit), "Saber Bandit L", 0f, 0f,
+                    saberAttack, saberRhythm, saberProfile, false)),
+                (PrologueEnemy.BanditRight, Marker(map, 'R'), new B.EnemyKit(typeof(SaberBandit), "Saber Bandit R", 0f, 0f,
+                    saberAttack, saberRhythm, saberProfile, false)),
             };
             var result = new Dictionary<PrologueEnemy, RhythmEnemy>();
-            foreach (var (who, marker, kit) in kits)
+            foreach (var (who, at, kit) in kits)
             {
                 RhythmEnemy enemy = B.Enemy(kit, director, block, unlit);
                 enemy.transform.SetParent(parent, true);
-                Vector2 at = Marker(map, marker);
                 enemy.transform.position = new Vector3(at.x, at.y, 0f);
                 var so = new SerializedObject(enemy);
                 so.FindProperty("leadTimeOverrideSeconds").floatValue = LEAD_TIME;

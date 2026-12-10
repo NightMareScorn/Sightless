@@ -272,7 +272,6 @@ namespace Sightless.EditorTools
 
             // 3-5. Arenas A, B, C at the held focus (spec D: the 20 u section fills the view).
             Render("ld-01-arena-a.png", layout.CameraFocus(PrologueArena.A), VIEW, withHud);
-            Render("ld-01-arena-b.png", layout.CameraFocus(PrologueArena.B), VIEW, withHud);
             Render("ld-01-arena-c-roof.png", layout.CameraFocus(PrologueArena.C), VIEW, withHud);
 
             // 6. Arena D in beat 6: both bandits shown, the Elder holding at x 157.

@@ -119,27 +119,29 @@ namespace Sightless.Tests.Prologue
             Assert.AreEqual(3, _m.Beat, "waits for P3-03");
             _m.OnSequenceFinished(PrologueBeatModel.KEY_SABER_DEAD);
             c = Take();
-            Assert.IsTrue(HasWalls(c, PrologueArena.A, false));
-            Assert.IsTrue(Has(c, PrologueCommandKind.CameraRelease));
+            Assert.IsFalse(HasWalls(c, PrologueArena.A, false), "arena A stays locked for the Spearman");
+            Assert.IsFalse(Has(c, PrologueCommandKind.CameraRelease));
+            Assert.IsTrue(HasEnemy(c, PrologueCommandKind.EnemyShow, PrologueEnemy.Spearman, true));
             Assert.AreEqual(4, _m.Beat);
+            Assert.AreEqual(PrologueArena.A, _m.LockedArena);
 
-            Feet(88f);
-            Assert.IsTrue(HasWalls(Take(), PrologueArena.B, true));
             RunTeach(PrologueBeatModel.KEY_TEACH_SPEAR);
             _m.OnEnemyDied(PrologueEnemy.Spearman);
-            Assert.IsTrue(HasWalls(Take(), PrologueArena.B, false));
+            c = Take();
+            Assert.IsTrue(HasWalls(c, PrologueArena.A, false));
+            Assert.IsTrue(Has(c, PrologueCommandKind.CameraRelease));
             Assert.AreEqual(5, _m.Beat);
 
-            Feet(116f);
+            Feet(88f);
             Assert.IsTrue(HasWalls(Take(), PrologueArena.C, true));
             RunTeach(PrologueBeatModel.KEY_TEACH_DARTS);
             _m.OnEnemyDied(PrologueEnemy.DartThrower);
             Assert.IsTrue(HasWalls(Take(), PrologueArena.C, false));
             Assert.AreEqual(6, _m.Beat);
 
-            Feet(146f);
+            Feet(118f);
             Assert.IsTrue(HasWalls(Take(), PrologueArena.D, true));
-            Feet(152f);
+            Feet(124f);
             Assert.IsNotNull(Seq(Take(), PrologueBeatModel.KEY_TWO_BANDITS));
             _m.OnSequenceFinished(PrologueBeatModel.KEY_TWO_BANDITS);
             _m.OnEnemyDied(PrologueEnemy.BanditLeft);
@@ -148,9 +150,9 @@ namespace Sightless.Tests.Prologue
             Assert.IsTrue(HasWalls(c, PrologueArena.D, false));
             Assert.AreEqual(7, _m.Beat);
 
-            Feet(166f);
+            Feet(138f);
             Assert.IsTrue(HasWalls(Take(), PrologueArena.Hall, true));
-            Feet(174f);
+            Feet(146f);
             Wait(1.0);
             Take();
             _m.OnDrank();
@@ -159,7 +161,7 @@ namespace Sightless.Tests.Prologue
             Assert.IsTrue(HasWalls(Take(), PrologueArena.Hall, false));
             Assert.AreEqual(8, _m.Beat);
 
-            Feet(190f);
+            Feet(162f);
             Assert.IsNotNull(Seq(Take(), PrologueBeatModel.KEY_FLUTE));
             RunBeat8ToTheEnd();
             Assert.IsTrue(_m.IsFinished);
@@ -259,17 +261,17 @@ namespace Sightless.Tests.Prologue
             _m.JumpTo(5);
             RunTeach(PrologueBeatModel.KEY_TEACH_DARTS);
             _m.OnEnemyDied(PrologueEnemy.DartThrower);
-            Feet(146f);
+            Feet(118f);
             List<PrologueCommand> c = Take();
-            Assert.IsFalse(HasEnemy(c, PrologueCommandKind.EnemyShow, PrologueEnemy.BanditLeft, true), "not before 152");
+            Assert.IsFalse(HasEnemy(c, PrologueCommandKind.EnemyShow, PrologueEnemy.BanditLeft, true), "not before 124");
 
-            Feet(152f);
+            Feet(124f);
             c = Take();
             Assert.IsTrue(HasEnemy(c, PrologueCommandKind.EnemyShow, PrologueEnemy.BanditLeft, true));
             Assert.IsTrue(HasEnemy(c, PrologueCommandKind.EnemyHeld, PrologueEnemy.BanditLeft, false));
             Assert.IsTrue(HasEnemy(c, PrologueCommandKind.EnemyShow, PrologueEnemy.BanditRight, true));
             Assert.IsTrue(HasEnemy(c, PrologueCommandKind.EnemyHeld, PrologueEnemy.BanditRight, true), "right held");
-            Assert.IsTrue(c.Any(x => x.Kind == PrologueCommandKind.ElderHold && Mathf.Approximately(x.Value, 157f)));
+            Assert.IsTrue(c.Any(x => x.Kind == PrologueCommandKind.ElderHold && Mathf.Approximately(x.Value, 129f)));
             Assert.IsTrue(c.Any(x => x.Kind == PrologueCommandKind.Callouts && !x.Flag), "no \"Saber!\" in beat 6");
             _m.OnSequenceFinished(PrologueBeatModel.KEY_TWO_BANDITS);
             Wait(1.0);
@@ -310,7 +312,7 @@ namespace Sightless.Tests.Prologue
         {
             _m.JumpTo(7);
             Take();
-            Feet(174f);
+            Feet(146f);
             List<PrologueCommand> c = Take();
             Assert.IsTrue(c.Any(x => x.Kind == PrologueCommandKind.Sound && x.Sound == PrologueSound.BeamCrack));
             CollectionAssert.AreEqual(new[] { "P7-01", "P7-02" }, Seq(c, PrologueBeatModel.KEY_ROOF).Value.Lines);
@@ -331,10 +333,10 @@ namespace Sightless.Tests.Prologue
         public void Beat7_NoDrink_NoWayOn()
         {
             _m.JumpTo(7);
-            Feet(174f);
+            Feet(146f);
             Wait(60.0);
             _m.OnSequenceFinished(PrologueBeatModel.KEY_ROOF);
-            Feet(181f);
+            Feet(153f);
 
             Assert.AreEqual(7, _m.Beat);
             Assert.AreEqual(PrologueArena.Hall, _m.LockedArena);
@@ -345,7 +347,7 @@ namespace Sightless.Tests.Prologue
         public void Beat7_DrinkBeforeTheBeam_DoesNotCount()
         {
             _m.JumpTo(7);
-            Feet(174f);
+            Feet(146f);
             _m.OnDrank();
             Assert.IsNull(Seq(Take(), PrologueBeatModel.KEY_BETTER));
             Wait(1.0);
@@ -473,8 +475,8 @@ namespace Sightless.Tests.Prologue
 
         [TestCase(2, PrologueEnemy.Saber, 61f)]
         [TestCase(3, PrologueEnemy.Saber, 61f)]
-        [TestCase(4, PrologueEnemy.Spearman, 89f)]
-        [TestCase(5, PrologueEnemy.DartThrower, 117f)]
+        [TestCase(4, PrologueEnemy.Spearman, 61f)]
+        [TestCase(5, PrologueEnemy.DartThrower, 89f)]
         public void DeathInBeatN_BackAtItsPoint_ItsEnemyReset_P001_NoTeach(int beat, PrologueEnemy enemy, float x)
         {
             _m.JumpTo(beat);
@@ -503,7 +505,7 @@ namespace Sightless.Tests.Prologue
         }
 
         [Test]
-        public void DeathInBeat6_BothBanditsBack_RightHeldAgain_ElderAt157()
+        public void DeathInBeat6_BothBanditsBack_RightHeldAgain_ElderAtTheBlock()
         {
             _m.JumpTo(6);
             _m.OnSequenceFinished(PrologueBeatModel.KEY_TWO_BANDITS);
@@ -511,13 +513,13 @@ namespace Sightless.Tests.Prologue
             Take();
 
             _m.OnPlayerDied();
-            Assert.AreEqual(new Vector2(153f, 1f), _m.RespawnPoint);
+            Assert.AreEqual(new Vector2(125f, 1f), _m.RespawnPoint);
             _m.OnRespawned();
             List<PrologueCommand> c = Take();
 
             Assert.IsTrue(HasEnemy(c, PrologueCommandKind.EnemyReset, PrologueEnemy.BanditLeft, false));
             Assert.IsTrue(HasEnemy(c, PrologueCommandKind.EnemyReset, PrologueEnemy.BanditRight, true), "held again");
-            Assert.IsTrue(c.Any(x => x.Kind == PrologueCommandKind.ElderPlace && Mathf.Approximately(x.Value, 157f)));
+            Assert.IsTrue(c.Any(x => x.Kind == PrologueCommandKind.ElderPlace && Mathf.Approximately(x.Value, 129f)));
             Assert.IsTrue(HasCall(c, "P0-01"));
             Assert.IsNull(Seq(c, PrologueBeatModel.KEY_TWO_BANDITS), "no P6-01 again");
 
@@ -535,7 +537,7 @@ namespace Sightless.Tests.Prologue
 
             _m.OnPlayerHit();
             _m.OnStaggered(PrologueEnemy.Saber);
-            Feet(200f);
+            Feet(172f);
 
             Assert.AreEqual(2, _m.Beat);
             Assert.IsFalse(HasCall(Take(), "P2-04"));
@@ -548,7 +550,7 @@ namespace Sightless.Tests.Prologue
             Assert.AreEqual(0, PrologueRespawn.Plan(7, _l, _s).Resets.Count);
             PrologueRespawnPlan six = PrologueRespawn.Plan(6, _l, _s);
             Assert.AreEqual(2, six.Resets.Count);
-            Assert.AreEqual(157f, six.ElderX);
+            Assert.AreEqual(129f, six.ElderX);
             Assert.AreEqual(2, six.TeaCharges);
             Assert.IsTrue(six.ElderHolds);
             Assert.AreEqual(new Vector2(61f, 1f), PrologueRespawn.Plan(3, _l, _s).Point);
@@ -560,11 +562,11 @@ namespace Sightless.Tests.Prologue
         [TestCase(1, 2f)]
         [TestCase(2, 61f)]
         [TestCase(3, 61f)]
-        [TestCase(4, 89f)]
-        [TestCase(5, 117f)]
-        [TestCase(6, 153f)]
-        [TestCase(7, 167f)]
-        [TestCase(8, 190f)]
+        [TestCase(4, 61f)]
+        [TestCase(5, 89f)]
+        [TestCase(6, 125f)]
+        [TestCase(7, 139f)]
+        [TestCase(8, 162f)]
         public void JumpTo_SetsTheBeat_EarlierEnemiesGone_PlayerAndElderPlaced(int beat, float x)
         {
             _m.Start();
@@ -662,7 +664,7 @@ namespace Sightless.Tests.Prologue
             _m.Start();
             StringAssert.Contains("58", _m.Waiting);
             _m.JumpTo(7);
-            Feet(174f);
+            Feet(146f);
             Wait(1.0);
             StringAssert.Contains("Tea", _m.Waiting);
         }

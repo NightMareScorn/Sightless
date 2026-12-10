@@ -105,7 +105,8 @@ namespace Sightless.Tests.Prologue
             Assert.AreEqual(3, _map.GroundTop(18), "cart 2 u");
             Assert.AreEqual(6, _map.GroundTop(25), "roof A feet y 6");
             Assert.AreEqual(10, _map.GroundTop(40), "roof B feet y 10");
-            Assert.AreEqual(5, _map.GroundTop(130), "roof C 4 u");
+            Assert.AreEqual(5, _map.GroundTop(102), "roof C 4 u");
+            Assert.AreEqual(172, _map.EndX, "172 u wide (arena B removed)");
         }
 
         [Test]
@@ -137,28 +138,28 @@ namespace Sightless.Tests.Prologue
             Assert.Greater(Successes(new Vector2(27.5f, 6f), ROOF_A_TAKEOFF, true, false, 10f, 36f, 47f), 0);
         }
 
-        private static readonly float[] YARD_TAKEOFF_C = { 121f, 122f, 123f, 124f, 125f };
+        private static readonly float[] YARD_TAKEOFF_C = { 93f, 94f, 95f, 96f, 97f };
 
         [Test]
         public void RoofC_NeedsTheDoubleJump()
         {
-            var start = new Vector2(119f, 1f);
+            var start = new Vector2(91f, 1f);
 
-            Assert.AreEqual(0, Successes(start, YARD_TAKEOFF_C, false, true, 5f, 126f, 134f), "single (+ dash)");
-            Assert.AreEqual(0, Successes(start, YARD_TAKEOFF_C, false, false, 5f, 126f, 134f), "single");
-            Assert.Greater(Successes(start, YARD_TAKEOFF_C, true, false, 5f, 126f, 134f), 0, "double");
+            Assert.AreEqual(0, Successes(start, YARD_TAKEOFF_C, false, true, 5f, 98f, 106f), "single (+ dash)");
+            Assert.AreEqual(0, Successes(start, YARD_TAKEOFF_C, false, false, 5f, 98f, 106f), "single");
+            Assert.Greater(Successes(start, YARD_TAKEOFF_C, true, false, 5f, 98f, 106f), 0, "double");
         }
 
-        private static readonly float[] HALL_TAKEOFF = { 166f, 167f, 168f, 170f };
+        private static readonly float[] HALL_TAKEOFF = { 138f, 139f, 140f, 142f };
 
         [Test]
         public void Beam_NeedsTheDoubleJump()
         {
-            var start = new Vector2(165f, 1f);
+            var start = new Vector2(137f, 1f);
 
-            Assert.AreEqual(0, Successes(start, HALL_TAKEOFF, false, false, 6f, 166f, 182f), "single");
-            Assert.AreEqual(0, Successes(start, HALL_TAKEOFF, false, true, 6f, 166f, 182f), "single + dash");
-            Assert.Greater(Successes(start, HALL_TAKEOFF, true, false, 6f, 166f, 182f), 0, "double");
+            Assert.AreEqual(0, Successes(start, HALL_TAKEOFF, false, false, 6f, 138f, 154f), "single");
+            Assert.AreEqual(0, Successes(start, HALL_TAKEOFF, false, true, 6f, 138f, 154f), "single + dash");
+            Assert.Greater(Successes(start, HALL_TAKEOFF, true, false, 6f, 138f, 154f), 0, "double");
         }
 
         [Test]

@@ -73,7 +73,7 @@ namespace Sightless.Tests.Prologue
             var so = new SerializedObject(_director);
             SerializedProperty walls = so.FindProperty("arenaWalls");
             walls.arraySize = 1;
-            walls.GetArrayElementAtIndex(0).FindPropertyRelative("arena").enumValueIndex = (int)PrologueArena.A;
+            walls.GetArrayElementAtIndex(0).FindPropertyRelative("arena").intValue = (int)PrologueArena.A;
             walls.GetArrayElementAtIndex(0).FindPropertyRelative("walls").objectReferenceValue = _wallsA;
             so.ApplyModifiedPropertiesWithoutUndo();
             Call(_director, "Awake");

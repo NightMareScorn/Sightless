@@ -14,21 +14,22 @@ namespace Sightless.Prologue
     /// <see cref="PrologueCommand"/>s the director carries out. It knows nothing of Unity objects.
     /// <list type="number">
     /// <item>Yard: bell, [P1-01, P1-02] (locking), P1-03 once on the edge of roof A. Ends at x 58.</item>
-    /// <item>Arena A: locks at x 60 (walls, camera, Elder at the left wall), the Saber joins with new combos held; its Tell 1
+    /// <item>Arena A: locks at x 60 (walls, camera, Elder at the left wall), the Saber appears and joins with new combos held; its Tell 1
     /// once without attacking, then TEACH [P2-01, P2-02], then 0.5 s, then the fight. P2-04 at the first hit, P2-05 at the
     /// first early press (once each). The first Stagger moves to beat 3 at once with P3-01.</item>
     /// <item>P3-01 every Stagger, P3-02 once when a Stagger ends with no Counter, [P3-03] when the Saber dies; when it ends
-    /// the arena opens.</item>
-    /// <item>Arena B (x 88): the Spearman, TEACH [P4-01, P4-02], P4-04 once at the first pull through; opens when it dies.</item>
-    /// <item>Arena C (x 116): the Dart Thrower, TEACH [P5-01, P5-02], P5-04 once at the first reflected darts; opens when it
+    /// beat 4 starts with the walls still on.</item>
+    /// <item>Still arena A: the Spearman appears, its Tell 1 once, TEACH [P4-01, P4-02], P4-04 once at the first pull through;
+    /// arena A opens when it dies.</item>
+    /// <item>Arena C (x 88): the Dart Thrower, TEACH [P5-01, P5-02], P5-04 once at the first reflected darts; opens when it
     /// dies.</item>
-    /// <item>Arena D locks at x 146; at x 152 the weapon CALLs stop, the left bandit appears and fights, the right one appears
+    /// <item>Arena D locks at x 118; at x 124 the weapon CALLs stop, the left bandit appears and fights, the right one appears
     /// held, the Elder runs to 157, [P6-01] with combos held. P6-02 / P6-04 at each Tell 1 of the left / right bandit. The
     /// left one dies: [P6-03], the Elder pushed back, the right one joins. Both dead: the arena opens, the CALLs return.</item>
-    /// <item>Hall (x 166): Tea back to 2. At x 174 the crack and [P7-01, P7-02], 1.0 s later the beam: health 30, hit sound,
+    /// <item>Hall (x 138): Tea back to 2. At x 146 the crack and [P7-01, P7-02], 1.0 s later the beam: health 30, hit sound,
     /// Hit shake. A drink after the beam: [P7-04] (over P7-02); when it ends the hall opens. (P7-03 once, at the first time
     /// health is at or under 40% in beats 2–6 before any drink.)</item>
-    /// <item>Gate (x 190): controls locked to the end, flute, the Sect Leader, [P8-01, P8-02], the cut, the Elder falls,
+    /// <item>Gate (x 162): controls locked to the end, flute, the Sect Leader, [P8-01, P8-02], the cut, the Elder falls,
     /// [P8-03], the Disciple falls and the screen fades, [P8-04, P8-05] (no lock), then <see cref="PrologueCommandKind.End"/>.</item>
     /// </list>
     /// A death (beats 2–6) respawns at the beat's point (<see cref="RespawnPoint"/>, <see cref="PrologueRespawn"/>); after it,
@@ -128,7 +129,7 @@ namespace Sightless.Prologue
                         if (!_engaged) return $"feet x ≥ {Layout.LockX(PrologueArena.A):0}";
                         return TeachWaiting() ?? "first Saber Stagger";
                     case 3: return _saberDead ? "P3-03 to end" : "Saber dead";
-                    case 4: return !_engaged ? $"feet x ≥ {Layout.LockX(PrologueArena.B):0}" : TeachWaiting() ?? "Spearman dead";
+                    case 4: return TeachWaiting() ?? "Spearman dead";
                     case 5: return !_engaged ? $"feet x ≥ {Layout.LockX(PrologueArena.C):0}" : TeachWaiting() ?? "Dart Thrower dead";
                     case 6:
                         if (!_engaged) return $"feet x ≥ {Layout.LockX(PrologueArena.D):0}";
@@ -203,10 +204,6 @@ namespace Sightless.Prologue
                     if (!_engaged && x >= Layout.LockX(PrologueArena.A))
                         EngageTeachArena(PrologueArena.A, PrologueEnemy.Saber, HintAction.Parry, KEY_TEACH_SABER, "P2-01", "P2-02");
                     break;
-                case 4:
-                    if (!_engaged && x >= Layout.LockX(PrologueArena.B))
-                        EngageTeachArena(PrologueArena.B, PrologueEnemy.Spearman, HintAction.Dodge, KEY_TEACH_SPEAR, "P4-01", "P4-02");
-                    break;
                 case 5:
                     if (!_engaged && x >= Layout.LockX(PrologueArena.C))
                         EngageTeachArena(PrologueArena.C, PrologueEnemy.DartThrower, HintAction.Strike, KEY_TEACH_DARTS,
@@ -254,7 +251,7 @@ namespace Sightless.Prologue
             switch (key)
             {
                 case KEY_SABER_DEAD when Beat == 3 && _saberDead:
-                    Open(PrologueArena.A, 4);
+                    SpearmanIn();
                     break;
                 case KEY_BETTER when Beat == 7 && _drankAfterBeam:
                     Open(PrologueArena.Hall, 8);
@@ -319,7 +316,7 @@ namespace Sightless.Prologue
                     _out.Add(PrologueCommand.Sequence(KEY_SABER_DEAD, false, "P3-03"));
                     break;
                 case PrologueEnemy.Spearman when Beat == 4 && _engaged:
-                    Open(PrologueArena.B, 5);
+                    Open(PrologueArena.A, 5);
                     break;
                 case PrologueEnemy.DartThrower when Beat == 5 && _engaged:
                     Open(PrologueArena.C, 6);
@@ -490,7 +487,15 @@ namespace Sightless.Prologue
                 Lock(PrologueArena.A);
                 _out.Add(PrologueCommand.ElderHold(Layout.ElderWaitX(PrologueArena.A)));
                 _out.Add(PrologueCommand.ArmHits(HintAction.Parry));
+                _out.Add(PrologueCommand.EnemyShow(PrologueEnemy.Saber, true));
                 _out.Add(PrologueCommand.EnemyHeld(PrologueEnemy.Saber, false));
+                return;
+            }
+            if (beat == 4)
+            {
+                Lock(PrologueArena.A);
+                _out.Add(PrologueCommand.ElderHold(Layout.ElderWaitX(PrologueArena.A)));
+                SpearmanIn();
                 return;
             }
             OnFeet(point, true);
@@ -517,6 +522,23 @@ namespace Sightless.Prologue
         {
             Lock(arena);
             _out.Add(PrologueCommand.ElderHold(Layout.ElderWaitX(arena)));
+            if (PrologueEnums.AppearsLater(enemy)) _out.Add(PrologueCommand.EnemyShow(enemy, true));
+            Teach(enemy, hint, teachKey, teach);
+        }
+
+        /// <summary>Beat 4 in arena A, walls still on: the Spearman comes in, its Tell 1 once, TEACH P4.</summary>
+        private void SpearmanIn()
+        {
+            _saberDead = false;
+            _staggered = false;
+            _counterInStagger = false;
+            Beat = 4;
+            _out.Add(PrologueCommand.EnemyShow(PrologueEnemy.Spearman, true));
+            Teach(PrologueEnemy.Spearman, HintAction.Dodge, KEY_TEACH_SPEAR, "P4-01", "P4-02");
+        }
+
+        private void Teach(PrologueEnemy enemy, HintAction hint, string teachKey, params string[] teach)
+        {
             _out.Add(PrologueCommand.ArmHits(hint));
             SetComboHold(true);
             _out.Add(PrologueCommand.EnemyHeld(enemy, false));

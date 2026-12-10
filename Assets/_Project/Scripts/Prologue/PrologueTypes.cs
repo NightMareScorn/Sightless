@@ -3,9 +3,9 @@ namespace Sightless.Prologue
     /// <summary>The enemies of the Prologue (LD-01 spec B, E).</summary>
     public enum PrologueEnemy
     {
-        /// <summary>Saber Bandit of arena A (beats 2–3).</summary>
+        /// <summary>Saber Bandit of arena A (beats 2–3); runs in from the right.</summary>
         Saber = 0,
-        /// <summary>Spearman of arena B (beat 4).</summary>
+        /// <summary>Spearman of arena A (beat 4); runs in from the right after the Saber.</summary>
         Spearman = 1,
         /// <summary>Dart Thrower on the roof of arena C (beat 5).</summary>
         DartThrower = 2,
@@ -15,18 +15,19 @@ namespace Sightless.Prologue
         BanditRight = 4,
     }
 
-    /// <summary>The locked sections of the Prologue (LD-01 spec D): two invisible walls and a held camera each.</summary>
+    /// <summary>
+    /// The locked sections of the Prologue (LD-01 spec D): two invisible walls and a held camera each. Arena B (value 1) was
+    /// removed after play test 1: the Spearman fights in arena A. The other values keep their numbers.
+    /// </summary>
     public enum PrologueArena
     {
-        /// <summary>Arena A, x 58–78 (beats 2–3).</summary>
+        /// <summary>Arena A, x 58–78 (beats 2–4: the Saber, then the Spearman).</summary>
         A = 0,
-        /// <summary>Arena B, x 86–106 (beat 4).</summary>
-        B = 1,
-        /// <summary>Arena C, x 114–134 (beat 5).</summary>
+        /// <summary>Arena C, x 86–106 (beat 5).</summary>
         C = 2,
-        /// <summary>Arena D, x 144–164 (beat 6).</summary>
+        /// <summary>Arena D, x 116–136 (beat 6).</summary>
         D = 3,
-        /// <summary>The burning hall, x 164–182 (beat 7).</summary>
+        /// <summary>The burning hall, x 136–154 (beat 7).</summary>
         Hall = 4,
     }
 
@@ -62,7 +63,7 @@ namespace Sightless.Prologue
         /// <summary>Every arena, in order.</summary>
         public static readonly PrologueArena[] AllArenas =
         {
-            PrologueArena.A, PrologueArena.B, PrologueArena.C, PrologueArena.D, PrologueArena.Hall,
+            PrologueArena.A, PrologueArena.C, PrologueArena.D, PrologueArena.Hall,
         };
 
         /// <summary>The first beat an enemy fights in (the Saber: 2, it also fights in 3).</summary>
@@ -86,8 +87,8 @@ namespace Sightless.Prologue
             switch (beat)
             {
                 case 2:
-                case 3: return PrologueArena.A;
-                case 4: return PrologueArena.B;
+                case 3:
+                case 4: return PrologueArena.A;
                 case 5: return PrologueArena.C;
                 case 6: return PrologueArena.D;
                 case 7: return PrologueArena.Hall;
@@ -95,7 +96,10 @@ namespace Sightless.Prologue
             }
         }
 
-        /// <summary>True for the two bandits of beat 6, hidden until it starts.</summary>
-        public static bool AppearsLater(PrologueEnemy e) => e == PrologueEnemy.BanditLeft || e == PrologueEnemy.BanditRight;
+        /// <summary>
+        /// True for the enemies hidden until their beat: the Saber and the Spearman (they come into arena A at beats 2 and
+        /// 4) and the two bandits of beat 6. The Dart Thrower is on its roof from the start.
+        /// </summary>
+        public static bool AppearsLater(PrologueEnemy e) => e != PrologueEnemy.DartThrower;
     }
 }

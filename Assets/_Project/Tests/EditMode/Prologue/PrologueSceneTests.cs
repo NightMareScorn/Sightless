@@ -24,7 +24,7 @@ namespace Sightless.Tests.Prologue
     /// Sect Leader are hidden; there is no sandbox debug layer (F1 black, readout, sandbox keys, reach box). ART-06: Ground and
     /// OneWay use only the courtyard tiles (no greybox tile left); the Decor tilemap has no collider and draws over the tiles
     /// and under every character; the hall has two 5-tile beams, each with a column (head, shafts, foot on the ground) at its
-    /// middle, x 168 and 179.
+    /// middle, x 140 and 151.
     /// </summary>
     public class PrologueSceneTests
     {
@@ -35,9 +35,9 @@ namespace Sightless.Tests.Prologue
         private const string GREYBOX_SOLID = "Assets/_Project/Art/Tiles/tile_greybox_solid.asset";
         private const string GREYBOX_ONE_WAY = "Assets/_Project/Art/Tiles/tile_greybox_oneway.asset";
         private const int BEAM_ROW = 5;
-        private static readonly int[] COLUMN_X = { 168, 179 };
-        private static readonly (int from, int to)[] BEAMS = { (166, 170), (177, 181) };
-        private const int HALL_FROM = 160, HALL_TO = 190;
+        private static readonly int[] COLUMN_X = { 140, 151 };
+        private static readonly (int from, int to)[] BEAMS = { (138, 142), (149, 153) };
+        private const int HALL_FROM = 132, HALL_TO = 162;
         private Scene _scene;
 
         [SetUp]
@@ -215,7 +215,7 @@ namespace Sightless.Tests.Prologue
         }
 
         [Test]
-        public void Enemies_HeldWithTheLeadOverride_BanditsAndSectLeaderHidden()
+        public void Enemies_HeldWithTheLeadOverride_AllButTheDartThrowerHidden()
         {
             PrologueDirector director = One<PrologueDirector>();
 
@@ -224,7 +224,7 @@ namespace Sightless.Tests.Prologue
                 var enemy = (RhythmEnemy)Field(director, name);
                 Assert.IsTrue(enemy.IsHeld, name);
                 Assert.AreEqual(LEAD, enemy.LeadTimeSeconds, 1e-5f, name);
-                bool hidden = name.StartsWith("bandit", StringComparison.Ordinal);
+                bool hidden = name != "dartThrower"; // the Saber and the Spearman come into arena A at their beat
                 Assert.AreEqual(!hidden, enemy.gameObject.activeSelf, name);
             }
             Assert.IsFalse(((GameObject)Field(director, "sectLeader")).activeSelf);
