@@ -3,6 +3,7 @@ using Sightless.Audio;
 using Sightless.CameraRig;
 using Sightless.Combat;
 using Sightless.Core.Timing;
+using Sightless.Dialogue;
 using Sightless.Enemies;
 using Sightless.Input;
 using Sightless.Player;
@@ -25,7 +26,9 @@ namespace Sightless.EditorTools
     /// (tuned values survive) and empty clip slots are filled with the placeholder SFX from
     /// tools/audio/gen_placeholder_sfx.py. DEV-08 adds the player's health and Tea (PlayerHealth, HUD, sounds, keys F5/F6/F7),
     /// the GD-07 camera rig (one CameraRoom per room) and a second room to the right with a pit, spikes, two SafeGround
-    /// points and the hazard assist zones. The scene is rebuilt every time.
+    /// points and the hazard assist zones. DEV-06 adds the dialogue (runner, box, blips, hints, weapon CALLs, keys F3 / F4 /
+    /// F8 / F9 / 4 / 5; the table is imported first) and moves the F1 black under the HUD and the dialogue (Q10).
+    /// The scene is rebuilt every time.
     /// Menu: Sightless → Build Combat Sandbox.
     /// </summary>
     public static class CombatSandboxBuilder
@@ -339,6 +342,7 @@ namespace Sightless.EditorTools
                 PlayerHealth health = BuildVitals(player, motor, reader, director, scheduler, glue, binder, built, vitals,
                     block, unlit);
                 SetRef(readout, "health", health);
+                BuildDialogue(reader, director, health, readout);
             }
 
             EditorSceneManager.SaveScene(scene, SCENE_PATH);
@@ -544,6 +548,176 @@ namespace Sightless.EditorTools
         }
 
         private const int HUD_TEA_AT_BUILD = 2;
+
+        // DEV-06 dialogue layout, 640 × 360 pixels from the bottom left (plan §5).
+        private static readonly Vector2 DIALOGUE_BOX_POS = new Vector2(8, 8);
+        private static readonly Vector2 DIALOGUE_BOX_SIZE = new Vector2(624, 64);
+        private const int DIALOGUE_SORTING = 10;   // over the HUD (0)
+        private const int BLACKOUT_SORTING = -10;  // under the HUD and the dialogue
+        private static readonly Vector2 CHOICE_SIZE = new Vector2(150, 14);
+
+        /// <summary>
+        /// DEV-06: imports the dialogue table, then builds the "Dialogue" object (runner, blips, hints, weapon CALLs, keys)
+        /// and its overlay canvas (box, name, text, CHOICE buttons, CALL line, key icon), and the F1 blackout canvas.
+        /// </summary>
+        private static void BuildDialogue(InputReader reader, CombatDirector director, PlayerHealth health,
+            CombatDebugReadout readout)
+        {
+            DialogueImportResult import = DialogueImporter.Import();
+            if (!import.Succeeded)
+                throw new InvalidOperationException("Dialogue import failed: " + string.Join("; ", import.Errors));
+            var config = AssetDatabase.LoadAssetAtPath<DialogueConfig>(DialogueImporter.CONFIG_PATH);
+
+            var go = new GameObject("Dialogue");
+            var blips = go.AddComponent<TextBlipPlayer>();
+            SetRef(blips, "config", config);
+            var runner = go.AddComponent<DialogueRunner>();
+            SetRef(runner, "database", import.Database);
+            SetRef(runner, "config", config);
+            SetRef(runner, "input", reader);
+            SetRef(runner, "health", health);
+            SetRef(runner, "blips", blips);
+            var hints = go.AddComponent<DialogueHints>();
+            SetRef(hints, "runner", runner);
+            SetRef(hints, "input", reader);
+            SetRef(hints, "combat", director);
+            SetRef(hints, "health", health);
+            var callouts = go.AddComponent<CombatCallouts>();
+            SetRef(callouts, "combat", director);
+            SetRef(callouts, "runner", runner);
+            callouts.enabled = false; // F8 "Elder mode" switches it on
+            var keys = go.AddComponent<DialogueSandboxKeys>();
+            SetRef(keys, "runner", runner);
+            SetRef(keys, "hints", hints);
+            SetRef(keys, "callouts", callouts);
+            SetRef(keys, "combat", director);
+            SetRef(readout, "dialogueKeys", keys);
+
+            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+
+            // Canvas over the HUD, same 640 × 360 integer scale.
+            var canvasGo = new GameObject("Dialogue UI");
+            var canvas = canvasGo.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.pixelPerfect = true;
+            canvas.sortingOrder = DIALOGUE_SORTING;
+            canvasGo.AddComponent<PixelCanvasScaler>();
+
+            RectTransform box = UiRectBottom(canvasGo.transform, "Box", DIALOGUE_BOX_POS, DIALOGUE_BOX_SIZE);
+            UiImage(box, HudPalette.Shadow);
+            Text nameText = UiText(UiRect(box, "Name", new Vector2(6, -3), new Vector2(200, 12)), font, TextAnchor.UpperLeft);
+            nameText.text = "Master";
+            Text body = UiText(UiRect(box, "Text", new Vector2(6, -17), new Vector2(DIALOGUE_BOX_SIZE.x - 12, 44)), font,
+                TextAnchor.UpperLeft);
+            body.horizontalOverflow = HorizontalWrapMode.Wrap;
+            body.text = string.Empty;
+
+            var buttons = new RectTransform[2];
+            var frames = new Image[2];
+            var labels = new Text[2];
+            for (int i = 0; i < 2; i++)
+            {
+                float x = DIALOGUE_BOX_SIZE.x - 8 - (2 - i) * (CHOICE_SIZE.x + 6);
+                RectTransform b = UiRectBottom(box, $"Choice {i + 1}", new Vector2(x, 5), CHOICE_SIZE);
+                frames[i] = UiImage(b, HudPalette.MistGrey);
+                RectTransform inner = UiRect(b, "Fill", new Vector2(1, -1), CHOICE_SIZE - new Vector2(2, 2));
+                UiImage(inner, HudPalette.Shadow);
+                labels[i] = UiText(UiRect(b, "Label", Vector2.zero, CHOICE_SIZE), font, TextAnchor.MiddleCenter);
+                buttons[i] = b;
+                b.gameObject.SetActive(false);
+            }
+            box.gameObject.SetActive(false);
+
+            // CALL: no box, outlined text (Q8: above the box while it is up).
+            RectTransform callRoot = UiRectBottom(canvasGo.transform, "Call", new Vector2(14, 50),
+                new Vector2(DIALOGUE_BOX_SIZE.x - 12, 14));
+            Text callText = UiText(UiRect(callRoot, "Text", Vector2.zero, new Vector2(DIALOGUE_BOX_SIZE.x - 12, 14)), font,
+                TextAnchor.MiddleLeft);
+            var outline = callText.gameObject.AddComponent<Outline>();
+            outline.effectColor = HudPalette.Void;
+            outline.effectDistance = new Vector2(1, -1);
+            callRoot.gameObject.SetActive(false);
+
+            // Key icon: a key cap (MistGrey frame, Shadow fill) with the binding's label.
+            var iconGo = new GameObject("Key icon", typeof(RectTransform));
+            iconGo.transform.SetParent(canvasGo.transform, false);
+            var icon = (RectTransform)iconGo.transform;
+            icon.anchorMin = icon.anchorMax = Vector2.zero;
+            icon.pivot = new Vector2(0f, 0.5f);
+            icon.sizeDelta = new Vector2(20, 12);
+            UiImage(icon, HudPalette.MistGrey);
+            RectTransform iconFill = Stretch(icon, "Fill", 1);
+            UiImage(iconFill, HudPalette.Shadow);
+            Text iconText = UiText(Stretch(icon, "Label", 0), font, TextAnchor.MiddleCenter);
+            iconGo.SetActive(false);
+
+            var view = canvasGo.AddComponent<DialogueView>();
+            SetRef(view, "runner", runner);
+            SetRef(view, "hints", hints);
+            SetRef(view, "box", box.gameObject);
+            SetRef(view, "nameText", nameText);
+            SetRef(view, "bodyText", body);
+            SetRef(view, "callRoot", callRoot);
+            SetRef(view, "callText", callText);
+            SetRefs(view, "choiceButtons", buttons);
+            SetRefs(view, "choiceFrames", frames);
+            SetRefs(view, "choiceLabels", labels);
+            SetRef(view, "icon", icon);
+            SetRef(view, "iconText", iconText);
+
+            // F1 "eyes closed": black under the HUD and the dialogue (Q10).
+            var blackGo = new GameObject("Eyes closed (F1)");
+            var black = blackGo.AddComponent<Canvas>();
+            black.renderMode = RenderMode.ScreenSpaceOverlay;
+            black.sortingOrder = BLACKOUT_SORTING;
+            var blackRect = (RectTransform)blackGo.transform;
+            var fill = new GameObject("Black", typeof(RectTransform));
+            fill.transform.SetParent(blackRect, false);
+            var fillRect = (RectTransform)fill.transform;
+            fillRect.anchorMin = Vector2.zero;
+            fillRect.anchorMax = Vector2.one;
+            fillRect.offsetMin = fillRect.offsetMax = Vector2.zero;
+            UiImage(fillRect, Color.black);
+            blackGo.SetActive(false);
+            SetRef(readout, "blackout", blackGo);
+        }
+
+        private static RectTransform UiRectBottom(Transform parent, string name, Vector2 bottomLeft, Vector2 size)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            var r = (RectTransform)go.transform;
+            r.anchorMin = r.anchorMax = Vector2.zero;
+            r.pivot = Vector2.zero;
+            r.anchoredPosition = bottomLeft;
+            r.sizeDelta = size;
+            return r;
+        }
+
+        private static RectTransform Stretch(RectTransform parent, string name, float inset)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            var r = (RectTransform)go.transform;
+            r.anchorMin = Vector2.zero;
+            r.anchorMax = Vector2.one;
+            r.offsetMin = new Vector2(inset, inset);
+            r.offsetMax = new Vector2(-inset, -inset);
+            return r;
+        }
+
+        private static Text UiText(RectTransform r, Font font, TextAnchor alignment)
+        {
+            var t = r.gameObject.AddComponent<Text>();
+            t.font = font;
+            t.fontSize = 10;
+            t.color = HudPalette.White;
+            t.alignment = alignment;
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            t.raycastTarget = false;
+            return t;
+        }
 
         private static RectTransform UiRect(Transform parent, string name, Vector2 topLeft, Vector2 size)
         {

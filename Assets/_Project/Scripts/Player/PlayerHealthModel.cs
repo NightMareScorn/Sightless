@@ -17,6 +17,11 @@ namespace Sightless.Player
         DeniedStillHealing,
         /// <summary>Ignored: the player cannot drink now (dying, returning to SafeGround, Strike, roll, Counter, hard landing).</summary>
         DeniedBusy,
+        /// <summary>
+        /// Dropped without a sound: something else locks the controls (a dialogue with <c>lock = yes</c>, DEV-06 Q17), like
+        /// every other key while locked. Not raised through <c>DrinkDenied</c>.
+        /// </summary>
+        IgnoredLocked,
     }
 
     /// <summary>Tea tuning (GDD 2.6; DEV-08 spec B, rhythm decided 09/12/2026).</summary>

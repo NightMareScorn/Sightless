@@ -1,0 +1,76 @@
+id,speaker,mode,text,lock,hint,choices,trigger,notes
+P0-01,ELDER,CALL,Up! Again.,no,,,Hồi sinh ở đầu nhịp sau khi chết,Dùng cho mọi nhịp
+P1-01,ELDER,TALK,Wake up! They are inside the walls!,yes,,,"Mở cảnh, tiếng chuông báo động",
+P1-02,ELDER,TALK,To the gate! Over the cart!,yes,Jump:idle20,,Ngay sau P1-01,Đứng yên 20 s: icon Jump
+P1-03,ELDER,CALL,Jump again in the air!,no,Jump:idle20,,Tới khoảng trống giữa hai mái nhà,Dạy nhảy đôi; đứng yên 20 s: icon Jump
+P2-01,ELDER,TEACH,Hear the steel leave its sheath?,no,,,"Saber Bandit chặn đường, rút đao (phát Tell 1 một lần, chưa đánh)",
+P2-02,ELDER,TEACH,Meet the blade!,no,,,Sau P2-01; xong thì địch bắt đầu đánh,Ghép lại đúng câu mẫu GDD 7.3
+P2-03,ELDER,CALL,Saber!,no,Parry:hits2,,"Sau mỗi Tell 1 của Saber, trước Tell 2",Trúng 2 lần: icon Parry cạnh câu này
+P2-04,ELDER,CALL,Too late. Block as it falls.,no,,,Lần trúng đòn đầu tiên ở nhịp 2,Một lần
+P2-05,ELDER,CALL,Too early. Wait for the swing.,no,,,Lần vung hụt (bấm sớm) đầu tiên ở nhịp 2,Một lần
+P3-01,ELDER,CALL,"Now, while he staggers!",no,,,Ngay khi Perfect làm địch Stagger,Mỗi Stagger ở nhịp 2–3
+P3-02,ELDER,CALL,Strike while he reels!,no,,,Stagger hết mà chưa có Counter,Một lần
+P3-03,ELDER,TALK,Good. More are coming.,no,,,Saber Bandit chết,Hết nhịp 3
+P4-01,ELDER,TEACH,Hear the spear spin?,no,,,"Spearman xuất hiện, xoay thương (phát Tell 1 một lần)",
+P4-02,ELDER,TEACH,A spear goes through a block. Roll past it!,no,,,Sau P4-01; xong thì địch bắt đầu đánh,Câu mẫu GDD 7.3
+P4-03,ELDER,CALL,Spear!,no,Dodge:hits2,,Sau mỗi Tell 1 của Spear,Trúng 2 lần: icon Dodge
+P4-04,ELDER,CALL,Behind him! Strike!,no,,,Perfect Dodge kéo ra sau lưng,Một lần
+P5-01,ELDER,TEACH,"Darts, from above! Cut them down.",no,,,"Dart Thrower trên mái, lắc chùm phi tiêu (Tell 1 một lần)",Câu mẫu GDD 5.2
+P5-02,ELDER,TEACH,Strike as they reach you.,no,,,Sau P5-01,
+P5-03,ELDER,CALL,Darts!,no,Strike:hits2,,Sau mỗi Tell 1 của Darts,Trúng 2 lần: icon Strike
+P5-04,ELDER,CALL,His own darts! Good.,no,,,Lần đầu đánh bật ám khí về tên ném,Một lần
+P6-01,ELDER,TEACH,"Saber, your left! I hold the right.",no,,,Hai Saber Bandit tới từ hai phía; Elder chặn một tên bên phải,Câu mẫu GDD 5.2
+P6-02,ELDER,CALL,Left!,no,,,Sau Tell 1 của địch bên trái,
+P6-03,ELDER,TALK,Right side! He got past me!,no,,,Địch bên trái chết; tên bên phải thoát khỏi Elder,
+P6-04,ELDER,CALL,Right!,no,,,Sau Tell 1 của địch bên phải,Sau P6-03 hai phía xen kẽ (luật lượt GDD 5.6)
+P7-01,ELDER,TALK,The roof! Look out!,no,,,"Tiếng gỗ cháy gãy, 1 s sau xà nhà rơi trúng (không né được): máu còn 30",Cảnh bắt buộc; không thể chết vì xà
+P7-02,ELDER,TALK,Drink. You are bleeding.,no,Tea:wait3,,Sau P7-01,Chưa uống sau 3 s: icon Tea
+P7-03,ELDER,TALK,Drink. Your wounds are deep.,no,,,Lần đầu máu ≤ 40% ở nhịp 2–6 mà chưa uống,Một lần; nếu đã nói câu này thì P7-02 vẫn nói ở nhịp 7
+P7-04,ELDER,TALK,Better. Stay close to me.,no,,,Uống Tea xong ở nhịp 7,Hết nhịp 7
+P8-01,ELDER,TALK,That flute… The Sect Leader is here.,yes,,,"Tiếng sáo trong đêm, đám cướp lùi lại",Từ đây hết điều khiển
+P8-02,ELDER,TALK,"Stay behind me, child.",yes,,,Sau P8-01,
+P8-03,ELDER,TALK,Live… and listen.,yes,,,Elder ngã sau một nhát của The Sect Leader,"Disciple bị hạ, màn hình tối"
+P8-04,SYSTEM,TALK,"That night, the sect fell.",yes,,,Màn hình đen,Chữ trắng giữa màn hình
+P8-05,SYSTEM,TALK,One student still breathed.,yes,,,Sau P8-04,Chuyển sang Hub
+H1-01,MASTER,TALK,I found you in the ashes. Your sect is gone.,yes,,,Disciple tỉnh dậy,
+H1-02,MASTER,TALK,Your eyes failed you that night. Your ears did not.,yes,,,Sau H1-01,
+H1-03,MASTER,TALK,Come. I will teach you to listen.,yes,,,Sau H1-02; Master đi tới cửa Hall,
+H1-04,MASTER,TALK,Not yet. Finish the Listening Hall first.,no,,,Bấm E ở cửa Area 1 khi chưa qua 4 trạm,
+H1-05,MASTER,TALK,Rest here when you are hurt.,no,,,Lần đầu đến gần Shrine chính,Giới thiệu Shrine nạp máu và Tea
+L0-01,MASTER,TALK,This is the Closed-Eye Sword.,yes,,,"Cửa Hall, lần đầu",
+L0-02,MASTER,TALK,"The less you see, the stronger you strike.",yes,,,Sau L0-01,
+L0-03,MASTER,TALK,Close your eyes. Let your ears see for you.,yes,,,Sau L0-02; màn hình tối hẳn,Câu mẫu GDD 7.3; từ đây nhắm mắt cả game
+L0-04,MASTER,TALK,Strike the ground. Listen where it answers.,no,Tap:idle10,,Đầu hành lang,Câu mẫu dạy Tap (GDD 4.1); đứng yên 10 s: icon Tap
+L0-05,MASTER,TALK,The echo shows the floor. Never your enemies.,no,,,Lần Tap đầu tiên,
+L1-01,MASTER,TALK,The dummy strikes from left or right.,no,,,Vào trạm Direction,
+L1-02,MASTER,TALK,Turn to the sound and block.,no,,,Sau L1-01,
+L2-01,MASTER,TALK,"Saber, spear or darts. Answer each one rightly.",no,,,Vào trạm Steel,
+L3-01,MASTER,TALK,Listen to his steps. Wait until he is close.,no,,,Vào trạm Distance,
+L4-01,MASTER,TALK,Each strike comes sooner. Stay with it.,no,,,Vào trạm Timing,
+L5-01,MASTER,TALK,Good. Your ears know the way.,no,,,Qua một trạm (cả 4 trạm),
+L5-02,MASTER,TALK,A new Vow is open. Sign it at a Shrine.,no,,,"Qua Direction, Steel hoặc Timing",Sau L5-01
+L5-03,MASTER,TALK,Again. I will make it a little easier.,no,,,"Trượt trạm lượt thứ 3, trạm tự nới (GDD 5.3)",
+L5-04,MASTER,TALK,Again. Listen before you move.,no,,,Trượt lượt 1 hoặc 2,
+L6-01,MASTER,TALK,The courtyard gate is open now.,no,,,Qua đủ 4 trạm,Mở cửa Area 1
+L6-02,MASTER,TALK,Spar here as long as you like.,no,,,Vào trạm Sparring,
+L6-03,MASTER,TALK,Come back whenever your ears grow dull.,no,,,Rời Hall,Câu mẫu GDD 7.3
+V0-01,MASTER,TALK,A Vow cannot be undone.,yes,,,Mở danh sách Vow ở Shrine lần đầu,Một lần
+V1-01,MASTER,CHOICE,Sign the Vow of Direction? You will no longer see their side.,yes,,Sign|Not yet,Chọn Vow of Direction,Nút: Sign / Not yet
+V1-02,MASTER,TALK,Your flask grows deeper. You may drink three times.,yes,,,Ký xong Vow of Direction,Bonus +1 Tea
+V2-01,MASTER,CHOICE,Sign the Vow of Form? You will no longer see their weapons.,yes,,Sign|Not yet,Chọn Vow of Form,Câu mẫu GDD 7.3; nút: Sign / Not yet
+V2-02,MASTER,TALK,Your counters will cut deeper.,yes,,,Ký xong Vow of Form,Bonus Counter × 1.15
+V3-01,MASTER,CHOICE,Sign the Vow of the Moment? You will not see their timing.,yes,,Sign|Not yet,Chọn Vow of the Moment,Nút: Sign / Not yet
+V3-02,MASTER,TALK,Three perfect answers in a row will heal you.,yes,,,Ký xong Vow of the Moment,Bonus hồi 20 máu
+V4-01,MASTER,TALK,You no longer need your eyes. Sightless.,yes,,,Ký đủ 3 Vow,Câu mẫu GDD 7.3 (GDD 4.4)
+V5-01,SYSTEM,TALK,Your sword is not ready. Make another vow.,yes,,,Bấm E ở cửa boss khi thiếu Vow,Câu từ GDD 4.3
+S1-01,SYSTEM,CHOICE,Put on your headphones. Strike toward the bell.,yes,,,"Màn hiệu chỉnh, bước trái/phải",Câu mẫu GDD 7.3; chuông kêu 4 lần
+S1-02,SYSTEM,CHOICE,Your left and right may be swapped.,yes,,Swap channels|Keep,Sai từ 2 lần,Nút: Swap channels / Keep
+S1-03,SYSTEM,TALK,Strike with each tick.,yes,,,"Bước đo độ trễ, 8 tiếng tick",
+S1-04,SYSTEM,TALK,Your sound is late. Wired headphones work best.,yes,,,Độ lệch trung bình trên 120 ms,
+S2-01,SYSTEM,CALL,{weapon} — from the {side}!,no,,,"Sau khi trúng Saber hoặc Spear, kèm bản chiếu lại đòn",Ví dụ: Spear — from the right!
+S2-02,SYSTEM,CALL,"Darts — from above, {side}!",no,,,Sau khi trúng Darts,Câu mẫu GDD 7.3
+S3-01,MASTER,CHOICE,"Would you open your eyes, just a little?",yes,,Open my eyes a little|I'll keep listening,Đầu lượt thử kế tiếp khi DDA lên bậc 1; không có ở trận boss,Câu mẫu GDD 7.3; nút: Open my eyes a little / I'll keep listening
+S3-02,MASTER,TALK,There is no shame in it.,yes,,,Chọn Open my eyes a little,
+S3-03,MASTER,TALK,Then listen closely.,yes,,,Chọn I'll keep listening,
+S4-01,MASTER,TALK,The {weapon} keeps finding you. Listen for the {cue}.,no,,,Ở Shrine trước cửa boss khi DDA boss lên bậc 2,"{cue}: Saber = blade leaving the sheath, Spear = spinning spear, Darts = jingling darts"
+S4-02,MASTER,TALK,Practice it with me. Ten times.,no,,,"DDA boss lên bậc 3, mở bài luyện lặp đòn",

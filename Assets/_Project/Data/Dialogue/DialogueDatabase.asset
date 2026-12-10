@@ -1,0 +1,867 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f642a4006b379a41926176f10a16afa, type: 3}
+  m_Name: DialogueDatabase
+  m_EditorClassIdentifier: Sightless.Runtime::Sightless.Dialogue.DialogueDatabase
+  lines:
+  - id: P0-01
+    speaker: 0
+    mode: 2
+    text: Up! Again.
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: P1-01
+    speaker: 0
+    mode: 0
+    text: Wake up! They are inside the walls!
+    locksControls: 1
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: P1-02
+    speaker: 0
+    mode: 0
+    text: To the gate! Over the cart!
+    locksControls: 1
+    hint:
+      present: 1
+      action: 3
+      condition: 1
+      amount: 20
+    choiceLabels: []
+  - id: P1-03
+    speaker: 0
+    mode: 2
+    text: Jump again in the air!
+    locksControls: 0
+    hint:
+      present: 1
+      action: 3
+      condition: 1
+      amount: 20
+    choiceLabels: []
+  - id: P2-01
+    speaker: 0
+    mode: 1
+    text: Hear the steel leave its sheath?
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: P2-02
+    speaker: 0
+    mode: 1
+    text: Meet the blade!
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: P2-03
+    speaker: 0
+    mode: 2
+    text: Saber!
+    locksControls: 0
+    hint:
+      present: 1
+      action: 0
+      condition: 0
+      amount: 2
+    choiceLabels: []
+  - id: P2-04
+    speaker: 0
+    mode: 2
+    text: Too late. Block as it falls.
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: P2-05
+    speaker: 0
+    mode: 2
+    text: Too early. Wait for the swing.
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: P3-01
+    speaker: 0
+    mode: 2
+    text: Now, while he staggers!
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: P3-02
+    speaker: 0
+    mode: 2
+    text: Strike while he reels!
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: P3-03
+    speaker: 0
+    mode: 0
+    text: Good. More are coming.
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: P4-01
+    speaker: 0
+    mode: 1
+    text: Hear the spear spin?
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: P4-02
+    speaker: 0
+    mode: 1
+    text: A spear goes through a block. Roll past it!
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: P4-03
+    speaker: 0
+    mode: 2
+    text: Spear!
+    locksControls: 0
+    hint:
+      present: 1
+      action: 1
+      condition: 0
+      amount: 2
+    choiceLabels: []
+  - id: P4-04
+    speaker: 0
+    mode: 2
+    text: Behind him! Strike!
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: P5-01
+    speaker: 0
+    mode: 1
+    text: Darts, from above! Cut them down.
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: P5-02
+    speaker: 0
+    mode: 1
+    text: Strike as they reach you.
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: P5-03
+    speaker: 0
+    mode: 2
+    text: Darts!
+    locksControls: 0
+    hint:
+      present: 1
+      action: 2
+      condition: 0
+      amount: 2
+    choiceLabels: []
+  - id: P5-04
+    speaker: 0
+    mode: 2
+    text: His own darts! Good.
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: P6-01
+    speaker: 0
+    mode: 1
+    text: Saber, your left! I hold the right.
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: P6-02
+    speaker: 0
+    mode: 2
+    text: Left!
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: P6-03
+    speaker: 0
+    mode: 0
+    text: Right side! He got past me!
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: P6-04
+    speaker: 0
+    mode: 2
+    text: Right!
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: P7-01
+    speaker: 0
+    mode: 0
+    text: The roof! Look out!
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: P7-02
+    speaker: 0
+    mode: 0
+    text: Drink. You are bleeding.
+    locksControls: 0
+    hint:
+      present: 1
+      action: 5
+      condition: 2
+      amount: 3
+    choiceLabels: []
+  - id: P7-03
+    speaker: 0
+    mode: 0
+    text: Drink. Your wounds are deep.
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: P7-04
+    speaker: 0
+    mode: 0
+    text: Better. Stay close to me.
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: P8-01
+    speaker: 0
+    mode: 0
+    text: "That flute\u2026 The Sect Leader is here."
+    locksControls: 1
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: P8-02
+    speaker: 0
+    mode: 0
+    text: Stay behind me, child.
+    locksControls: 1
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: P8-03
+    speaker: 0
+    mode: 0
+    text: "Live\u2026 and listen."
+    locksControls: 1
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: P8-04
+    speaker: 2
+    mode: 0
+    text: That night, the sect fell.
+    locksControls: 1
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: P8-05
+    speaker: 2
+    mode: 0
+    text: One student still breathed.
+    locksControls: 1
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: H1-01
+    speaker: 1
+    mode: 0
+    text: I found you in the ashes. Your sect is gone.
+    locksControls: 1
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: H1-02
+    speaker: 1
+    mode: 0
+    text: Your eyes failed you that night. Your ears did not.
+    locksControls: 1
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: H1-03
+    speaker: 1
+    mode: 0
+    text: Come. I will teach you to listen.
+    locksControls: 1
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: H1-04
+    speaker: 1
+    mode: 0
+    text: Not yet. Finish the Listening Hall first.
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: H1-05
+    speaker: 1
+    mode: 0
+    text: Rest here when you are hurt.
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: L0-01
+    speaker: 1
+    mode: 0
+    text: This is the Closed-Eye Sword.
+    locksControls: 1
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: L0-02
+    speaker: 1
+    mode: 0
+    text: The less you see, the stronger you strike.
+    locksControls: 1
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: L0-03
+    speaker: 1
+    mode: 0
+    text: Close your eyes. Let your ears see for you.
+    locksControls: 1
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: L0-04
+    speaker: 1
+    mode: 0
+    text: Strike the ground. Listen where it answers.
+    locksControls: 0
+    hint:
+      present: 1
+      action: 4
+      condition: 1
+      amount: 10
+    choiceLabels: []
+  - id: L0-05
+    speaker: 1
+    mode: 0
+    text: The echo shows the floor. Never your enemies.
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: L1-01
+    speaker: 1
+    mode: 0
+    text: The dummy strikes from left or right.
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: L1-02
+    speaker: 1
+    mode: 0
+    text: Turn to the sound and block.
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: L2-01
+    speaker: 1
+    mode: 0
+    text: Saber, spear or darts. Answer each one rightly.
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: L3-01
+    speaker: 1
+    mode: 0
+    text: Listen to his steps. Wait until he is close.
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: L4-01
+    speaker: 1
+    mode: 0
+    text: Each strike comes sooner. Stay with it.
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: L5-01
+    speaker: 1
+    mode: 0
+    text: Good. Your ears know the way.
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: L5-02
+    speaker: 1
+    mode: 0
+    text: A new Vow is open. Sign it at a Shrine.
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: L5-03
+    speaker: 1
+    mode: 0
+    text: Again. I will make it a little easier.
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: L5-04
+    speaker: 1
+    mode: 0
+    text: Again. Listen before you move.
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: L6-01
+    speaker: 1
+    mode: 0
+    text: The courtyard gate is open now.
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: L6-02
+    speaker: 1
+    mode: 0
+    text: Spar here as long as you like.
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: L6-03
+    speaker: 1
+    mode: 0
+    text: Come back whenever your ears grow dull.
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: V0-01
+    speaker: 1
+    mode: 0
+    text: A Vow cannot be undone.
+    locksControls: 1
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: V1-01
+    speaker: 1
+    mode: 3
+    text: Sign the Vow of Direction? You will no longer see their side.
+    locksControls: 1
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels:
+    - Sign
+    - Not yet
+  - id: V1-02
+    speaker: 1
+    mode: 0
+    text: Your flask grows deeper. You may drink three times.
+    locksControls: 1
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: V2-01
+    speaker: 1
+    mode: 3
+    text: Sign the Vow of Form? You will no longer see their weapons.
+    locksControls: 1
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels:
+    - Sign
+    - Not yet
+  - id: V2-02
+    speaker: 1
+    mode: 0
+    text: Your counters will cut deeper.
+    locksControls: 1
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: V3-01
+    speaker: 1
+    mode: 3
+    text: Sign the Vow of the Moment? You will not see their timing.
+    locksControls: 1
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels:
+    - Sign
+    - Not yet
+  - id: V3-02
+    speaker: 1
+    mode: 0
+    text: Three perfect answers in a row will heal you.
+    locksControls: 1
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: V4-01
+    speaker: 1
+    mode: 0
+    text: You no longer need your eyes. Sightless.
+    locksControls: 1
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: V5-01
+    speaker: 2
+    mode: 0
+    text: Your sword is not ready. Make another vow.
+    locksControls: 1
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: S1-01
+    speaker: 2
+    mode: 3
+    text: Put on your headphones. Strike toward the bell.
+    locksControls: 1
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: S1-02
+    speaker: 2
+    mode: 3
+    text: Your left and right may be swapped.
+    locksControls: 1
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels:
+    - Swap channels
+    - Keep
+  - id: S1-03
+    speaker: 2
+    mode: 0
+    text: Strike with each tick.
+    locksControls: 1
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: S1-04
+    speaker: 2
+    mode: 0
+    text: Your sound is late. Wired headphones work best.
+    locksControls: 1
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: S2-01
+    speaker: 2
+    mode: 2
+    text: "{weapon} \u2014 from the {side}!"
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: S2-02
+    speaker: 2
+    mode: 2
+    text: "Darts \u2014 from above, {side}!"
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: S3-01
+    speaker: 1
+    mode: 3
+    text: Would you open your eyes, just a little?
+    locksControls: 1
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels:
+    - Open my eyes a little
+    - I'll keep listening
+  - id: S3-02
+    speaker: 1
+    mode: 0
+    text: There is no shame in it.
+    locksControls: 1
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: S3-03
+    speaker: 1
+    mode: 0
+    text: Then listen closely.
+    locksControls: 1
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: S4-01
+    speaker: 1
+    mode: 0
+    text: The {weapon} keeps finding you. Listen for the {cue}.
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: S4-02
+    speaker: 1
+    mode: 0
+    text: Practice it with me. Ten times.
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  speakers:
+  - {fileID: 11400000, guid: b8efb5d3120a6ef48b1a7ab98a505279, type: 2}
+  - {fileID: 11400000, guid: d527b94598c305d4a8beebd732fe2d35, type: 2}
+  - {fileID: 11400000, guid: 803f7ebd34046cf4ab9582d6fe5eff74, type: 2}
+  vocabulary:
+    weapons:
+    - response: 0
+      weapon: Saber
+      cue: blade leaving the sheath
+    - response: 1
+      weapon: Spear
+      cue: spinning spear
+    - response: 2
+      weapon: Darts
+      cue: jingling darts
+    left: left
+    right: right

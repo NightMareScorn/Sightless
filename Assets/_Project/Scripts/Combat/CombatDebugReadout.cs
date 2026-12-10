@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using Sightless.Core;
+using Sightless.Dialogue;
 using Sightless.Enemies;
 using Sightless.Player;
 using UnityEngine;
@@ -12,8 +14,10 @@ namespace Sightless.Combat
     /// revealed), the player's Strike (combo hit, phase, Counter) and the last few events.
     /// F2 arms "force the next judgement to Partial" (<see cref="CombatResolver.ForceNextPartial"/>, S1), shown on
     /// the readout until it is used.
-    /// F1 toggles "eyes closed", which blacks out the whole screen including the readout; only an enemy that is
-    /// revealed (staggered, GDD 4.1) is drawn on top of the black. The console keeps logging. Not the real HUD.
+    /// F1 toggles "eyes closed": the readout hides and the world goes black under the HUD and the dialogue (DEV-06 Q10: a
+    /// uGUI blackout canvas below them, as in the real game, where the eyes stay closed and text still shows); only an
+    /// enemy that is revealed (staggered, GDD 4.1) is drawn on top. Without a blackout canvas the IMGUI black covers
+    /// everything as before. DEV-06 adds the dialogue status line and its keys. The console keeps logging. Not the real HUD.
     /// </summary>
     public sealed class CombatDebugReadout : MonoBehaviour
     {
@@ -24,6 +28,12 @@ namespace Sightless.Combat
         [SerializeField] private CombatSandboxKeys enemyKeys;
         [Tooltip("The player's health, for the health line (DEV-08).")]
         [SerializeField] private PlayerHealth health;
+        [Tooltip("Optional: the dialogue keys (DEV-06), for the dialogue line.")]
+        [OptionalReference]
+        [SerializeField] private DialogueSandboxKeys dialogueKeys;
+        [Tooltip("Optional: the F1 black, a canvas under the HUD and the dialogue (DEV-06 Q10). Empty: IMGUI black over all.")]
+        [OptionalReference]
+        [SerializeField] private GameObject blackout;
         [SerializeField] private bool startEyesClosed;
         [SerializeField, Range(1, 20)] private int lines = 8;
 
@@ -122,6 +132,7 @@ namespace Sightless.Combat
 
         private void Update()
         {
+            if (blackout != null && blackout.activeSelf != _eyesClosed) blackout.SetActive(_eyesClosed);
             Keyboard kb = Keyboard.current;
             if (kb == null) return;
             if (kb.f1Key.wasPressedThisFrame) _eyesClosed = !_eyesClosed;
@@ -171,11 +182,14 @@ namespace Sightless.Combat
 
             if (_eyesClosed)
             {
-                // Texture2D.blackTexture is transparent (alpha 0): tint the opaque white texture instead.
-                Color previous = GUI.color;
-                GUI.color = Color.black;
-                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
-                GUI.color = previous;
+                if (blackout == null)
+                {
+                    // Texture2D.blackTexture is transparent (alpha 0): tint the opaque white texture instead.
+                    Color previous = GUI.color;
+                    GUI.color = Color.black;
+                    GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+                    GUI.color = previous;
+                }
                 DrawRevealedEnemies();
                 GUI.Label(new Rect(8, Screen.height - 22, 400, 20), "eyes closed - F1 to open", _dimStyle);
                 return;
@@ -183,10 +197,16 @@ namespace Sightless.Combat
 
             int enemyCount = enemyKeys != null ? enemyKeys.Enemies.Length : 0;
             // Below the HUD (top-left, DEV-08).
-            GUILayout.BeginArea(new Rect(10, 30 + HudHeight, 1100, 128 + (lines + enemyCount + 3) * 24));
-            GUILayout.Label("DEV-08 Combat Sandbox   F1: close eyes   F2: force next Partial   1/2/3: Saber / Spear / Darts " +
+            GUILayout.BeginArea(new Rect(10, 30 + HudHeight, 1400, 128 + (lines + enemyCount + 6) * 24));
+            GUILayout.Label("DEV-06 Combat Sandbox   F1: close eyes   F2: force next Partial   1/2/3: Saber / Spear / Darts " +
                             "on-off   0: respawn all   F5: -20 HP   F6: full HP + Tea   F7: Tea 0   Q: Tea   Δ > 0 = early", _style);
+            GUILayout.Label(DialogueKeysTitle, _style);
             GUILayout.Label(VitalsLine(), _style);
+            if (dialogueKeys != null)
+            {
+                GUILayout.Label(dialogueKeys.StatusLine(), _style);
+                if (dialogueKeys.LastChoice.Length > 0) GUILayout.Label($"Last CHOICE: {dialogueKeys.LastChoice}", _style);
+            }
             if (combat != null && combat.Resolver != null && combat.Resolver.ForceNextPartial)
                 GUILayout.Label("F2 ARMED: next correct answer = Partial", _style);
             double now = combat != null && combat.Clock != null ? combat.Clock.Now : 0.0;
@@ -198,6 +218,12 @@ namespace Sightless.Combat
             foreach (string l in _history) GUILayout.Label(l, _style);
             GUILayout.EndArea();
         }
+
+        /// <summary>The dialogue keys of the sandbox (DEV-06), second title line.</summary>
+        public const string DialogueKeysTitle =
+            "Dialogue   F3: locked talk H1-01..03   F4: choice V2-01   F8: Elder mode (TEACH, then CALL per Tell 1, hits2 " +
+            "icons)   F9: hit callout S2-01/02   4: Tap hint L0-04   5: Tea hint P7-02   " +
+            "E / Enter: advance, hold 1 s: skip read";
 
         /// <summary>Screen height of the HUD (two rows of 640 × 360 pixels, scaled), so the readout starts under it.</summary>
         private static float HudHeight => 32f * Sightless.UI.HealthBarLayout.PixelScale(Screen.width, Screen.height);

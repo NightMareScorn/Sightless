@@ -78,8 +78,14 @@ namespace Sightless.Input
         /// <summary>Tea pressed.</summary>
         public event Action TeaPressed;
 
-        /// <summary>Interact pressed (Shrine, sign Vow, advance dialogue).</summary>
+        /// <summary>Interact pressed: E, Enter or numpad Enter (Shrine, sign Vow, advance dialogue; DEV-06 Q3).</summary>
         public event Action InteractPressed;
+
+        /// <summary>
+        /// Strike, Parry, Dodge or Tap pressed (DEV-06 spec E): the action's name (<see cref="InputActionNames"/>) and the
+        /// layout of the binding that fired (null for a gamepad). Raised after the action's own event. Key icons follow it.
+        /// </summary>
+        public event Action<string, KeyLayout?> LayoutKeyPressed;
 
         /// <summary>Current movement vector; x is the run axis, -1..1.</summary>
         public Vector2 Move => _move != null && _map.enabled ? _move.ReadValue<Vector2>() : Vector2.zero;
@@ -101,6 +107,15 @@ namespace Sightless.Input
 
         /// <summary>True while Jump is held.</summary>
         public bool JumpHeld => _jump != null && _map.enabled && _jump.IsPressed();
+
+        /// <summary>True while Interact (E / Enter) is held: holding it 1 s skips dialogue already read (GDD 6.4).</summary>
+        public bool InteractHeld => _interact != null && _map.enabled && _interact.IsPressed();
+
+        /// <summary>
+        /// The gameplay action called <paramref name="actionName"/> (<see cref="InputActionNames"/>), or null before Awake
+        /// or when there is none. Key icons read their labels from its bindings (<see cref="KeyLayouts.Label"/>).
+        /// </summary>
+        public InputAction FindAction(string actionName) => _map?.FindAction(actionName);
 
         /// <summary>The clock press times are mapped with.</summary>
         public DspGameClock Clock => clock;
@@ -170,10 +185,32 @@ namespace Sightless.Input
 
         private void OnJumpPerformed(InputAction.CallbackContext ctx) => JumpPressed?.Invoke(ToDsp(ctx));
         private void OnJumpCanceled(InputAction.CallbackContext ctx) => JumpReleased?.Invoke();
-        private void OnDodgePerformed(InputAction.CallbackContext ctx) => DodgePressed?.Invoke(ToDsp(ctx));
-        private void OnParryPerformed(InputAction.CallbackContext ctx) => ParryPressed?.Invoke(ToDsp(ctx));
-        private void OnStrikePerformed(InputAction.CallbackContext ctx) => StrikePressed?.Invoke(ToDsp(ctx));
-        private void OnTapPerformed(InputAction.CallbackContext ctx) => TapPressed?.Invoke(ToDsp(ctx));
+        private void OnDodgePerformed(InputAction.CallbackContext ctx)
+        {
+            DodgePressed?.Invoke(ToDsp(ctx));
+            RaiseLayout(InputActionNames.DODGE, ctx);
+        }
+
+        private void OnParryPerformed(InputAction.CallbackContext ctx)
+        {
+            ParryPressed?.Invoke(ToDsp(ctx));
+            RaiseLayout(InputActionNames.PARRY, ctx);
+        }
+
+        private void OnStrikePerformed(InputAction.CallbackContext ctx)
+        {
+            StrikePressed?.Invoke(ToDsp(ctx));
+            RaiseLayout(InputActionNames.STRIKE, ctx);
+        }
+
+        private void OnTapPerformed(InputAction.CallbackContext ctx)
+        {
+            TapPressed?.Invoke(ToDsp(ctx));
+            RaiseLayout(InputActionNames.TAP, ctx);
+        }
+
+        private void RaiseLayout(string actionName, in InputAction.CallbackContext ctx) =>
+            LayoutKeyPressed?.Invoke(actionName, KeyLayouts.LayoutOf(ctx.action, ctx.control));
         private void OnTeaPerformed(InputAction.CallbackContext ctx) => TeaPressed?.Invoke();
         private void OnInteractPerformed(InputAction.CallbackContext ctx) => InteractPressed?.Invoke();
     }

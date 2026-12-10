@@ -58,13 +58,13 @@ A056,sfx_spikes_hum.wav,echo,Gai ngân khi có gió,pan theo vị trí; loop,P0,
 A057,sfx_pit_wind.wav,echo,Gió hút lên từ vực,pan theo vị trí; loop,P0,AUD-10,Chưa tìm,,,,,
 A058,sfx_platform_creak.wav,echo,Nền di động kẽo kẹt,pan theo vị trí; loop; tự hiện qua Echo,P0,AUD-10,Chưa tìm,,,,,
 A059,sfx_roof_collapse.wav,echo,Mái sập (A1-R5),,P0,AUD-10,Chưa tìm,,,,,
-A060,sfx_blip_master_a.wav,blip,Blip Master: tiếng mõ gỗ 'tốc' nhẹ,"~1–1.5 kHz; Elder dùng chung, hạ cao độ 20%",P0,AUD-03,Đã chỉnh,Tự tổng hợp,Tự tổng hợp,Sightless,,"mõ gỗ tổng hợp ~1180 Hz (make_aud03.py, folder Thiết kế game/AUD-03-candidates); 65 ms; đỉnh -6 dBFS"
-A061,sfx_blip_master_b.wav,blip,"Blip Master, biến thể b",±5% cao độ ở code,P0,AUD-03,Đã chỉnh,Tự tổng hợp,Tự tổng hợp,Sightless,,mõ gỗ tổng hợp ~1260 Hz; như A060
+A060,sfx_blip_master_a.wav,blip,Blip Master: tiếng mõ gỗ 'tốc' nhẹ,"~1–1.5 kHz; Elder dùng chung, hạ cao độ 20%",P0,AUD-03,Đã chỉnh,Tự tổng hợp,Tự tổng hợp,Sightless,,"mõ gỗ tổng hợp ~1180 Hz (make_aud03.py, folder Thiết kế game/AUD-03-candidates); 65 ms; đỉnh -6 dBFS; dùng trong DEV-06 (Master, Elder × 0.8)"
+A061,sfx_blip_master_b.wav,blip,"Blip Master, biến thể b",±5% cao độ ở code,P0,AUD-03,Đã chỉnh,Tự tổng hợp,Tự tổng hợp,Sightless,,"mõ gỗ tổng hợp ~1260 Hz; như A060; dùng trong DEV-06 (Master, Elder × 0.8)"
 A062,sfx_blip_sectleader_a.wav,blip,Blip Sect Leader: nốt sáo ngắn có hơi thở,báo trước tiếng sáo ở trận cuối,P0,AUD-08,Chưa tìm,,,,,kế hoạch chưa ghi rõ task; đề xuất AUD-08
 A063,sfx_blip_sectleader_b.wav,blip,"Blip Sect Leader, biến thể b",,P0,AUD-08,Chưa tìm,,,,,
 A064,sfx_blip_gatekeeper.wav,blip,Blip Gatekeeper: tiếng gõ kim loại trầm,,P0,AUD-06,Chưa tìm,,,,,
 A065,sfx_blip_huntress.wav,blip,Blip Huntress: tiếng huýt ngắn,,P0,AUD-07,Chưa tìm,,,,,
-A066,sfx_blip_system.wav,blip,Blip hệ thống / Vow: bút lông trên giấy rất nhỏ,,P0,AUD-06,Chưa tìm,,,,,"kế hoạch chưa ghi rõ task; đề xuất AUD-06 (Vow, S5)"
+A066,sfx_blip_system.wav,blip,Blip hệ thống / Vow: bút lông trên giấy rất nhỏ,,P0,AUD-06,Bỏ,,,,,"SYSTEM không blip, DEV-06"
 A067,sfx_b1_roar.wav,boss,B1 Gatekeeper: gầm,,P0,AUD-06,Chưa tìm,,,,,
 A068,sfx_b1_heavy.wav,boss,B1: đòn nặng,,P0,AUD-06,Chưa tìm,,,,,
 A069,sfx_b1_death.wav,boss,B1: chết,,P0,AUD-06,Chưa tìm,,,,,

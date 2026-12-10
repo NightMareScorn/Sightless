@@ -282,7 +282,7 @@
                     "path": "<Keyboard>/l",
                     "interactions": "",
                     "processors": "",
-                    "groups": "Keyboard",
+                    "groups": "Keyboard;LayoutJKL",
                     "action": "Dodge",
                     "isComposite": false,
                     "isPartOfComposite": false
@@ -304,7 +304,7 @@
                     "path": "<Keyboard>/leftShift",
                     "interactions": "",
                     "processors": "",
-                    "groups": "Keyboard",
+                    "groups": "Keyboard;LayoutMouse",
                     "action": "Dodge",
                     "isComposite": false,
                     "isPartOfComposite": false
@@ -315,7 +315,7 @@
                     "path": "<Keyboard>/k",
                     "interactions": "",
                     "processors": "",
-                    "groups": "Keyboard",
+                    "groups": "Keyboard;LayoutJKL",
                     "action": "Parry",
                     "isComposite": false,
                     "isPartOfComposite": false
@@ -337,7 +337,7 @@
                     "path": "<Mouse>/rightButton",
                     "interactions": "",
                     "processors": "",
-                    "groups": "Keyboard",
+                    "groups": "Keyboard;LayoutMouse",
                     "action": "Parry",
                     "isComposite": false,
                     "isPartOfComposite": false
@@ -348,7 +348,7 @@
                     "path": "<Keyboard>/j",
                     "interactions": "",
                     "processors": "",
-                    "groups": "Keyboard",
+                    "groups": "Keyboard;LayoutJKL",
                     "action": "Strike",
                     "isComposite": false,
                     "isPartOfComposite": false
@@ -370,7 +370,7 @@
                     "path": "<Mouse>/leftButton",
                     "interactions": "",
                     "processors": "",
-                    "groups": "Keyboard",
+                    "groups": "Keyboard;LayoutMouse",
                     "action": "Strike",
                     "isComposite": false,
                     "isPartOfComposite": false
@@ -381,7 +381,7 @@
                     "path": "<Keyboard>/i",
                     "interactions": "",
                     "processors": "",
-                    "groups": "Keyboard",
+                    "groups": "Keyboard;LayoutJKL",
                     "action": "Tap",
                     "isComposite": false,
                     "isPartOfComposite": false
@@ -403,7 +403,7 @@
                     "path": "<Keyboard>/f",
                     "interactions": "",
                     "processors": "",
-                    "groups": "Keyboard",
+                    "groups": "Keyboard;LayoutMouse",
                     "action": "Tap",
                     "isComposite": false,
                     "isPartOfComposite": false
@@ -434,6 +434,28 @@
                     "name": "",
                     "id": "af373d2c-61f8-5b5d-9a24-24cc90eb324f",
                     "path": "<Keyboard>/e",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard",
+                    "action": "Interact",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "5c9714dd-d5fd-4735-8db4-ae2e861bea19",
+                    "path": "<Keyboard>/enter",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "Keyboard",
+                    "action": "Interact",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "4d64ecf4-582b-4083-85ba-374f8830a1b4",
+                    "path": "<Keyboard>/numpadEnter",
                     "interactions": "",
                     "processors": "",
                     "groups": "Keyboard",
