@@ -24,6 +24,7 @@ namespace Sightless.EditorTools
         private const string MOVEMENT_SCENE = "Assets/_Project/Scenes/Sandbox/MovementSandbox.unity";
         private const string COMBAT_SCENE = "Assets/_Project/Scenes/Sandbox/CombatSandbox.unity";
         private const string PROLOGUE_SCENE = "Assets/_Project/Scenes/Prologue.unity";
+        private const float GATE_VIEW_X = 162f; // the gate in view, the room's right edge (172) at the frame's edge
         private const string SOLID_TILE = "Assets/_Project/Art/Tiles/tile_greybox_solid.asset";
         private const string ONEWAY_TILE = "Assets/_Project/Art/Tiles/tile_greybox_oneway.asset";
         private const int WIDTH = 1280;
@@ -270,35 +271,69 @@ namespace Sightless.EditorTools
             runner.StopAll();
             Invoke(view, "LateUpdate");
 
-            // 3-5. Arenas A, B, C at the held focus (spec D: the 20 u section fills the view).
+            PlayerMotor motor = null;
+            foreach (GameObject root in scene.GetRootGameObjects())
+                motor = motor != null ? motor : root.GetComponentInChildren<PlayerMotor>(true);
+            Transform disciple = motor != null ? motor.transform : null;
+            Vector3 discipleStart = disciple != null ? disciple.position : Vector3.zero;
+            void PutDisciple(float x)
+            {
+                if (disciple != null) disciple.position = new Vector3(x, layout.groundFeetY + 0.01f, 0f);
+            }
+
+            // 3-4. Arenas A and C at the held focus (spec D: the 20 u section fills the view).
             Render("ld-01-arena-a.png", layout.CameraFocus(PrologueArena.A), VIEW, withHud);
             Render("ld-01-arena-c-roof.png", layout.CameraFocus(PrologueArena.C), VIEW, withHud);
 
-            // 6. Arena D in beat 6: both bandits shown, the Elder holding at x 157.
+            // 4b. Fix 1 A: the Spearman has run in and stopped 2.5 u from the Disciple at the arena's centre (x 68), with
+            // 7.5 u behind it to the right wall (≥ 5 u for the Perfect Dodge pull); the Elder at the left wall.
+            var spear = Field<Component>(director, "spearman");
+            PutDisciple(layout.arenaACentreX);
+            spear.gameObject.SetActive(true);
+            Vector3 spearStart = spear.transform.position;
+            spear.transform.position = new Vector3(layout.arenaACentreX + 2.5f, layout.groundFeetY, spearStart.z);
+            elder.Place(layout.ElderWaitX(PrologueArena.A));
+            Render("ld-01-arena-a-spearman.png", layout.CameraFocus(PrologueArena.A), VIEW, withHud);
+            spear.transform.position = spearStart;
+            spear.gameObject.SetActive(false);
+            if (disciple != null) disciple.position = discipleStart;
+
+            // 6. Arena D in beat 6: both bandits shown, the Elder holding at its block x.
             SetActive(director, "banditLeft", true);
             SetActive(director, "banditRight", true);
             elder.Place(layout.elderBlockX);
             Render("ld-01-arena-d.png", layout.CameraFocus(PrologueArena.D), VIEW, withHud);
 
-            // 7. The burning hall after the beam fell (two beams on columns above, the fallen beam on the floor).
-            Field<GameObject>(director, "beam").SetActive(true);
-            elder.Place(layout.ElderRespawnX(7));
+            // 7. Fix 1 D, before the crack: the Elder ahead at x 147 (the gap between the two beams on columns), turned
+            // back; the Disciple stopped at 144.
+            PutDisciple(layout.discipleStopX);
+            elder.Place(layout.elderLeadX);
+            elder.Face(-1);
             Render("ld-01-hall-beam.png", layout.CameraFocus(PrologueArena.Hall), VIEW, withHud);
 
-            // 7b. ART-06 close-up of the hall: the Disciple in front of the column at x 168, the Elder in front of x 179.
-            PlayerMotor motor = null;
-            foreach (GameObject root in scene.GetRootGameObjects())
-                motor = motor != null ? motor : root.GetComponentInChildren<PlayerMotor>(true);
-            if (motor != null) motor.transform.position = new Vector3(168.5f, layout.groundFeetY + 0.01f, 0f);
-            elder.Place(179.5f);
-            Render("ld-01-hall-columns.png", new Vector2(173.5f, 3.5f), 4f);
+            // 7a. After the push: the Disciple at 147 where the Elder stood, the Elder pushed to 149.5, the fallen beam
+            // on the floor by the Disciple.
+            GameObject beam = Field<GameObject>(director, "beam");
+            Vector3 beamStart = beam.transform.position;
+            beam.transform.position = new Vector3(layout.elderLeadX, layout.groundFeetY, beamStart.z);
+            beam.SetActive(true);
+            PutDisciple(layout.elderLeadX);
+            elder.Place(layout.elderLeadX + 2.5f);
+            Render("ld-01-hall-push.png", layout.CameraFocus(PrologueArena.Hall), VIEW, withHud);
+            beam.SetActive(false);
+            beam.transform.position = beamStart;
+
+            // 7b. ART-06 close-up of the hall: the Disciple in front of the column at x 140, the Elder in front of x 151.
+            PutDisciple(140.5f);
+            elder.Place(151.5f);
+            Render("ld-01-hall-columns.png", new Vector2(145.5f, 3.5f), 4f);
 
             // 8. The gate in beat 8: The Sect Leader, the cut, the Elder fallen.
             Field<GameObject>(director, "sectLeader").SetActive(true);
             Field<GameObject>(director, "slashFlash").SetActive(true);
             elder.Place(layout.elderGateX);
             elder.Fall();
-            Render("ld-01-gate.png", new Vector2(190f, 4.625f), VIEW, withHud);
+            Render("ld-01-gate.png", new Vector2(GATE_VIEW_X, 4.625f), VIEW, withHud);
 
             // 9. A System line (P8-04) as white text on black, over the end screen's black. (World sprites are hidden:
             // in this render the canvases sit in camera space, in the game they are overlays over everything.)
@@ -309,13 +344,13 @@ namespace Sightless.EditorTools
             runner.PlaySequence(new[] { "P8-04" });
             now = 101.5; // typed, before the 2.5 s auto-close of an unlocked TALK
             runner.Step(now, false, 0f);
-            RenderDialogue("ld-01-system-line.png", new Vector2(190f, 4.625f), view, new[] { endCanvas, dialogueCanvas });
+            RenderDialogue("ld-01-system-line.png", new Vector2(GATE_VIEW_X, 4.625f), view, new[] { endCanvas, dialogueCanvas });
             runner.StopAll();
             Invoke(view, "LateUpdate");
 
             // 10. The temporary end screen (no Hub yet).
             end.ShowEnd();
-            Render("ld-01-end-screen.png", new Vector2(190f, 4.625f), VIEW, new[] { endCanvas });
+            Render("ld-01-end-screen.png", new Vector2(GATE_VIEW_X, 4.625f), VIEW, new[] { endCanvas });
 
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         }
