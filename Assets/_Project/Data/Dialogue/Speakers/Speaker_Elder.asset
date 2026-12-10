@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe9210788e5f4dc4aa824065cba1efd6, type: 3}
+  m_Name: Speaker_Elder
+  m_EditorClassIdentifier: Sightless.Runtime::Sightless.Dialogue.DialogueSpeaker
+  id: 0
+  displayName: Elder
+  blipClips:
+  - {fileID: 8300000, guid: 19a86bb55ffc4fc4a62f4c544ea7d3c4, type: 3}
+  - {fileID: 8300000, guid: 8f4e4115f15c4886a3d8a6d8d86775bf, type: 3}
+  basePitch: 0.8
+  volume: 1

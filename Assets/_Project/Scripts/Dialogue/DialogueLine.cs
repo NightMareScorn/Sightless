@@ -19,6 +19,10 @@ namespace Sightless.Dialogue
         [SerializeField] private DialogueHint hint;
         [SerializeField] private string[] choiceLabels = Array.Empty<string>();
 
+        private DialogueLine()
+        {
+        } // serialization
+
         /// <summary>Creates a line.</summary>
         public DialogueLine(string id, DialogueSpeakerId speaker, DialogueMode mode, string text, bool locksControls,
             DialogueHint hint = default, string[] choiceLabels = null)
