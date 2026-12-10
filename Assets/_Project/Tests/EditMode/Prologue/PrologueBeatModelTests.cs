@@ -1,0 +1,670 @@
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using Sightless.CameraRig;
+using Sightless.Dialogue;
+using Sightless.Prologue;
+using Sightless.Tests.Combat;
+using UnityEngine;
+
+namespace Sightless.Tests.Prologue
+{
+    /// <summary>
+    /// LD-01 spec E, F, I, K: the eight beats with fake events, in order; beat 2 → 3 at the first Stagger; the Tell 1 preview
+    /// and the combo hold around each TEACH; beat 6's right bandit held until the left one dies; beat 7's beam (health 30
+    /// after exactly 1.0 s, Tea 2, no way on without a drink after it); lines said once; death and respawn per beat; the
+    /// debug jumps; beat 8's order to the end.
+    /// </summary>
+    public class PrologueBeatModelTests
+    {
+        private const double T0 = 1000.0;
+        private const double EPS = 1e-6;
+
+        private FakeClock _clock;
+        private PrologueBeatModel _m;
+        private PrologueSettings _s;
+        private PrologueLayout _l;
+        private readonly List<PrologueCommand> _cmds = new List<PrologueCommand>();
+
+        [SetUp]
+        public void SetUp()
+        {
+            _clock = new FakeClock(T0);
+            _s = PrologueSettings.Default;
+            _l = PrologueLayout.Default;
+            _m = new PrologueBeatModel(_clock, _s, _l);
+            _cmds.Clear();
+        }
+
+        // ---------- helpers ----------
+
+        private List<PrologueCommand> Take()
+        {
+            _cmds.Clear();
+            _m.Drain(_cmds);
+            return new List<PrologueCommand>(_cmds);
+        }
+
+        private void Feet(float x, float y = 1f, bool grounded = true) => _m.OnFeet(new Vector2(x, y), grounded);
+
+        private void Wait(double seconds)
+        {
+            const double step = 1.0 / 60.0;
+            double end = _clock.Now + seconds;
+            while (_clock.Now < end - 1e-9)
+            {
+                _clock.Now = System.Math.Min(end, _clock.Now + step);
+                _m.Tick();
+            }
+        }
+
+        private static bool Has(IEnumerable<PrologueCommand> cmds, PrologueCommandKind kind) => cmds.Any(c => c.Kind == kind);
+
+        private static bool HasCall(IEnumerable<PrologueCommand> cmds, string id) =>
+            cmds.Any(c => c.Kind == PrologueCommandKind.PlayCall && c.Key == id);
+
+        private static PrologueCommand? Seq(IEnumerable<PrologueCommand> cmds, string key)
+        {
+            foreach (PrologueCommand c in cmds)
+                if (c.Kind == PrologueCommandKind.PlaySequence && c.Key == key) return c;
+            return null;
+        }
+
+        private static bool HasWalls(IEnumerable<PrologueCommand> cmds, PrologueArena a, bool on) =>
+            cmds.Any(c => c.Kind == PrologueCommandKind.Walls && c.Arena == a && c.Flag == on);
+
+        private static bool HasEnemy(IEnumerable<PrologueCommand> cmds, PrologueCommandKind kind, PrologueEnemy e, bool flag) =>
+            cmds.Any(c => c.Kind == kind && c.Enemy == e && c.Flag == flag);
+
+        /// <summary>Through the TEACH of a teach arena (preview, TEACH, pause): returns everything emitted.</summary>
+        private List<PrologueCommand> RunTeach(string key)
+        {
+            var all = new List<PrologueCommand>();
+            Wait(_s.previewAheadSeconds + _s.previewToTeachSeconds);
+            all.AddRange(Take());
+            Assert.IsNotNull(Seq(all, key), $"TEACH {key} started");
+            _m.OnSequenceFinished(key);
+            Wait(_s.teachToFightSeconds);
+            all.AddRange(Take());
+            return all;
+        }
+
+        // ---------- 1. the whole Prologue in order ----------
+
+        [Test]
+        public void WholePrologue_OneToEight_InOrder()
+        {
+            _m.Start();
+            List<PrologueCommand> c = Take();
+            Assert.IsTrue(c.Any(x => x.Kind == PrologueCommandKind.Sound && x.Sound == PrologueSound.Bell));
+            CollectionAssert.AreEqual(new[] { "P1-01", "P1-02" }, Seq(c, PrologueBeatModel.KEY_YARD).Value.Lines);
+            Assert.AreEqual(1, _m.Beat);
+
+            Feet(29.5f, 6f);
+            Assert.IsTrue(HasCall(Take(), "P1-03"));
+            Feet(58f);
+            Assert.AreEqual(2, _m.Beat);
+            Assert.IsFalse(_m.Engaged, "not locked before 60");
+
+            Feet(60f);
+            c = Take();
+            Assert.IsTrue(HasWalls(c, PrologueArena.A, true));
+            Assert.IsTrue(c.Any(x => x.Kind == PrologueCommandKind.CameraHold && x.Arena == PrologueArena.A));
+            Assert.IsTrue(c.Any(x => x.Kind == PrologueCommandKind.PreviewTell1 && x.Enemy == PrologueEnemy.Saber));
+            RunTeach(PrologueBeatModel.KEY_TEACH_SABER);
+            _m.OnStaggered(PrologueEnemy.Saber);
+            Assert.AreEqual(3, _m.Beat);
+            _m.OnEnemyDied(PrologueEnemy.Saber);
+            Assert.IsNotNull(Seq(Take(), PrologueBeatModel.KEY_SABER_DEAD));
+            Assert.AreEqual(3, _m.Beat, "waits for P3-03");
+            _m.OnSequenceFinished(PrologueBeatModel.KEY_SABER_DEAD);
+            c = Take();
+            Assert.IsTrue(HasWalls(c, PrologueArena.A, false));
+            Assert.IsTrue(Has(c, PrologueCommandKind.CameraRelease));
+            Assert.AreEqual(4, _m.Beat);
+
+            Feet(88f);
+            Assert.IsTrue(HasWalls(Take(), PrologueArena.B, true));
+            RunTeach(PrologueBeatModel.KEY_TEACH_SPEAR);
+            _m.OnEnemyDied(PrologueEnemy.Spearman);
+            Assert.IsTrue(HasWalls(Take(), PrologueArena.B, false));
+            Assert.AreEqual(5, _m.Beat);
+
+            Feet(116f);
+            Assert.IsTrue(HasWalls(Take(), PrologueArena.C, true));
+            RunTeach(PrologueBeatModel.KEY_TEACH_DARTS);
+            _m.OnEnemyDied(PrologueEnemy.DartThrower);
+            Assert.IsTrue(HasWalls(Take(), PrologueArena.C, false));
+            Assert.AreEqual(6, _m.Beat);
+
+            Feet(146f);
+            Assert.IsTrue(HasWalls(Take(), PrologueArena.D, true));
+            Feet(152f);
+            Assert.IsNotNull(Seq(Take(), PrologueBeatModel.KEY_TWO_BANDITS));
+            _m.OnSequenceFinished(PrologueBeatModel.KEY_TWO_BANDITS);
+            _m.OnEnemyDied(PrologueEnemy.BanditLeft);
+            _m.OnEnemyDied(PrologueEnemy.BanditRight);
+            c = Take();
+            Assert.IsTrue(HasWalls(c, PrologueArena.D, false));
+            Assert.AreEqual(7, _m.Beat);
+
+            Feet(166f);
+            Assert.IsTrue(HasWalls(Take(), PrologueArena.Hall, true));
+            Feet(174f);
+            Wait(1.0);
+            Take();
+            _m.OnDrank();
+            Assert.IsNotNull(Seq(Take(), PrologueBeatModel.KEY_BETTER));
+            _m.OnSequenceFinished(PrologueBeatModel.KEY_BETTER);
+            Assert.IsTrue(HasWalls(Take(), PrologueArena.Hall, false));
+            Assert.AreEqual(8, _m.Beat);
+
+            Feet(190f);
+            Assert.IsNotNull(Seq(Take(), PrologueBeatModel.KEY_FLUTE));
+            RunBeat8ToTheEnd();
+            Assert.IsTrue(_m.IsFinished);
+        }
+
+        // ---------- 2. beat 2 → 3 at the first Stagger ----------
+
+        [Test]
+        public void Beat2_FirstStagger_MovesToBeat3AtOnce_WithP301()
+        {
+            _m.JumpTo(2);
+            RunTeach(PrologueBeatModel.KEY_TEACH_SABER);
+
+            _m.OnStaggered(PrologueEnemy.Saber);
+
+            Assert.AreEqual(3, _m.Beat);
+            Assert.IsTrue(HasCall(Take(), "P3-01"));
+        }
+
+        [Test]
+        public void Beat3_EveryStagger_P301()
+        {
+            _m.JumpTo(3);
+            Take();
+            _m.OnStaggered(PrologueEnemy.Saber);
+            _m.OnStaggerEnded(PrologueEnemy.Saber);
+            Take();
+
+            _m.OnStaggered(PrologueEnemy.Saber);
+
+            Assert.IsTrue(HasCall(Take(), "P3-01"));
+        }
+
+        [Test]
+        public void Beat2_SaberKilledWithoutAStagger_StillEndsAfterP303()
+        {
+            _m.JumpTo(2);
+            RunTeach(PrologueBeatModel.KEY_TEACH_SABER);
+
+            _m.OnEnemyDied(PrologueEnemy.Saber);
+            _m.OnSequenceFinished(PrologueBeatModel.KEY_SABER_DEAD);
+
+            Assert.AreEqual(4, _m.Beat);
+        }
+
+        // ---------- 3. preview and combo hold around TEACH ----------
+
+        [TestCase(2, PrologueEnemy.Saber, PrologueBeatModel.KEY_TEACH_SABER, HintAction.Parry)]
+        [TestCase(4, PrologueEnemy.Spearman, PrologueBeatModel.KEY_TEACH_SPEAR, HintAction.Dodge)]
+        [TestCase(5, PrologueEnemy.DartThrower, PrologueBeatModel.KEY_TEACH_DARTS, HintAction.Strike)]
+        public void TeachArena_PreviewAndHoldBeforeTeach_ReleaseAfter(int beat, PrologueEnemy enemy, string key, HintAction hint)
+        {
+            _m.JumpTo(beat);
+            List<PrologueCommand> c = Take();
+
+            Assert.IsTrue(c.Any(x => x.Kind == PrologueCommandKind.ComboHold && x.Flag), "held");
+            Assert.IsTrue(HasEnemy(c, PrologueCommandKind.EnemyHeld, enemy, false), "joins");
+            Assert.IsTrue(c.Any(x => x.Kind == PrologueCommandKind.PreviewTell1 && x.Enemy == enemy));
+            Assert.IsTrue(c.Any(x => x.Kind == PrologueCommandKind.ArmHits && x.Hint == hint));
+            Assert.IsNull(Seq(c, key), "TEACH comes after the preview");
+            Assert.IsTrue(_m.HoldsCombos);
+
+            Wait(_s.previewAheadSeconds + _s.previewToTeachSeconds - 0.05);
+            Assert.IsNull(Seq(Take(), key));
+            Wait(0.05);
+            Assert.IsNotNull(Seq(Take(), key));
+            Wait(5.0);
+            Assert.IsTrue(_m.HoldsCombos, "held until the TEACH ends");
+
+            _m.OnSequenceFinished(key);
+            Wait(_s.teachToFightSeconds - 0.05);
+            Assert.IsFalse(Take().Any(x => x.Kind == PrologueCommandKind.ComboHold));
+            Wait(0.05);
+            Assert.IsTrue(Take().Any(x => x.Kind == PrologueCommandKind.ComboHold && !x.Flag), "released");
+            Assert.IsFalse(_m.HoldsCombos);
+        }
+
+        [Test]
+        public void Beat6_NoPreview_CombosHeldDuringP601()
+        {
+            _m.JumpTo(6);
+            List<PrologueCommand> c = Take();
+
+            Assert.IsFalse(Has(c, PrologueCommandKind.PreviewTell1));
+            Assert.IsTrue(_m.HoldsCombos);
+            Assert.IsNotNull(Seq(c, PrologueBeatModel.KEY_TWO_BANDITS));
+            _m.OnSequenceFinished(PrologueBeatModel.KEY_TWO_BANDITS);
+            Wait(_s.teachToFightSeconds);
+            Assert.IsFalse(_m.HoldsCombos);
+        }
+
+        // ---------- 4. beat 6 ----------
+
+        [Test]
+        public void Beat6_RightBanditHeldUntilTheLeftDies_ElderPushedBack()
+        {
+            _m.JumpTo(5);
+            RunTeach(PrologueBeatModel.KEY_TEACH_DARTS);
+            _m.OnEnemyDied(PrologueEnemy.DartThrower);
+            Feet(146f);
+            List<PrologueCommand> c = Take();
+            Assert.IsFalse(HasEnemy(c, PrologueCommandKind.EnemyShow, PrologueEnemy.BanditLeft, true), "not before 152");
+
+            Feet(152f);
+            c = Take();
+            Assert.IsTrue(HasEnemy(c, PrologueCommandKind.EnemyShow, PrologueEnemy.BanditLeft, true));
+            Assert.IsTrue(HasEnemy(c, PrologueCommandKind.EnemyHeld, PrologueEnemy.BanditLeft, false));
+            Assert.IsTrue(HasEnemy(c, PrologueCommandKind.EnemyShow, PrologueEnemy.BanditRight, true));
+            Assert.IsTrue(HasEnemy(c, PrologueCommandKind.EnemyHeld, PrologueEnemy.BanditRight, true), "right held");
+            Assert.IsTrue(c.Any(x => x.Kind == PrologueCommandKind.ElderHold && Mathf.Approximately(x.Value, 157f)));
+            Assert.IsTrue(c.Any(x => x.Kind == PrologueCommandKind.Callouts && !x.Flag), "no \"Saber!\" in beat 6");
+            _m.OnSequenceFinished(PrologueBeatModel.KEY_TWO_BANDITS);
+            Wait(1.0);
+            _m.OnTell1(PrologueEnemy.BanditLeft);
+            c = Take();
+            Assert.IsTrue(HasCall(c, "P6-02"));
+            Assert.IsFalse(HasEnemy(c, PrologueCommandKind.EnemyHeld, PrologueEnemy.BanditRight, false), "still held");
+
+            _m.OnEnemyDied(PrologueEnemy.BanditLeft);
+            c = Take();
+            Assert.IsNotNull(Seq(c, PrologueBeatModel.KEY_GOT_PAST));
+            Assert.IsTrue(c.Any(x => x.Kind == PrologueCommandKind.ElderPushBack && Mathf.Approximately(x.Value, 1.5f)));
+            Assert.IsTrue(HasEnemy(c, PrologueCommandKind.EnemyHeld, PrologueEnemy.BanditRight, false), "joins now");
+
+            _m.OnTell1(PrologueEnemy.BanditRight);
+            Assert.IsTrue(HasCall(Take(), "P6-04"));
+            _m.OnTell1(PrologueEnemy.BanditRight);
+            Assert.IsTrue(HasCall(Take(), "P6-04"), "every Tell 1");
+            _m.OnEnemyDied(PrologueEnemy.BanditRight);
+            c = Take();
+            Assert.IsTrue(HasWalls(c, PrologueArena.D, false));
+            Assert.IsTrue(c.Any(x => x.Kind == PrologueCommandKind.Callouts && x.Flag), "CALLs back");
+            Assert.AreEqual(7, _m.Beat);
+        }
+
+        // ---------- 5. beat 7 ----------
+
+        [Test]
+        public void Beat7_TeaBackToTwoAtTheStart()
+        {
+            _m.JumpTo(7);
+
+            Assert.IsTrue(Take().Any(x => x.Kind == PrologueCommandKind.RefillTea && Mathf.Approximately(x.Value, 2f)));
+        }
+
+        [Test]
+        public void Beat7_BeamAfterExactlyOneSecond_Health30_HitSoundAndShake()
+        {
+            _m.JumpTo(7);
+            Take();
+            Feet(174f);
+            List<PrologueCommand> c = Take();
+            Assert.IsTrue(c.Any(x => x.Kind == PrologueCommandKind.Sound && x.Sound == PrologueSound.BeamCrack));
+            CollectionAssert.AreEqual(new[] { "P7-01", "P7-02" }, Seq(c, PrologueBeatModel.KEY_ROOF).Value.Lines);
+
+            _clock.Now += 0.99;
+            _m.Tick();
+            Assert.IsFalse(Has(Take(), PrologueCommandKind.SetHealth));
+            _clock.Now += 0.01 + EPS;
+            _m.Tick();
+            c = Take();
+
+            Assert.IsTrue(c.Any(x => x.Kind == PrologueCommandKind.SetHealth && Mathf.Approximately(x.Value, 30f)));
+            Assert.IsTrue(c.Any(x => x.Kind == PrologueCommandKind.Sound && x.Sound == PrologueSound.HitTaken));
+            Assert.IsTrue(c.Any(x => x.Kind == PrologueCommandKind.Shake && x.Shake == ShakeKind.Hit));
+        }
+
+        [Test]
+        public void Beat7_NoDrink_NoWayOn()
+        {
+            _m.JumpTo(7);
+            Feet(174f);
+            Wait(60.0);
+            _m.OnSequenceFinished(PrologueBeatModel.KEY_ROOF);
+            Feet(181f);
+
+            Assert.AreEqual(7, _m.Beat);
+            Assert.AreEqual(PrologueArena.Hall, _m.LockedArena);
+            Assert.IsFalse(HasWalls(Take(), PrologueArena.Hall, false));
+        }
+
+        [Test]
+        public void Beat7_DrinkBeforeTheBeam_DoesNotCount()
+        {
+            _m.JumpTo(7);
+            Feet(174f);
+            _m.OnDrank();
+            Assert.IsNull(Seq(Take(), PrologueBeatModel.KEY_BETTER));
+            Wait(1.0);
+
+            Assert.AreEqual(7, _m.Beat);
+            _m.OnDrank();
+            PrologueCommand? better = Seq(Take(), PrologueBeatModel.KEY_BETTER);
+            Assert.IsNotNull(better, "a drink after the beam");
+            Assert.IsTrue(better.Value.Interrupt, "P7-04 may replace P7-02");
+            _m.OnSequenceFinished(PrologueBeatModel.KEY_BETTER);
+            Assert.AreEqual(8, _m.Beat);
+        }
+
+        // ---------- 6. lines said once ----------
+
+        [Test]
+        public void Beat2_FirstHitAndFirstEarlyPress_SaidOnce()
+        {
+            _m.JumpTo(2);
+            RunTeach(PrologueBeatModel.KEY_TEACH_SABER);
+
+            _m.OnPlayerHit();
+            _m.OnEarlyWhiff();
+            List<PrologueCommand> c = Take();
+            Assert.IsTrue(HasCall(c, "P2-04"));
+            Assert.IsTrue(HasCall(c, "P2-05"));
+            _m.OnPlayerHit();
+            _m.OnEarlyWhiff();
+            c = Take();
+            Assert.IsFalse(HasCall(c, "P2-04"));
+            Assert.IsFalse(HasCall(c, "P2-05"));
+        }
+
+        [Test]
+        public void Beat3_StaggerEndsWithoutACounter_P302Once()
+        {
+            _m.JumpTo(3);
+            _m.OnStaggered(PrologueEnemy.Saber);
+            Take();
+
+            _m.OnStaggerEnded(PrologueEnemy.Saber);
+            Assert.IsTrue(HasCall(Take(), "P3-02"));
+            _m.OnStaggered(PrologueEnemy.Saber);
+            _m.OnStaggerEnded(PrologueEnemy.Saber);
+            Assert.IsFalse(HasCall(Take(), "P3-02"), "once");
+        }
+
+        [Test]
+        public void Beat3_CounterDuringTheStagger_NoP302()
+        {
+            _m.JumpTo(3);
+            _m.OnStaggered(PrologueEnemy.Saber);
+            _m.OnCounter(PrologueEnemy.Saber);
+
+            _m.OnStaggerEnded(PrologueEnemy.Saber);
+
+            Assert.IsFalse(HasCall(Take(), "P3-02"));
+            Assert.IsFalse(_m.HasSaid("P3-02"));
+        }
+
+        [Test]
+        public void PullThroughAndReflectedDarts_SaidOnce()
+        {
+            _m.JumpTo(4);
+            _m.OnPulledThrough();
+            _m.OnPulledThrough();
+            Assert.AreEqual(1, Take().Count(x => x.Kind == PrologueCommandKind.PlayCall && x.Key == "P4-04"));
+
+            _m.JumpTo(5);
+            _m.OnDartsReflected();
+            _m.OnDartsReflected();
+            Assert.AreEqual(1, Take().Count(x => x.Kind == PrologueCommandKind.PlayCall && x.Key == "P5-04"));
+        }
+
+        [Test]
+        public void P703_FirstTimeAtFortyPercentInBeats2To6_BeforeAnyDrink_Once()
+        {
+            _m.JumpTo(4);
+            Take();
+            _m.OnHealthChanged(41, 100);
+            Assert.IsNull(Seq(Take(), PrologueBeatModel.KEY_DEEP_WOUNDS));
+            _m.OnHealthChanged(40, 100);
+            Assert.IsNotNull(Seq(Take(), PrologueBeatModel.KEY_DEEP_WOUNDS));
+            _m.OnHealthChanged(20, 100);
+            Assert.IsNull(Seq(Take(), PrologueBeatModel.KEY_DEEP_WOUNDS), "once");
+        }
+
+        [Test]
+        public void P703_NotAfterADrink_NotInBeat7()
+        {
+            _m.JumpTo(4);
+            _m.OnDrank();
+            _m.OnHealthChanged(20, 100);
+            Assert.IsNull(Seq(Take(), PrologueBeatModel.KEY_DEEP_WOUNDS));
+
+            var fresh = new PrologueBeatModel(_clock, _s, _l);
+            fresh.JumpTo(7);
+            fresh.OnHealthChanged(30, 100);
+            var c = new List<PrologueCommand>();
+            fresh.Drain(c);
+            Assert.IsNull(Seq(c, PrologueBeatModel.KEY_DEEP_WOUNDS));
+        }
+
+        [Test]
+        public void LinesSaidOnce_NotSaidAgainAfterARespawn()
+        {
+            _m.JumpTo(2);
+            RunTeach(PrologueBeatModel.KEY_TEACH_SABER);
+            _m.OnPlayerHit();
+            _m.OnEarlyWhiff();
+            Take();
+
+            _m.OnPlayerDied();
+            _m.OnRespawned();
+            Take();
+            _m.OnPlayerHit();
+            _m.OnEarlyWhiff();
+
+            List<PrologueCommand> c = Take();
+            Assert.IsFalse(HasCall(c, "P2-04"));
+            Assert.IsFalse(HasCall(c, "P2-05"));
+        }
+
+        // ---------- 7. death and respawn ----------
+
+        [TestCase(2, PrologueEnemy.Saber, 61f)]
+        [TestCase(3, PrologueEnemy.Saber, 61f)]
+        [TestCase(4, PrologueEnemy.Spearman, 89f)]
+        [TestCase(5, PrologueEnemy.DartThrower, 117f)]
+        public void DeathInBeatN_BackAtItsPoint_ItsEnemyReset_P001_NoTeach(int beat, PrologueEnemy enemy, float x)
+        {
+            _m.JumpTo(beat);
+            Wait(10.0);
+            if (beat != 3)
+            {
+                _m.OnSequenceFinished(beat == 2 ? PrologueBeatModel.KEY_TEACH_SABER
+                    : beat == 4 ? PrologueBeatModel.KEY_TEACH_SPEAR : PrologueBeatModel.KEY_TEACH_DARTS);
+                Wait(1.0);
+            }
+            Take();
+
+            _m.OnPlayerDied();
+            Assert.AreEqual(new Vector2(x, 1f), _m.RespawnPoint);
+            _m.OnRespawned();
+            Wait(10.0);
+            List<PrologueCommand> c = Take();
+
+            Assert.AreEqual(beat, _m.Beat);
+            Assert.IsTrue(HasEnemy(c, PrologueCommandKind.EnemyReset, enemy, false), "its enemy back, full health");
+            Assert.AreEqual(1, c.Count(k => k.Kind == PrologueCommandKind.EnemyReset), "earlier enemies stay dead");
+            Assert.IsTrue(HasCall(c, "P0-01"));
+            Assert.IsFalse(Has(c, PrologueCommandKind.PreviewTell1), "no preview again");
+            Assert.IsFalse(Has(c, PrologueCommandKind.PlaySequence), "no TEACH again");
+            Assert.IsFalse(Has(c, PrologueCommandKind.Walls), "the arena stays locked");
+        }
+
+        [Test]
+        public void DeathInBeat6_BothBanditsBack_RightHeldAgain_ElderAt157()
+        {
+            _m.JumpTo(6);
+            _m.OnSequenceFinished(PrologueBeatModel.KEY_TWO_BANDITS);
+            _m.OnEnemyDied(PrologueEnemy.BanditLeft);
+            Take();
+
+            _m.OnPlayerDied();
+            Assert.AreEqual(new Vector2(153f, 1f), _m.RespawnPoint);
+            _m.OnRespawned();
+            List<PrologueCommand> c = Take();
+
+            Assert.IsTrue(HasEnemy(c, PrologueCommandKind.EnemyReset, PrologueEnemy.BanditLeft, false));
+            Assert.IsTrue(HasEnemy(c, PrologueCommandKind.EnemyReset, PrologueEnemy.BanditRight, true), "held again");
+            Assert.IsTrue(c.Any(x => x.Kind == PrologueCommandKind.ElderPlace && Mathf.Approximately(x.Value, 157f)));
+            Assert.IsTrue(HasCall(c, "P0-01"));
+            Assert.IsNull(Seq(c, PrologueBeatModel.KEY_TWO_BANDITS), "no P6-01 again");
+
+            _m.OnEnemyDied(PrologueEnemy.BanditLeft);
+            Assert.IsTrue(HasEnemy(Take(), PrologueCommandKind.EnemyHeld, PrologueEnemy.BanditRight, false),
+                "the left one dies again: the right one joins");
+        }
+
+        [Test]
+        public void Dying_NothingHappensUntilTheRespawn()
+        {
+            _m.JumpTo(2);
+            RunTeach(PrologueBeatModel.KEY_TEACH_SABER);
+            _m.OnPlayerDied();
+
+            _m.OnPlayerHit();
+            _m.OnStaggered(PrologueEnemy.Saber);
+            Feet(200f);
+
+            Assert.AreEqual(2, _m.Beat);
+            Assert.IsFalse(HasCall(Take(), "P2-04"));
+        }
+
+        [Test]
+        public void RespawnPlan_EnemiesAndPointsPerBeat()
+        {
+            Assert.AreEqual(0, PrologueRespawn.Plan(1, _l, _s).Resets.Count);
+            Assert.AreEqual(0, PrologueRespawn.Plan(7, _l, _s).Resets.Count);
+            PrologueRespawnPlan six = PrologueRespawn.Plan(6, _l, _s);
+            Assert.AreEqual(2, six.Resets.Count);
+            Assert.AreEqual(157f, six.ElderX);
+            Assert.AreEqual(2, six.TeaCharges);
+            Assert.IsTrue(six.ElderHolds);
+            Assert.AreEqual(new Vector2(61f, 1f), PrologueRespawn.Plan(3, _l, _s).Point);
+            Assert.IsFalse(PrologueRespawn.Plan(1, _l, _s).ElderHolds);
+        }
+
+        // ---------- 8. debug jumps ----------
+
+        [TestCase(1, 2f)]
+        [TestCase(2, 61f)]
+        [TestCase(3, 61f)]
+        [TestCase(4, 89f)]
+        [TestCase(5, 117f)]
+        [TestCase(6, 153f)]
+        [TestCase(7, 167f)]
+        [TestCase(8, 190f)]
+        public void JumpTo_SetsTheBeat_EarlierEnemiesGone_PlayerAndElderPlaced(int beat, float x)
+        {
+            _m.Start();
+            Take();
+
+            _m.JumpTo(beat);
+            List<PrologueCommand> c = Take();
+
+            Assert.AreEqual(beat, _m.Beat);
+            Assert.IsTrue(Has(c, PrologueCommandKind.ResetForJump));
+            Assert.IsTrue(c.Any(k => k.Kind == PrologueCommandKind.MovePlayer && Mathf.Approximately(k.Value, x)));
+            Assert.IsTrue(c.Any(k => k.Kind == PrologueCommandKind.ElderPlace
+                                     && Mathf.Approximately(k.Value, _l.ElderRespawnX(beat))));
+            foreach (PrologueEnemy e in PrologueEnums.AllEnemies)
+            {
+                bool gone = PrologueEnums.LastBeatOf(e) < beat;
+                Assert.AreEqual(gone, HasEnemy(c, PrologueCommandKind.EnemyShow, e, false) && !HasEnemy(c,
+                    PrologueCommandKind.EnemyReset, e, true), $"{e} gone in beat {beat}");
+            }
+            PrologueArena? arena = PrologueEnums.ArenaOf(beat);
+            Assert.AreEqual(arena, _m.LockedArena, "walls");
+            if (arena.HasValue) Assert.IsTrue(HasWalls(c, arena.Value, true));
+        }
+
+        [Test]
+        public void JumpTo3_SaberFightsAtOnce_NoTeach()
+        {
+            _m.JumpTo(3);
+            List<PrologueCommand> c = Take();
+
+            Assert.IsTrue(HasEnemy(c, PrologueCommandKind.EnemyHeld, PrologueEnemy.Saber, false));
+            Assert.IsFalse(Has(c, PrologueCommandKind.PreviewTell1));
+            Assert.IsFalse(_m.HoldsCombos);
+        }
+
+        [Test]
+        public void JumpTo_KeepsLinesSaidOnce()
+        {
+            _m.JumpTo(4);
+            _m.OnPulledThrough();
+            _m.JumpTo(4);
+            Take();
+
+            _m.OnPulledThrough();
+
+            Assert.IsFalse(HasCall(Take(), "P4-04"));
+        }
+
+        // ---------- 9. beat 8 ----------
+
+        [Test]
+        public void Beat8_LocksControls_ScenesInOrder_ThenEnds()
+        {
+            _m.JumpTo(8);
+            List<PrologueCommand> c = Take();
+            Assert.IsTrue(c.Any(x => x.Kind == PrologueCommandKind.LockControls && x.Flag));
+            Assert.IsTrue(c.Any(x => x.Kind == PrologueCommandKind.Sound && x.Sound == PrologueSound.Flute));
+            Assert.IsTrue(Has(c, PrologueCommandKind.SectLeader));
+            CollectionAssert.AreEqual(new[] { "P8-01", "P8-02" }, Seq(c, PrologueBeatModel.KEY_FLUTE).Value.Lines);
+
+            RunBeat8ToTheEnd();
+
+            Assert.IsTrue(_m.IsFinished);
+            Assert.IsFalse(Take().Any(x => x.Kind == PrologueCommandKind.LockControls && !x.Flag), "locked to the end");
+        }
+
+        private void RunBeat8ToTheEnd()
+        {
+            _m.OnSequenceFinished(PrologueBeatModel.KEY_FLUTE);
+            Wait(_s.slashDelaySeconds);
+            List<PrologueCommand> c = Take();
+            Assert.IsTrue(Has(c, PrologueCommandKind.Slash));
+            Assert.IsTrue(Has(c, PrologueCommandKind.ElderFall));
+            Assert.IsNull(Seq(c, PrologueBeatModel.KEY_LIVE), "P8-03 after the Elder falls");
+            Wait(_s.elderFallToLineSeconds);
+            Assert.IsNotNull(Seq(Take(), PrologueBeatModel.KEY_LIVE));
+            _m.OnSequenceFinished(PrologueBeatModel.KEY_LIVE);
+            c = Take();
+            Assert.IsTrue(Has(c, PrologueCommandKind.DiscipleFall));
+            Assert.IsTrue(Has(c, PrologueCommandKind.FadeToBlack));
+            Wait(_s.fadeSeconds + _s.blackToTextSeconds);
+            PrologueCommand? black = Seq(Take(), PrologueBeatModel.KEY_BLACK);
+            Assert.IsNotNull(black);
+            CollectionAssert.AreEqual(new[] { "P8-04", "P8-05" }, black.Value.Lines);
+            Assert.IsFalse(Has(Take(), PrologueCommandKind.End));
+            _m.OnSequenceFinished(PrologueBeatModel.KEY_BLACK);
+            Assert.IsTrue(Has(Take(), PrologueCommandKind.End));
+        }
+
+        // ---------- debug readout ----------
+
+        [Test]
+        public void Waiting_SaysWhatTheBeatWaitsFor()
+        {
+            _m.Start();
+            StringAssert.Contains("58", _m.Waiting);
+            _m.JumpTo(7);
+            Feet(174f);
+            Wait(1.0);
+            StringAssert.Contains("Tea", _m.Waiting);
+        }
+    }
+}
