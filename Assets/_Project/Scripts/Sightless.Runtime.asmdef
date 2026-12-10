@@ -3,6 +3,7 @@
     "rootNamespace": "Sightless",
     "references": [
         "Unity.InputSystem",
+        "Unity.2D.Tilemap.Extras",
         "UnityEngine.UI"
     ],
     "includePlatforms": [],
