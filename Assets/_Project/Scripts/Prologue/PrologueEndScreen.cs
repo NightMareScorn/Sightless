@@ -52,6 +52,8 @@ namespace Sightless.Prologue
                 SceneManager.LoadScene(nextScene);
                 return;
             }
+            _fadeStart = float.NaN;
+            if (black != null) black.gameObject.SetActive(true);
             SetAlpha(1f);
             if (endText != null)
             {

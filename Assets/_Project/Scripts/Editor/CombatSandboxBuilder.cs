@@ -34,46 +34,46 @@ namespace Sightless.EditorTools
     public static class CombatSandboxBuilder
     {
         private const string DATA_DIR = "Assets/_Project/Data/Attacks";
-        private const string ATTACK_PATH = DATA_DIR + "/Attack_Saber.asset";
-        private const string RHYTHM_PATH = DATA_DIR + "/Rhythm_SaberBandit.asset";
-        private const string JUDGEMENT_PATH = DATA_DIR + "/CombatJudgementConfig.asset";
-        private const string AUDIO_CONFIG_PATH = DATA_DIR + "/CombatAudioConfig.asset";
+        internal const string ATTACK_PATH = DATA_DIR + "/Attack_Saber.asset";
+        internal const string RHYTHM_PATH = DATA_DIR + "/Rhythm_SaberBandit.asset";
+        internal const string JUDGEMENT_PATH = DATA_DIR + "/CombatJudgementConfig.asset";
+        internal const string AUDIO_CONFIG_PATH = DATA_DIR + "/CombatAudioConfig.asset";
         private const string ENEMY_DIR = "Assets/_Project/Data/Enemies";
-        private const string SABER_PROFILE_PATH = ENEMY_DIR + "/Enemy_SaberBandit.asset";
+        internal const string SABER_PROFILE_PATH = ENEMY_DIR + "/Enemy_SaberBandit.asset";
         private const int SABER_HEALTH = 40;
-        private const string SPEAR_ATTACK_PATH = DATA_DIR + "/Attack_Spear.asset";
-        private const string SPEAR_RHYTHM_PATH = DATA_DIR + "/Rhythm_Spearman.asset";
-        private const string SPEAR_PROFILE_PATH = ENEMY_DIR + "/Enemy_Spearman.asset";
+        internal const string SPEAR_ATTACK_PATH = DATA_DIR + "/Attack_Spear.asset";
+        internal const string SPEAR_RHYTHM_PATH = DATA_DIR + "/Rhythm_Spearman.asset";
+        internal const string SPEAR_PROFILE_PATH = ENEMY_DIR + "/Enemy_Spearman.asset";
         private const int SPEAR_HEALTH = 50;
         private const float SPEAR_TELL2_OFFSET = 0.150f;     // loudest point of sfx_spear_tell2_a/b (DEV-07 spec D)
-        private const string DARTS_ATTACK_PATH = DATA_DIR + "/Attack_Darts.asset";
-        private const string DARTS_RHYTHM_PATH = DATA_DIR + "/Rhythm_DartThrower.asset";
-        private const string DARTS_PROFILE_PATH = ENEMY_DIR + "/Enemy_DartThrower.asset";
+        internal const string DARTS_ATTACK_PATH = DATA_DIR + "/Attack_Darts.asset";
+        internal const string DARTS_RHYTHM_PATH = DATA_DIR + "/Rhythm_DartThrower.asset";
+        internal const string DARTS_PROFILE_PATH = ENEMY_DIR + "/Enemy_DartThrower.asset";
         private const int DARTS_HEALTH = 25;
         private const float DARTS_TELL2_OFFSET = 0.112f;     // loudest point of sfx_darts_tell2, measured (plan Q1)
         private const float TELL_VOLUME_DB = -4f;            // same level as Attack_Saber
         private const float ENEMY_INTERVAL = 4f;
-        private const string STRIKE_CONFIG_PATH = "Assets/_Project/Data/Config/StrikeConfig.asset";
-        private const string HEALTH_CONFIG_PATH = "Assets/_Project/Data/Config/PlayerHealthConfig.asset";
-        private const string PLAYER_SOUNDS_PATH = "Assets/_Project/Data/Config/PlayerSoundsConfig.asset";
-        private const string CAMERA_CONFIG_PATH = "Assets/_Project/Data/Config/CameraConfig.asset";
-        private const int PPU = 32;
-        private const string SFX_DIR = "Assets/_Project/Audio/SFX";
-        private const string PLACEHOLDER_DIR = SFX_DIR + "/_placeholder";
+        internal const string STRIKE_CONFIG_PATH = "Assets/_Project/Data/Config/StrikeConfig.asset";
+        internal const string HEALTH_CONFIG_PATH = "Assets/_Project/Data/Config/PlayerHealthConfig.asset";
+        internal const string PLAYER_SOUNDS_PATH = "Assets/_Project/Data/Config/PlayerSoundsConfig.asset";
+        internal const string CAMERA_CONFIG_PATH = "Assets/_Project/Data/Config/CameraConfig.asset";
+        internal const int PPU = 32;
+        internal const string SFX_DIR = "Assets/_Project/Audio/SFX";
+        internal const string PLACEHOLDER_DIR = SFX_DIR + "/_placeholder";
         private const string SCENE_PATH = "Assets/_Project/Scenes/Sandbox/CombatSandbox.unity";
         private const string PLAYER_PREFAB_PATH = "Assets/_Project/Prefabs/Player.prefab";
-        private const string BLOCK_TEXTURE_PATH = "Assets/_Project/Art/Tiles/tile_greybox.png";
+        internal const string BLOCK_TEXTURE_PATH = "Assets/_Project/Art/Tiles/tile_greybox.png";
         private const string ACTIONS_PATH = "Assets/_Project/Input/SightlessControls.inputactions";
-        private const string UNLIT_MATERIAL_PATH = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
+        internal const string UNLIT_MATERIAL_PATH = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
 
-        private static readonly Color VOID = new Color32(0x0b, 0x0a, 0x12, 0xff);
+        internal static readonly Color VOID = new Color32(0x0b, 0x0a, 0x12, 0xff);
         private static readonly Vector2 PLAYER_SPAWN = new Vector2(0f, 0.01f);
         private const float SABER_X = -1.8f;   // inside the Saber's 2 u reach (GDD 5.6, DEV-07 S3b)
         private const float SPEAR_X = 2.5f;    // inside the 3 u thrust and the 4 u pull-through (GDD 5.6)
         private const float DARTS_X = -8f;     // throws from 6-10 u (GDD 5.6)
         private const float SPEAR_PHASE = 2f;  // with all three on, the attacks interleave at first
         private const float DARTS_PHASE = 1.2f;
-        private static readonly Vector2 ENEMY_SIZE = new Vector2(0.8f, 1.8f);
+        internal static readonly Vector2 ENEMY_SIZE = new Vector2(0.8f, 1.8f);
 
         // DEV-08 rooms, (xMin, yMin, xMax, yMax) in units, walls included. Room 1 is the DEV-07 arena, room 2 the hazards.
         private static readonly Rect ROOM_1 = Rect.MinMaxRect(-13f, -4f, 12f, 9f);
@@ -182,7 +182,7 @@ namespace Sightless.EditorTools
         }
 
         /// <summary>The DEV-08 assets.</summary>
-        private readonly struct VitalsKit
+        internal readonly struct VitalsKit
         {
             public readonly PlayerHealthConfig Health;
             public readonly PlayerSoundsConfig Sounds;
@@ -197,7 +197,7 @@ namespace Sightless.EditorTools
         }
 
         /// <summary>One enemy of the room.</summary>
-        private readonly struct EnemyKit
+        internal readonly struct EnemyKit
         {
             public readonly Type Type;
             public readonly string Name;
@@ -226,9 +226,58 @@ namespace Sightless.EditorTools
             StrikeConfig strikeConfig, CombatJudgementConfig judgement,
             CombatAudioConfig audio, VitalsKit vitals, Sprite block, Material unlit)
         {
-            // Camera + the only AudioListener; Pixel Perfect 640 × 360 and the GD-07 rig (DEV-08, plan Q9).
+            BuildMainCamera(PLAYER_SPAWN);
+
+            // Room 1 (DEV-07 arena) and room 2 (DEV-08 hazards); floor top at y = 0.
+            var level = new GameObject("Level").transform;
+            Block(level, "Floor A", -12, -4, PIT_X_MIN, 0, block, unlit);
+            Block(level, "Pit floor (4u wide, 3u deep)", PIT_X_MIN, -4, PIT_X_MAX, PIT_FLOOR_Y, block, unlit);
+            Block(level, "Floor B", PIT_X_MAX, -4, 40, 0, block, unlit);
+            Block(level, "Wall L", -13, -4, -12, 9, block, unlit);
+            Block(level, "Wall R", 40, -4, 41, 9, block, unlit);
+
+            CombatCore core = BuildCombatCore(scene, PLAYER_SPAWN, strikeConfig, judgement, audio, block, unlit,
+                strikeDebugVisual: true);
+            GameObject player = core.Player;
+            PlayerMotor motor = core.Motor;
+            InputReader reader = core.Reader;
+            var binder = core.Binder;
+            CombatDirector director = core.Director;
+            AudioCueScheduler scheduler = core.Scheduler;
+            PlayerCombatInput glue = core.Glue;
+            GameObject combatGo = director.gameObject;
+
+            // Enemies (plan Q15), switched by keys 1/2/3; only the first is on at start.
+            var keys = combatGo.AddComponent<CombatSandboxKeys>();
+            var keyed = new SerializedObject(keys);
+            SerializedProperty list = keyed.FindProperty("enemies");
+            list.arraySize = enemies.Length;
+            var built = new RhythmEnemy[enemies.Length];
+            for (int i = 0; i < enemies.Length; i++)
+                list.GetArrayElementAtIndex(i).objectReferenceValue = built[i] = Enemy(enemies[i], director, block, unlit);
+            keyed.ApplyModifiedPropertiesWithoutUndo();
+
+            var readout = combatGo.AddComponent<CombatDebugReadout>();
+            SetRef(readout, "combat", director);
+            SetRef(readout, "enemyKeys", keys);
+            SetRef(readout, "strike", player.GetComponent<PlayerStrike>());
+
+            if (motor != null)
+            {
+                PlayerHealth health = BuildVitals(player, motor, reader, director, scheduler, glue, binder, built, vitals,
+                    block, unlit);
+                SetRef(readout, "health", health);
+                BuildDialogue(reader, director, health, readout);
+            }
+
+            EditorSceneManager.SaveScene(scene, SCENE_PATH);
+        }
+
+        /// <summary>The main camera (the only AudioListener), Pixel Perfect 640 × 360, Cinemachine brain (DEV-08, plan Q9).</summary>
+        internal static Camera BuildMainCamera(Vector2 at)
+        {
             var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
-            camGo.transform.position = new Vector3(PLAYER_SPAWN.x, PLAYER_SPAWN.y, -10f);
+            camGo.transform.position = new Vector3(at.x, at.y, -10f);
             var cam = camGo.AddComponent<Camera>();
             cam.orthographic = true;
             cam.orthographicSize = 5.625f;
@@ -240,15 +289,41 @@ namespace Sightless.EditorTools
             ppc.refResolutionX = 640;
             ppc.refResolutionY = 360;
             camGo.AddComponent<CinemachineBrain>();
+            return cam;
+        }
 
-            // Room 1 (DEV-07 arena) and room 2 (DEV-08 hazards); floor top at y = 0.
-            var level = new GameObject("Level").transform;
-            Block(level, "Floor A", -12, -4, PIT_X_MIN, 0, block, unlit);
-            Block(level, "Pit floor (4u wide, 3u deep)", PIT_X_MIN, -4, PIT_X_MAX, PIT_FLOOR_Y, block, unlit);
-            Block(level, "Floor B", PIT_X_MAX, -4, 40, 0, block, unlit);
-            Block(level, "Wall L", -13, -4, -12, 9, block, unlit);
-            Block(level, "Wall R", 40, -4, 41, 9, block, unlit);
+        /// <summary>What <see cref="BuildCombatCore"/> made.</summary>
+        internal readonly struct CombatCore
+        {
+            public readonly GameObject Player;
+            public readonly PlayerMotor Motor;
+            public readonly InputReader Reader;
+            public readonly PlayerMotorInputBinder Binder;
+            public readonly CombatDirector Director;
+            public readonly AudioCueScheduler Scheduler;
+            public readonly PlayerCombatInput Glue;
 
+            public CombatCore(GameObject player, PlayerMotor motor, InputReader reader, PlayerMotorInputBinder binder,
+                CombatDirector director, AudioCueScheduler scheduler, PlayerCombatInput glue)
+            {
+                Player = player;
+                Motor = motor;
+                Reader = reader;
+                Binder = binder;
+                Director = director;
+                Scheduler = scheduler;
+                Glue = glue;
+            }
+        }
+
+        /// <summary>
+        /// The player (prefab), the shared clock and input, the combat director, scheduler, result sounds, the combat input
+        /// glue and the player's Strike; with <paramref name="strikeDebugVisual"/> the sandbox reach box too.
+        /// </summary>
+        internal static CombatCore BuildCombatCore(UnityEngine.SceneManagement.Scene scene, Vector2 spawn,
+            StrikeConfig strikeConfig, CombatJudgementConfig judgement, CombatAudioConfig audio, Sprite block, Material unlit,
+            bool strikeDebugVisual)
+        {
             // Player: the DEV-02 prefab when present (A/D turns to face a side), else a static stand-in.
             GameObject player;
             PlayerMotor motor = null;
@@ -267,7 +342,7 @@ namespace Sightless.EditorTools
                 sr.sharedMaterial = unlit;
                 player.transform.localScale = new Vector3(0.6f, 1.6f, 1f);
             }
-            player.transform.position = PLAYER_SPAWN;
+            player.transform.position = spawn;
 
             // One shared clock (DEV-04) for input timestamps, tell scheduling and judgement.
             // Reuse an InputReader on the player if DEV-04 put one there, else add one next to the clock.
@@ -312,40 +387,20 @@ namespace Sightless.EditorTools
                 if (binder != null) SetRef(binder, "strike", strike);
 
                 // Sandbox-only: the Strike's reach box, bright while Active (S1).
-                var visualGo = new GameObject("Strike debug visual");
-                SpriteRenderer reachBox = Box(visualGo.transform, "Reach box", Vector2.zero, Vector2.one, block, unlit, 10);
-                reachBox.enabled = false;
-                var visual = visualGo.AddComponent<StrikeDebugVisual>();
-                SetRef(visual, "strike", strike);
-                SetRef(visual, "motor", motor);
-                SetRef(visual, "config", strikeConfig);
-                SetRef(visual, "box", reachBox);
+                if (strikeDebugVisual)
+                {
+                    var visualGo = new GameObject("Strike debug visual");
+                    SpriteRenderer reachBox = Box(visualGo.transform, "Reach box", Vector2.zero, Vector2.one, block, unlit, 10);
+                    reachBox.enabled = false;
+                    var visual = visualGo.AddComponent<StrikeDebugVisual>();
+                    SetRef(visual, "strike", strike);
+                    SetRef(visual, "motor", motor);
+                    SetRef(visual, "config", strikeConfig);
+                    SetRef(visual, "box", reachBox);
+                }
             }
 
-            // Enemies (plan Q15), switched by keys 1/2/3; only the first is on at start.
-            var keys = combatGo.AddComponent<CombatSandboxKeys>();
-            var keyed = new SerializedObject(keys);
-            SerializedProperty list = keyed.FindProperty("enemies");
-            list.arraySize = enemies.Length;
-            var built = new RhythmEnemy[enemies.Length];
-            for (int i = 0; i < enemies.Length; i++)
-                list.GetArrayElementAtIndex(i).objectReferenceValue = built[i] = Enemy(enemies[i], director, block, unlit);
-            keyed.ApplyModifiedPropertiesWithoutUndo();
-
-            var readout = combatGo.AddComponent<CombatDebugReadout>();
-            SetRef(readout, "combat", director);
-            SetRef(readout, "enemyKeys", keys);
-            SetRef(readout, "strike", player.GetComponent<PlayerStrike>());
-
-            if (motor != null)
-            {
-                PlayerHealth health = BuildVitals(player, motor, reader, director, scheduler, glue, binder, built, vitals,
-                    block, unlit);
-                SetRef(readout, "health", health);
-                BuildDialogue(reader, director, health, readout);
-            }
-
-            EditorSceneManager.SaveScene(scene, SCENE_PATH);
+            return new CombatCore(player, motor, reader, binder, director, scheduler, glue);
         }
 
         /// <summary>
@@ -389,8 +444,25 @@ namespace Sightless.EditorTools
             var tracker = world.AddComponent<RoomTracker>();
             SetRefs(tracker, "rooms", room1, room2);
 
-            GameCamera gameCamera = BuildCameraRig(motor, vitals.Camera, room1, room2);
+            GameCamera gameCamera = BuildCameraRig(motor, vitals.Camera, PLAYER_SPAWN, true, room1, room2);
+            PlayerHealth health = BuildHealth(player, motor, reader, director, scheduler, glue, binder, vitals, tracker,
+                gameCamera);
 
+            var healthKeys = scheduler.gameObject.AddComponent<HealthSandboxKeys>();
+            SetRef(healthKeys, "health", health);
+
+            BuildHud(health);
+            return health;
+        }
+
+        /// <summary>
+        /// PlayerHealth (DEV-08) with its hazard sensor and every health reference of the input and Strike, and the player's
+        /// health sounds.
+        /// </summary>
+        internal static PlayerHealth BuildHealth(GameObject player, PlayerMotor motor, InputReader reader,
+            CombatDirector director, AudioCueScheduler scheduler, PlayerCombatInput glue, PlayerMotorInputBinder binder,
+            VitalsKit vitals, RoomTracker tracker, GameCamera gameCamera)
+        {
             var sensor = player.AddComponent<PlayerHazardSensor>();
             SetRef(sensor, "tracker", tracker);
             SetRef(sensor, "motor", motor);
@@ -416,15 +488,10 @@ namespace Sightless.EditorTools
             SetRef(vitalsAudio, "health", health);
             SetRef(vitalsAudio, "config", vitals.Sounds);
             SetRef(vitalsAudio, "scheduler", scheduler);
-
-            var healthKeys = scheduler.gameObject.AddComponent<HealthSandboxKeys>();
-            SetRef(healthKeys, "health", health);
-
-            BuildHud(health);
             return health;
         }
 
-        private static Room BuildRoom(Transform parent, string name, Rect bounds, Vector2 entry, RhythmEnemy[] enemies)
+        internal static Room BuildRoom(Transform parent, string name, Rect bounds, Vector2 entry, RhythmEnemy[] enemies)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -468,12 +535,13 @@ namespace Sightless.EditorTools
         }
 
         /// <summary>GD-07 camera as in the movement sandbox: one passive Cinemachine camera moved by GameCamera.</summary>
-        private static GameCamera BuildCameraRig(PlayerMotor motor, CameraConfig config, params Room[] rooms)
+        internal static GameCamera BuildCameraRig(PlayerMotor motor, CameraConfig config, Vector2 at, bool debugKeys,
+            params Room[] rooms)
         {
             var rig = new GameObject("Camera Rig");
             var vcamGo = new GameObject("CM Gameplay");
             vcamGo.transform.SetParent(rig.transform, false);
-            vcamGo.transform.position = new Vector3(PLAYER_SPAWN.x, PLAYER_SPAWN.y, -10f);
+            vcamGo.transform.position = new Vector3(at.x, at.y, -10f);
             var vcam = vcamGo.AddComponent<CinemachineCamera>();
             LensSettings lens = vcam.Lens;
             lens.OrthographicSize = config.ViewHeight * 0.5f;
@@ -487,8 +555,11 @@ namespace Sightless.EditorTools
             for (int i = 0; i < rooms.Length; i++) cameraRooms[i] = rooms[i].GetComponent<CameraRoom>();
             SetRefs(gameCamera, "rooms", cameraRooms);
 
-            var keys = rig.AddComponent<CameraDebugKeys>();
-            SetRef(keys, "gameCamera", gameCamera);
+            if (debugKeys)
+            {
+                var keys = rig.AddComponent<CameraDebugKeys>();
+                SetRef(keys, "gameCamera", gameCamera);
+            }
             return gameCamera;
         }
 
@@ -496,7 +567,7 @@ namespace Sightless.EditorTools
         /// The HUD (GDD 2.6; art bible §7; plan Q11): a Screen Space Overlay canvas laid out in 640 × 360 pixels and scaled
         /// by whole numbers; top-left, 8 px from the edges: the health bar (5 segments) and "Tea × N" under it.
         /// </summary>
-        private static void BuildHud(PlayerHealth health)
+        internal static void BuildHud(PlayerHealth health)
         {
             var canvasGo = new GameObject("HUD");
             var canvas = canvasGo.AddComponent<Canvas>();
@@ -563,6 +634,58 @@ namespace Sightless.EditorTools
         private static void BuildDialogue(InputReader reader, CombatDirector director, PlayerHealth health,
             CombatDebugReadout readout)
         {
+            DialogueKit kit = BuildDialogueCore(reader, director, health);
+            kit.Callouts.enabled = false; // F8 "Elder mode" switches it on
+            var keys = kit.Runner.gameObject.AddComponent<DialogueSandboxKeys>();
+            SetRef(keys, "runner", kit.Runner);
+            SetRef(keys, "hints", kit.Hints);
+            SetRef(keys, "callouts", kit.Callouts);
+            SetRef(keys, "combat", director);
+            SetRef(readout, "dialogueKeys", keys);
+
+            // F1 "eyes closed": black under the HUD and the dialogue (Q10).
+            var blackGo = new GameObject("Eyes closed (F1)");
+            var black = blackGo.AddComponent<Canvas>();
+            black.renderMode = RenderMode.ScreenSpaceOverlay;
+            black.sortingOrder = BLACKOUT_SORTING;
+            var blackRect = (RectTransform)blackGo.transform;
+            var fill = new GameObject("Black", typeof(RectTransform));
+            fill.transform.SetParent(blackRect, false);
+            var fillRect = (RectTransform)fill.transform;
+            fillRect.anchorMin = Vector2.zero;
+            fillRect.anchorMax = Vector2.one;
+            fillRect.offsetMin = fillRect.offsetMax = Vector2.zero;
+            UiImage(fillRect, Color.black);
+            blackGo.SetActive(false);
+            SetRef(readout, "blackout", blackGo);
+        }
+
+        /// <summary>What <see cref="BuildDialogueCore"/> made.</summary>
+        internal readonly struct DialogueKit
+        {
+            public readonly DialogueRunner Runner;
+            public readonly DialogueHints Hints;
+            public readonly CombatCallouts Callouts;
+            public readonly DialogueView View;
+            public readonly Canvas Canvas;
+
+            public DialogueKit(DialogueRunner runner, DialogueHints hints, CombatCallouts callouts, DialogueView view,
+                Canvas canvas)
+            {
+                Runner = runner;
+                Hints = hints;
+                Callouts = callouts;
+                View = view;
+                Canvas = canvas;
+            }
+        }
+
+        /// <summary>
+        /// DEV-06: imports the dialogue table, then builds the "Dialogue" object (runner, blips, hints, weapon CALLs) and its
+        /// overlay canvas (box, name, text, CHOICE buttons, CALL line, key icon).
+        /// </summary>
+        internal static DialogueKit BuildDialogueCore(InputReader reader, CombatDirector director, PlayerHealth health)
+        {
             DialogueImportResult import = DialogueImporter.Import();
             if (!import.Succeeded)
                 throw new InvalidOperationException("Dialogue import failed: " + string.Join("; ", import.Errors));
@@ -585,13 +708,6 @@ namespace Sightless.EditorTools
             var callouts = go.AddComponent<CombatCallouts>();
             SetRef(callouts, "combat", director);
             SetRef(callouts, "runner", runner);
-            callouts.enabled = false; // F8 "Elder mode" switches it on
-            var keys = go.AddComponent<DialogueSandboxKeys>();
-            SetRef(keys, "runner", runner);
-            SetRef(keys, "hints", hints);
-            SetRef(keys, "callouts", callouts);
-            SetRef(keys, "combat", director);
-            SetRef(readout, "dialogueKeys", keys);
 
             Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
@@ -664,25 +780,10 @@ namespace Sightless.EditorTools
             SetRefs(view, "choiceLabels", labels);
             SetRef(view, "icon", icon);
             SetRef(view, "iconText", iconText);
-
-            // F1 "eyes closed": black under the HUD and the dialogue (Q10).
-            var blackGo = new GameObject("Eyes closed (F1)");
-            var black = blackGo.AddComponent<Canvas>();
-            black.renderMode = RenderMode.ScreenSpaceOverlay;
-            black.sortingOrder = BLACKOUT_SORTING;
-            var blackRect = (RectTransform)blackGo.transform;
-            var fill = new GameObject("Black", typeof(RectTransform));
-            fill.transform.SetParent(blackRect, false);
-            var fillRect = (RectTransform)fill.transform;
-            fillRect.anchorMin = Vector2.zero;
-            fillRect.anchorMax = Vector2.one;
-            fillRect.offsetMin = fillRect.offsetMax = Vector2.zero;
-            UiImage(fillRect, Color.black);
-            blackGo.SetActive(false);
-            SetRef(readout, "blackout", blackGo);
+            return new DialogueKit(runner, hints, callouts, view, canvas);
         }
 
-        private static RectTransform UiRectBottom(Transform parent, string name, Vector2 bottomLeft, Vector2 size)
+        internal static RectTransform UiRectBottom(Transform parent, string name, Vector2 bottomLeft, Vector2 size)
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
@@ -694,7 +795,7 @@ namespace Sightless.EditorTools
             return r;
         }
 
-        private static RectTransform Stretch(RectTransform parent, string name, float inset)
+        internal static RectTransform Stretch(RectTransform parent, string name, float inset)
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
@@ -706,7 +807,7 @@ namespace Sightless.EditorTools
             return r;
         }
 
-        private static Text UiText(RectTransform r, Font font, TextAnchor alignment)
+        internal static Text UiText(RectTransform r, Font font, TextAnchor alignment)
         {
             var t = r.gameObject.AddComponent<Text>();
             t.font = font;
@@ -719,7 +820,7 @@ namespace Sightless.EditorTools
             return t;
         }
 
-        private static RectTransform UiRect(Transform parent, string name, Vector2 topLeft, Vector2 size)
+        internal static RectTransform UiRect(Transform parent, string name, Vector2 topLeft, Vector2 size)
         {
             var go = new GameObject(name, typeof(RectTransform));
             go.transform.SetParent(parent, false);
@@ -731,7 +832,7 @@ namespace Sightless.EditorTools
             return r;
         }
 
-        private static Image UiImage(RectTransform r, Color color)
+        internal static Image UiImage(RectTransform r, Color color)
         {
             var image = r.gameObject.AddComponent<Image>();
             image.color = color;
@@ -739,7 +840,7 @@ namespace Sightless.EditorTools
             return image;
         }
 
-        private static void SetRefs(UnityEngine.Object target, string field, params UnityEngine.Object[] values)
+        internal static void SetRefs(UnityEngine.Object target, string field, params UnityEngine.Object[] values)
         {
             var so = new SerializedObject(target);
             SerializedProperty list = so.FindProperty(field);
@@ -748,7 +849,7 @@ namespace Sightless.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static RhythmEnemy Enemy(in EnemyKit kit, CombatDirector director, Sprite block, Material unlit)
+        internal static RhythmEnemy Enemy(in EnemyKit kit, CombatDirector director, Sprite block, Material unlit)
         {
             var go = new GameObject(kit.Name);
             go.transform.position = new Vector3(kit.X, 0f, 0f);
@@ -786,7 +887,7 @@ namespace Sightless.EditorTools
             return enemy;
         }
 
-        private static SpriteRenderer Box(Transform parent, string name, Vector2 localPosition, Vector2 size, Sprite block,
+        internal static SpriteRenderer Box(Transform parent, string name, Vector2 localPosition, Vector2 size, Sprite block,
             Material unlit, int order)
         {
             var child = new GameObject(name);
@@ -800,7 +901,7 @@ namespace Sightless.EditorTools
             return sr;
         }
 
-        private static void Block(Transform parent, string name, float xMin, float yMin, float xMax, float yMax,
+        internal static void Block(Transform parent, string name, float xMin, float yMin, float xMax, float yMax,
             Sprite sprite, Material unlit)
         {
             var size = new Vector2(xMax - xMin, yMax - yMin);
@@ -818,7 +919,7 @@ namespace Sightless.EditorTools
             col.size = size;
         }
 
-        private static T GetOrCreate<T>(string path) where T : ScriptableObject
+        internal static T GetOrCreate<T>(string path) where T : ScriptableObject
         {
             var asset = AssetDatabase.LoadAssetAtPath<T>(path);
             if (asset != null) return asset;
@@ -905,7 +1006,7 @@ namespace Sightless.EditorTools
             EditorUtility.SetDirty(target);
         }
 
-        private static AudioClip LoadClip(string path)
+        internal static AudioClip LoadClip(string path)
         {
             AssetDatabase.ImportAsset(path);
             var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
@@ -913,7 +1014,7 @@ namespace Sightless.EditorTools
             return clip;
         }
 
-        private static void SetRef(UnityEngine.Object target, string field, UnityEngine.Object value)
+        internal static void SetRef(UnityEngine.Object target, string field, UnityEngine.Object value)
         {
             var so = new SerializedObject(target);
             so.FindProperty(field).objectReferenceValue = value;
