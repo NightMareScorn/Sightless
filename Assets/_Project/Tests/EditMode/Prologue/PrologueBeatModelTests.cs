@@ -80,6 +80,9 @@ namespace Sightless.Tests.Prologue
         private List<PrologueCommand> RunTeach(string key)
         {
             var all = new List<PrologueCommand>();
+            // Arena A: the Saber / the Spearman first runs in (the director reports the arrival).
+            if (key == PrologueBeatModel.KEY_TEACH_SABER) _m.OnEntranceArrived(PrologueEnemy.Saber);
+            if (key == PrologueBeatModel.KEY_TEACH_SPEAR) _m.OnEntranceArrived(PrologueEnemy.Spearman);
             Wait(_s.previewAheadSeconds + _s.previewToTeachSeconds);
             all.AddRange(Take());
             Assert.IsNotNull(Seq(all, key), $"TEACH {key} started");
@@ -110,7 +113,10 @@ namespace Sightless.Tests.Prologue
             c = Take();
             Assert.IsTrue(HasWalls(c, PrologueArena.A, true));
             Assert.IsTrue(c.Any(x => x.Kind == PrologueCommandKind.CameraHold && x.Arena == PrologueArena.A));
-            Assert.IsTrue(c.Any(x => x.Kind == PrologueCommandKind.PreviewTell1 && x.Enemy == PrologueEnemy.Saber));
+            Assert.IsTrue(c.Any(x => x.Kind == PrologueCommandKind.EnemyEnter && x.Enemy == PrologueEnemy.Saber));
+            Assert.IsFalse(Has(c, PrologueCommandKind.PreviewTell1), "the Tell 1 once waits for the run in");
+            _m.OnEntranceArrived(PrologueEnemy.Saber);
+            Assert.IsTrue(Take().Any(x => x.Kind == PrologueCommandKind.PreviewTell1 && x.Enemy == PrologueEnemy.Saber));
             RunTeach(PrologueBeatModel.KEY_TEACH_SABER);
             _m.OnStaggered(PrologueEnemy.Saber);
             Assert.AreEqual(3, _m.Beat);
@@ -216,6 +222,11 @@ namespace Sightless.Tests.Prologue
         {
             _m.JumpTo(beat);
             List<PrologueCommand> c = Take();
+            if (beat <= 4) // arena A: the enemy runs in first (fix 1), the rest starts on its arrival
+            {
+                _m.OnEntranceArrived(enemy);
+                c.AddRange(Take());
+            }
 
             Assert.IsTrue(c.Any(x => x.Kind == PrologueCommandKind.ComboHold && x.Flag), "held");
             Assert.IsTrue(HasEnemy(c, PrologueCommandKind.EnemyHeld, enemy, false), "joins");
@@ -480,6 +491,7 @@ namespace Sightless.Tests.Prologue
         public void DeathInBeatN_BackAtItsPoint_ItsEnemyReset_P001_NoTeach(int beat, PrologueEnemy enemy, float x)
         {
             _m.JumpTo(beat);
+            if (beat <= 4) _m.OnEntranceArrived(enemy);
             Wait(10.0);
             if (beat != 3)
             {
@@ -496,9 +508,19 @@ namespace Sightless.Tests.Prologue
             List<PrologueCommand> c = Take();
 
             Assert.AreEqual(beat, _m.Beat);
-            Assert.IsTrue(HasEnemy(c, PrologueCommandKind.EnemyReset, enemy, false), "its enemy back, full health");
+            bool runsIn = beat <= 4;
+            Assert.IsTrue(HasEnemy(c, PrologueCommandKind.EnemyReset, enemy, runsIn), "its enemy back, full health");
             Assert.AreEqual(1, c.Count(k => k.Kind == PrologueCommandKind.EnemyReset), "earlier enemies stay dead");
             Assert.IsTrue(HasCall(c, "P0-01"));
+            if (runsIn)
+            {
+                Assert.IsTrue(c.Any(k => k.Kind == PrologueCommandKind.EnemyEnter && k.Enemy == enemy), "runs in again");
+                Assert.IsFalse(Has(c, PrologueCommandKind.DiscipleMove), "x 61 leaves room");
+                _m.OnEntranceArrived(enemy);
+                Wait(10.0);
+                c.AddRange(Take());
+                Assert.IsTrue(HasEnemy(c, PrologueCommandKind.EnemyHeld, enemy, false), "released on arrival");
+            }
             Assert.IsFalse(Has(c, PrologueCommandKind.PreviewTell1), "no preview again");
             Assert.IsFalse(Has(c, PrologueCommandKind.PlaySequence), "no TEACH again");
             Assert.IsFalse(Has(c, PrologueCommandKind.Walls), "the arena stays locked");
@@ -592,10 +614,13 @@ namespace Sightless.Tests.Prologue
         }
 
         [Test]
-        public void JumpTo3_SaberFightsAtOnce_NoTeach()
+        public void JumpTo3_SaberRunsInThenFights_NoTeach()
         {
             _m.JumpTo(3);
             List<PrologueCommand> c = Take();
+            Assert.IsTrue(c.Any(x => x.Kind == PrologueCommandKind.EnemyEnter && x.Enemy == PrologueEnemy.Saber));
+            _m.OnEntranceArrived(PrologueEnemy.Saber);
+            c.AddRange(Take());
 
             Assert.IsTrue(HasEnemy(c, PrologueCommandKind.EnemyHeld, PrologueEnemy.Saber, false));
             Assert.IsFalse(Has(c, PrologueCommandKind.PreviewTell1));

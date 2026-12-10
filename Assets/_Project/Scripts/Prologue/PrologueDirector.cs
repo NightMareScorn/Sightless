@@ -123,6 +123,11 @@ namespace Sightless.Prologue
         private Func<bool> _comboHold;
         private Func<bool> _controlLock;
         private Spearman _spear;
+        private PrologueEntrance _entrance;        // an enemy running into arena A
+        private bool _moving;                      // the Disciple walks by itself (motor frozen)
+        private float _moveToX, _moveSpeed;
+        private bool _moveFaceRight;
+        private double _lastStepAt = double.NaN;
 
         /// <summary>The beat machine (valid after Awake).</summary>
         public PrologueBeatModel Model => _model;
@@ -229,6 +234,11 @@ namespace Sightless.Prologue
                 if (_saberWasStaggered && !staggered) _model.OnStaggerEnded(PrologueEnemy.Saber);
                 _saberWasStaggered = staggered;
             }
+            double now = Now;
+            float dt = double.IsNaN(_lastStepAt) ? 0f : Mathf.Max(0f, (float)(now - _lastStepAt));
+            _lastStepAt = now;
+            StepEntrance(dt);
+            StepDiscipleMove(dt);
             _model.Tick();
             Execute();
             if (slashFlash != null && slashFlash.activeSelf && Time.time >= _slashUntil) slashFlash.SetActive(false);
@@ -434,6 +444,8 @@ namespace Sightless.Prologue
                     break;
                 case PrologueCommandKind.FadeToBlack: if (endScreen != null) endScreen.FadeToBlack(c.Value); break;
                 case PrologueCommandKind.MovePlayer: MovePlayer(c.Value); break;
+                case PrologueCommandKind.EnemyEnter: StartEntrance(c.Enemy, c.Value); break;
+                case PrologueCommandKind.DiscipleMove: StartDiscipleMove(c.Value, c.Value2, c.Flag); break;
                 case PrologueCommandKind.ResetForJump: ResetForJump(); break;
                 case PrologueCommandKind.End:
                     Debug.Log("[Prologue] complete.", this);
@@ -458,6 +470,7 @@ namespace Sightless.Prologue
         {
             RhythmEnemy enemy = EnemyOf(e);
             if (enemy == null) return;
+            if (_entrance != null && _entrance.Enemy == e) _entrance = null;
             enemy.SetHeld(held);
             enemy.ResetToStart(_spawns.TryGetValue(e, out Vector3 p) ? p : enemy.transform.position);
         }
@@ -496,6 +509,82 @@ namespace Sightless.Prologue
             if (sfx != null && clip != null) sfx.PlayOneShot(clip);
         }
 
+        /// <summary>The enemy that is running into arena A, or null (tests, readout).</summary>
+        public PrologueEnemy? EnteringEnemy => _entrance?.Enemy;
+        /// <summary>True while the Disciple walks by itself.</summary>
+        public bool DiscipleWalking => _moving;
+
+        /// <summary>
+        /// <paramref name="e"/> appears at <paramref name="fromX"/> and runs in (it is held: out of the fight). It stops at its
+        /// attack reach − <see cref="PrologueSettings.entryStopMargin"/> from the Disciple; the Spearman never right of
+        /// <see cref="PrologueLayout.spearmanMaxStopX"/>.
+        /// </summary>
+        private void StartEntrance(PrologueEnemy e, float fromX)
+        {
+            RhythmEnemy enemy = EnemyOf(e);
+            if (enemy == null)
+            {
+                _model.OnEntranceArrived(e);
+                return;
+            }
+            float reach = enemy.Attack != null ? enemy.Attack.ReachUnits : 2f;
+            float maxStop = e == PrologueEnemy.Spearman ? Mathf.Min(fromX, layout.spearmanMaxStopX) : fromX;
+            _entrance = new PrologueEntrance(e, fromX, reach - Settings.entryStopMargin, Settings.entrySpeed, maxStop);
+            enemy.transform.position = new Vector3(fromX, layout.groundFeetY, enemy.transform.position.z);
+        }
+
+        private void StepEntrance(float dt)
+        {
+            if (_entrance == null) return;
+            RhythmEnemy enemy = EnemyOf(_entrance.Enemy);
+            if (enemy == null || player == null)
+            {
+                _entrance = null;
+                return;
+            }
+            bool arrived = _entrance.Step(player.position.x, dt);
+            Vector3 p = enemy.transform.position;
+            enemy.transform.position = new Vector3(_entrance.X, p.y, p.z);
+            if (!arrived) return;
+            PrologueEnemy who = _entrance.Enemy;
+            _entrance = null;
+            _model.OnEntranceArrived(who);
+        }
+
+        /// <summary>The Disciple walks to <paramref name="x"/> by itself: motor frozen, the feet moved along the ground.</summary>
+        private void StartDiscipleMove(float x, float speed, bool faceRight)
+        {
+            _moving = true;
+            _moveToX = x;
+            _moveSpeed = Mathf.Max(0.1f, speed);
+            _moveFaceRight = faceRight;
+            if (motor != null && motor.isActiveAndEnabled)
+            {
+                motor.Freeze();
+                if (player != null) motor.Face(x >= player.position.x ? 1 : -1);
+            }
+        }
+
+        private void StepDiscipleMove(float dt)
+        {
+            if (!_moving || player == null) return;
+            float x = Mathf.MoveTowards(player.position.x, _moveToX, _moveSpeed * dt);
+            var feet = new Vector2(x, layout.groundFeetY);
+            if (motor != null && motor.isActiveAndEnabled && motor.Config != null) motor.Teleport(feet);
+            else player.position = feet;
+            if (Mathf.Abs(x - _moveToX) > 1e-4f) return;
+            StopDiscipleMove();
+            if (motor != null) motor.Face(_moveFaceRight ? 1 : -1);
+            _model.OnDiscipleArrived();
+        }
+
+        private void StopDiscipleMove()
+        {
+            if (!_moving) return;
+            _moving = false;
+            if (motor != null && motor.isActiveAndEnabled) motor.Unfreeze();
+        }
+
         private void MovePlayer(float x)
         {
             var feet = new Vector2(x, layout.groundFeetY);
@@ -506,6 +595,8 @@ namespace Sightless.Prologue
 
         private void ResetForJump()
         {
+            _entrance = null;
+            StopDiscipleMove();
             _queue.Clear();
             _playing = null;
             _startingOwn = true;

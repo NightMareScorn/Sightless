@@ -221,6 +221,12 @@ namespace Sightless.Player
             AirDashesRemaining = config.AirDashes;
         }
 
+        /// <summary>Turns to face <paramref name="direction"/> (sign; 0 keeps the facing). For scripted scenes (LD-01).</summary>
+        public void Face(int direction)
+        {
+            if (direction != 0) FacingDirection = direction < 0 ? -1 : 1;
+        }
+
         /// <summary>
         /// Clears velocity, timers and any action, e.g. after a respawn or teleport.
         /// </summary>

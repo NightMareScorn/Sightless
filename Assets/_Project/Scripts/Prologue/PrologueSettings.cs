@@ -19,6 +19,14 @@ namespace Sightless.Prologue
         [Tooltip("P7-03 plays the first time health is at or under this fraction in beats 2–6 without a drink. 0.4.")]
         [Range(0f, 1f)] public float lowHealthFraction;
 
+        [Header("Arena A entrances (beats 2, 4)")]
+        [Tooltip("Running speed of the Saber and the Spearman coming into arena A (u/s). Fix 1 A: ~6.")]
+        [Min(0.5f)] public float entrySpeed;
+        [Tooltip("They stop at their attack reach minus this from the Disciple (u). Fix 1 A: 0.5 (Saber 1.5, Spearman 2.5).")]
+        [Min(0f)] public float entryStopMargin;
+        [Tooltip("Speed of the Disciple walking by itself (to the arena centre; beat 7) (u/s). Q-F2: ~3.")]
+        [Min(0.5f)] public float discipleWalkSpeed;
+
         [Header("Beat 7")]
         [Tooltip("The beam falls this long after the crack and P7-01 (s). Spec E: 1.0.")]
         [Min(0f)] public float beamDelaySeconds;
@@ -61,6 +69,9 @@ namespace Sightless.Prologue
             previewToTeachSeconds = 0.4f,
             teachToFightSeconds = 0.5f,
             lowHealthFraction = 0.4f,
+            entrySpeed = 6f,
+            entryStopMargin = 0.5f,
+            discipleWalkSpeed = 3f,
             beamDelaySeconds = 1.0f,
             beamHealth = 30,
             teaCharges = 2,

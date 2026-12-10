@@ -14,13 +14,16 @@ namespace Sightless.Prologue
     /// <see cref="PrologueCommand"/>s the director carries out. It knows nothing of Unity objects.
     /// <list type="number">
     /// <item>Yard: bell, [P1-01, P1-02] (locking), P1-03 once on the edge of roof A. Ends at x 58.</item>
-    /// <item>Arena A: locks at x 60 (walls, camera, Elder at the left wall), the Saber appears and joins with new combos held; its Tell 1
-    /// once without attacking, then TEACH [P2-01, P2-02], then 0.5 s, then the fight. P2-04 at the first hit, P2-05 at the
+    /// <item>Arena A: locks at x 60 (walls, camera, Elder at the left wall); the Saber appears at the right edge and runs in
+    /// (<see cref="PrologueCommandKind.EnemyEnter"/>, held: no turns, no combos, cannot be hit) until it stands 1.5 u from
+    /// the Disciple; then its Tell 1 once without attacking, TEACH [P2-01, P2-02], 0.5 s, the fight. P2-04 at the first hit, P2-05 at the
     /// first early press (once each). The first Stagger moves to beat 3 at once with P3-01.</item>
     /// <item>P3-01 every Stagger, P3-02 once when a Stagger ends with no Counter, [P3-03] when the Saber dies; when it ends
     /// beat 4 starts with the walls still on.</item>
-    /// <item>Still arena A: the Spearman appears, its Tell 1 once, TEACH [P4-01, P4-02], P4-04 once at the first pull through;
-    /// arena A opens when it dies.</item>
+    /// <item>Still arena A: the Spearman runs in the same way and stops 2.5 u away, never right of x 73 (≥ 5 u behind it for
+    /// the Perfect Dodge pull); its Tell 1 once, TEACH [P4-01, P4-02], P4-04 once at the first pull through; arena A opens
+    /// when it dies. If the Disciple stands right of x 70.5 (the Saber: 75) when an enemy is due, the controls lock and it
+    /// walks to x 68 first (<see cref="PrologueCommandKind.DiscipleMove"/>, plan Q-F2).</item>
     /// <item>Arena C (x 88): the Dart Thrower, TEACH [P5-01, P5-02], P5-04 once at the first reflected darts; opens when it
     /// dies.</item>
     /// <item>Arena D locks at x 118; at x 124 the weapon CALLs stop, the left bandit appears and fights, the right one appears
@@ -33,7 +36,8 @@ namespace Sightless.Prologue
     /// [P8-03], the Disciple falls and the screen fades, [P8-04, P8-05] (no lock), then <see cref="PrologueCommandKind.End"/>.</item>
     /// </list>
     /// A death (beats 2–6) respawns at the beat's point (<see cref="RespawnPoint"/>, <see cref="PrologueRespawn"/>); after it,
-    /// the beat's enemies are reset and the Elder calls P0-01; no TEACH, no preview, and lines said once stay said.
+    /// the beat's enemies are reset (the Saber / Spearman run in again) and the Elder calls P0-01; no TEACH, no preview, and
+    /// lines said once stay said.
     /// <see cref="JumpTo"/> starts any beat with the earlier ones done (debug keys Ctrl + 1…8).
     /// </summary>
     public sealed class PrologueBeatModel
@@ -71,6 +75,11 @@ namespace Sightless.Prologue
         private double _beamAt = double.NaN;
         private bool _beamFell;
         private bool _drankAfterBeam;
+
+        private float _feetX;
+        private PrologueEnemy? _entering;      // running into arena A (held)
+        private bool _enterTeach;              // its Tell 1 once + TEACH on arrival (first meeting)
+        private bool _walkingToCentre;         // the Disciple walks to arena A's centre first (controls locked)
 
         private bool _gateStarted;
         private double _slashAt = double.NaN;
@@ -127,9 +136,9 @@ namespace Sightless.Prologue
                     case 1: return $"feet x ≥ {Layout.yardEndX:0}";
                     case 2:
                         if (!_engaged) return $"feet x ≥ {Layout.LockX(PrologueArena.A):0}";
-                        return TeachWaiting() ?? "first Saber Stagger";
-                    case 3: return _saberDead ? "P3-03 to end" : "Saber dead";
-                    case 4: return TeachWaiting() ?? "Spearman dead";
+                        return EnterWaiting() ?? TeachWaiting() ?? "first Saber Stagger";
+                    case 3: return _saberDead ? "P3-03 to end" : EnterWaiting() ?? "Saber dead";
+                    case 4: return EnterWaiting() ?? TeachWaiting() ?? "Spearman dead";
                     case 5: return !_engaged ? $"feet x ≥ {Layout.LockX(PrologueArena.C):0}" : TeachWaiting() ?? "Dart Thrower dead";
                     case 6:
                         if (!_engaged) return $"feet x ≥ {Layout.LockX(PrologueArena.D):0}";
@@ -145,6 +154,12 @@ namespace Sightless.Prologue
                         return "the last scene";
                 }
             }
+        }
+
+        private string EnterWaiting()
+        {
+            if (_walkingToCentre) return "the Disciple walks to the centre";
+            return _entering.HasValue ? $"{_entering.Value} running in" : null;
         }
 
         private string TeachWaiting()
@@ -179,6 +194,7 @@ namespace Sightless.Prologue
         /// <summary>The Disciple's feet this frame.</summary>
         public void OnFeet(Vector2 feet, bool grounded)
         {
+            _feetX = feet.x;
             if (!_started || IsFinished || _dying) return;
             for (int guard = 0; guard < 8; guard++)
             {
@@ -202,7 +218,11 @@ namespace Sightless.Prologue
                     break;
                 case 2:
                     if (!_engaged && x >= Layout.LockX(PrologueArena.A))
-                        EngageTeachArena(PrologueArena.A, PrologueEnemy.Saber, HintAction.Parry, KEY_TEACH_SABER, "P2-01", "P2-02");
+                    {
+                        Lock(PrologueArena.A);
+                        _out.Add(PrologueCommand.ElderHold(Layout.ElderWaitX(PrologueArena.A)));
+                        Enter(PrologueEnemy.Saber, true);
+                    }
                     break;
                 case 5:
                     if (!_engaged && x >= Layout.LockX(PrologueArena.C))
@@ -270,6 +290,32 @@ namespace Sightless.Prologue
                     break;
             }
         }
+
+        /// <summary>An enemy running into arena A (<see cref="PrologueCommandKind.EnemyEnter"/>) stands where it should.</summary>
+        public void OnEntranceArrived(PrologueEnemy enemy)
+        {
+            if (_entering != enemy || _dying) return;
+            _entering = null;
+            if (!_enterTeach)
+            {
+                _out.Add(PrologueCommand.EnemyHeld(enemy, false));
+                return;
+            }
+            if (enemy == PrologueEnemy.Saber) Teach(enemy, HintAction.Parry, KEY_TEACH_SABER, "P2-01", "P2-02");
+            else Teach(enemy, HintAction.Dodge, KEY_TEACH_SPEAR, "P4-01", "P4-02");
+        }
+
+        /// <summary>The Disciple's own walk (<see cref="PrologueCommandKind.DiscipleMove"/>) reached its x.</summary>
+        public void OnDiscipleArrived()
+        {
+            if (!_walkingToCentre) return;
+            _walkingToCentre = false;
+            _out.Add(PrologueCommand.LockControls(false));
+            if (_entering.HasValue) StartEntrance(_entering.Value);
+        }
+
+        /// <summary>True while an enemy runs into arena A.</summary>
+        public bool IsEntering => _entering.HasValue;
 
         /// <summary>An enemy's Tell 1 started sounding.</summary>
         public void OnTell1(PrologueEnemy enemy)
@@ -391,9 +437,17 @@ namespace Sightless.Prologue
             _dying = false;
             if (!_engaged || (Beat == 6 && !_banditsIn)) return;
             PrologueRespawnPlan plan = PrologueRespawn.Plan(Beat, Layout, Settings);
+            _feetX = plan.Point.x; // the Disciple is back there before its next OnFeet
             foreach (PrologueEnemyReset r in plan.Resets)
             {
                 if (r.Enemy == PrologueEnemy.Saber && _saberDead) continue;
+                if (RunsIn(r.Enemy))
+                {
+                    // Back at the right edge at full health, held, and running in again (no Tell 1 once, no TEACH).
+                    _out.Add(PrologueCommand.EnemyReset(r.Enemy, true));
+                    Enter(r.Enemy, false);
+                    continue;
+                }
                 _out.Add(PrologueCommand.EnemyReset(r.Enemy, r.Held));
             }
             if (Beat == 6)
@@ -472,6 +526,7 @@ namespace Sightless.Prologue
                 if (PrologueEnums.AppearsLater(e)) _out.Add(PrologueCommand.EnemyShow(e, false));
             }
             Vector2 point = Layout.RespawnPoint(beat);
+            _feetX = point.x;
             _out.Add(PrologueCommand.MovePlayer(point.x));
             _out.Add(PrologueCommand.ElderPlace(Layout.ElderRespawnX(beat)));
             _out.Add(PrologueCommand.ElderFollow());
@@ -487,8 +542,7 @@ namespace Sightless.Prologue
                 Lock(PrologueArena.A);
                 _out.Add(PrologueCommand.ElderHold(Layout.ElderWaitX(PrologueArena.A)));
                 _out.Add(PrologueCommand.ArmHits(HintAction.Parry));
-                _out.Add(PrologueCommand.EnemyShow(PrologueEnemy.Saber, true));
-                _out.Add(PrologueCommand.EnemyHeld(PrologueEnemy.Saber, false));
+                Enter(PrologueEnemy.Saber, false);
                 return;
             }
             if (beat == 4)
@@ -533,8 +587,36 @@ namespace Sightless.Prologue
             _staggered = false;
             _counterInStagger = false;
             Beat = 4;
-            _out.Add(PrologueCommand.EnemyShow(PrologueEnemy.Spearman, true));
-            Teach(PrologueEnemy.Spearman, HintAction.Dodge, KEY_TEACH_SPEAR, "P4-01", "P4-02");
+            Enter(PrologueEnemy.Spearman, true);
+        }
+
+        private static bool RunsIn(PrologueEnemy e) => e == PrologueEnemy.Saber || e == PrologueEnemy.Spearman;
+
+        /// <summary>
+        /// <paramref name="enemy"/> comes into arena A from the right (held while running). When the Disciple stands too
+        /// close to the right wall for it (Q-F2), the Disciple first walks to the arena's centre with the controls locked.
+        /// </summary>
+        private void Enter(PrologueEnemy enemy, bool teach)
+        {
+            _entering = enemy;
+            _enterTeach = teach;
+            float roomX = enemy == PrologueEnemy.Spearman ? Layout.spearmanRoomX : Layout.saberRoomX;
+            if (_feetX > roomX)
+            {
+                _walkingToCentre = true;
+                _out.Add(PrologueCommand.LockControls(true));
+                _out.Add(PrologueCommand.DiscipleMove(Layout.arenaACentreX, Settings.discipleWalkSpeed, true));
+                return;
+            }
+            StartEntrance(enemy);
+        }
+
+        private void StartEntrance(PrologueEnemy enemy)
+        {
+            float from = enemy == PrologueEnemy.Spearman ? Layout.spearmanEntryX : Layout.saberEntryX;
+            _out.Add(PrologueCommand.EnemyShow(enemy, true));
+            _out.Add(PrologueCommand.EnemyHeld(enemy, true));
+            _out.Add(PrologueCommand.EnemyEnter(enemy, from));
         }
 
         private void Teach(PrologueEnemy enemy, HintAction hint, string teachKey, params string[] teach)
@@ -616,6 +698,9 @@ namespace Sightless.Prologue
             _beamAt = double.NaN;
             _beamFell = false;
             _drankAfterBeam = false;
+            _entering = null;
+            _enterTeach = false;
+            _walkingToCentre = false;
             _gateStarted = false;
             _slashAt = double.NaN;
             _liveAt = double.NaN;

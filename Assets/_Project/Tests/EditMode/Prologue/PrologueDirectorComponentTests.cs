@@ -3,6 +3,7 @@ using System.Reflection;
 using NUnit.Framework;
 using Sightless.Combat;
 using Sightless.Dialogue;
+using Sightless.Enemies;
 using Sightless.Player;
 using Sightless.Prologue;
 using Sightless.Tests.Combat;
@@ -15,7 +16,8 @@ namespace Sightless.Tests.Prologue
     /// LD-01 step 8 with the real components and the committed dialogue database on a fake clock (Unity callbacks run by
     /// reflection): the director starts beat 1 with its sequence, is the player's respawn point, turns an arena's walls on,
     /// counts a sequence replaced by something else as ended, queues a second one behind the first, and the config asset
-    /// carries the spec values.
+    /// carries the spec values. Fix 1: a real Saber Bandit runs into arena A held (not a target) and is released 1.5 u from
+    /// the Disciple; a Disciple near the right wall walks to x 68 with the controls locked before the Spearman comes.
     /// </summary>
     public class PrologueDirectorComponentTests
     {
@@ -145,6 +147,82 @@ namespace Sightless.Tests.Prologue
             Assert.AreEqual(3, _director.Model.Beat);
         }
 
+        private const double FRAME = 1.0 / 60.0;
+
+        private void Frames(double seconds)
+        {
+            for (double s = 0.0; s < seconds - 1e-9; s += FRAME)
+            {
+                _clock.Now += FRAME;
+                _now = _clock.Now;
+                _director.Step();
+            }
+        }
+
+        [Test]
+        public void SaberRunsIn_HeldAndNotATargetWhileRunning_ReleasedOneAndAHalfAway()
+        {
+            var saber = Make("Saber Bandit").AddComponent<SaberBandit>();
+            saber.transform.position = new Vector3(_director.Layout.saberEntryX, 1f, 0f);
+            Assign(saber, "attack", Load<AttackDefinition>("Attacks/Attack_Saber.asset"));
+            Assign(saber, "rhythm", Load<EnemyRhythm>("Attacks/Rhythm_SaberBandit.asset"));
+            Assign(saber, "profile", Load<EnemyCombatProfile>("Enemies/Enemy_SaberBandit.asset"));
+            Assign(saber, "combat", _combat);
+            var so = new SerializedObject(saber);
+            so.FindProperty("held").boolValue = true;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            Call(saber, "Awake");
+            Call(saber, "OnEnable");
+            Call(saber, "Start");
+            Assign(_director, "saber", saber);
+            Call(_director, "Awake"); // picks up the saber and its spawn
+
+            _director.JumpTo(2);
+            _director.Step();
+            Assert.AreEqual(PrologueEnemy.Saber, _director.EnteringEnemy);
+            float last = saber.transform.position.x;
+            for (int i = 0; i < 60 * 5 && _director.EnteringEnemy.HasValue; i++)
+            {
+                CollectionAssert.DoesNotContain(_combat.Targets, saber, "a Strike passes through while it runs");
+                Assert.IsTrue(saber.IsHeld);
+                Frames(FRAME);
+                Assert.LessOrEqual(saber.transform.position.x, last + 1e-4f, "runs left");
+                last = saber.transform.position.x;
+            }
+
+            Assert.IsNull(_director.EnteringEnemy, "arrived");
+            Assert.AreEqual(_player.transform.position.x + 1.5f, saber.transform.position.x, 1e-3f);
+            Assert.IsFalse(saber.IsHeld, "released for its Tell 1 once");
+            CollectionAssert.Contains(_combat.Targets, saber);
+        }
+
+        [Test]
+        public void SpearmanDue_DiscipleNearTheRightWall_WalksToSixtyEight_ControlsLockedMeanwhile()
+        {
+            Call(_director, "Start");
+            _director.JumpTo(3);
+            _director.Step();
+            _player.transform.position = new Vector3(74f, 1f, 0f);
+            _director.Step();
+
+            _director.Model.OnEnemyDied(PrologueEnemy.Saber);
+            _director.Model.OnSequenceFinished(PrologueBeatModel.KEY_SABER_DEAD);
+            _director.Step();
+            Assert.IsTrue(_director.DiscipleWalking);
+            Assert.IsTrue(_director.LocksControls);
+            Assert.IsTrue(_health.ControlsLocked);
+
+            Frames(1.0);
+            Assert.AreEqual(71f, _player.transform.position.x, 0.06f, "3 u/s");
+            Assert.IsTrue(_director.LocksControls);
+            Frames(1.5);
+
+            Assert.IsFalse(_director.DiscipleWalking);
+            Assert.AreEqual(_director.Layout.arenaACentreX, _player.transform.position.x, 1e-4f);
+            Assert.IsFalse(_director.LocksControls, "controls back before the Spearman runs in");
+            Assert.AreEqual(4, _director.Model.Beat);
+        }
+
         [Test]
         public void ConfigAsset_CarriesTheSpecValues()
         {
@@ -158,6 +236,9 @@ namespace Sightless.Tests.Prologue
             Assert.AreEqual(d.elderTeleportDistance, s.elderTeleportDistance);
             Assert.AreEqual(d.elderPushBack, s.elderPushBack);
             Assert.AreEqual(d.cameraBlendSeconds, s.cameraBlendSeconds);
+            Assert.AreEqual(d.entrySpeed, s.entrySpeed);
+            Assert.AreEqual(d.entryStopMargin, s.entryStopMargin);
+            Assert.AreEqual(d.discipleWalkSpeed, s.discipleWalkSpeed);
         }
 
         private GameObject Make(string name)

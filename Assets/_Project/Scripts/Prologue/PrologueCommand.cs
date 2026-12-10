@@ -68,6 +68,17 @@ namespace Sightless.Prologue
         /// <summary>The Disciple is put at <see cref="PrologueCommand.Value"/> (x; feet on the ground) at once (debug jump).</summary>
         MovePlayer,
         /// <summary>
+        /// <see cref="Enemy"/> appears at x <see cref="Value"/> (held) and runs into arena A; the director reports
+        /// <see cref="PrologueBeatModel.OnEntranceArrived"/> when it stands where it should.
+        /// </summary>
+        EnemyEnter,
+        /// <summary>
+        /// The Disciple walks by itself (motor frozen, controls locked by the model) to x <see cref="Value"/> at
+        /// <see cref="Value2"/> u/s, then faces right when <see cref="Flag"/> (left otherwise); the director reports
+        /// <see cref="PrologueBeatModel.OnDiscipleArrived"/>.
+        /// </summary>
+        DiscipleMove,
+        /// <summary>
         /// Debug jump: stop the dialogue, walls off, camera released, combo hold off, controls unlocked, callouts on,
         /// the Sect Leader hidden, the Elder and the Disciple standing, the screen clear.
         /// </summary>
@@ -94,6 +105,8 @@ namespace Sightless.Prologue
         public readonly bool Flag;
         /// <summary>A number: x, distance, health, seconds, charges.</summary>
         public readonly float Value;
+        /// <summary>A second number (<see cref="PrologueCommandKind.DiscipleMove"/>: speed, u/s).</summary>
+        public readonly float Value2;
         /// <summary>The enemy.</summary>
         public readonly PrologueEnemy Enemy;
         /// <summary>The arena.</summary>
@@ -108,8 +121,9 @@ namespace Sightless.Prologue
         private PrologueCommand(PrologueCommandKind kind, string key = null, IReadOnlyList<string> lines = null,
             bool interrupt = false, bool flag = false, float value = 0f, PrologueEnemy enemy = default,
             PrologueArena arena = default, PrologueSound sound = default, HintAction hint = default,
-            ShakeKind shake = default)
+            ShakeKind shake = default, float value2 = 0f)
         {
+            Value2 = value2;
             Kind = kind;
             Key = key;
             Lines = lines;
@@ -188,6 +202,12 @@ namespace Sightless.Prologue
             new PrologueCommand(PrologueCommandKind.FadeToBlack, value: seconds);
         /// <summary>The Disciple moved.</summary>
         public static PrologueCommand MovePlayer(float x) => new PrologueCommand(PrologueCommandKind.MovePlayer, value: x);
+        /// <summary><paramref name="e"/> appears at <paramref name="fromX"/> and runs in.</summary>
+        public static PrologueCommand EnemyEnter(PrologueEnemy e, float fromX) =>
+            new PrologueCommand(PrologueCommandKind.EnemyEnter, value: fromX, enemy: e);
+        /// <summary>The Disciple walks to <paramref name="x"/> at <paramref name="speed"/>, then faces right or left.</summary>
+        public static PrologueCommand DiscipleMove(float x, float speed, bool faceRight) =>
+            new PrologueCommand(PrologueCommandKind.DiscipleMove, flag: faceRight, value: x, value2: speed);
         /// <summary>Reset before a debug jump.</summary>
         public static PrologueCommand ResetForJump() => new PrologueCommand(PrologueCommandKind.ResetForJump);
         /// <summary>The end.</summary>
@@ -207,6 +227,8 @@ namespace Sightless.Prologue
                 case PrologueCommandKind.EnemyShow:
                 case PrologueCommandKind.EnemyReset: return $"{Kind} {Enemy} {Flag}";
                 case PrologueCommandKind.PreviewTell1: return $"PreviewTell1 {Enemy}";
+                case PrologueCommandKind.EnemyEnter: return $"EnemyEnter {Enemy} from {Value:0.##}";
+                case PrologueCommandKind.DiscipleMove: return $"DiscipleMove to {Value:0.##} at {Value2:0.##}";
                 case PrologueCommandKind.ArmHits: return $"ArmHits {Hint}";
                 default: return $"{Kind} {(Flag ? "on " : "")}{(Value != 0f ? Value.ToString("0.##") : "")}".TrimEnd();
             }

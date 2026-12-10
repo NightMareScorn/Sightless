@@ -161,6 +161,9 @@ namespace Sightless.Player
             _dodgePressed = false;
         }
 
+        /// <summary>Turns the Disciple to face <paramref name="direction"/> (sign; LD-01 scripted walks).</summary>
+        public void Face(int direction) => _model?.Face(direction);
+
         /// <summary>Moves the feet to <paramref name="feetPosition"/> and clears velocity and any action, e.g. on respawn.</summary>
         public void Teleport(Vector2 feetPosition)
         {

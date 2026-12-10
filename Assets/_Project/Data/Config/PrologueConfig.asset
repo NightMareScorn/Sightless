@@ -18,6 +18,9 @@ MonoBehaviour:
     previewToTeachSeconds: 0.4
     teachToFightSeconds: 0.5
     lowHealthFraction: 0.4
+    entrySpeed: 6
+    entryStopMargin: 0.5
+    discipleWalkSpeed: 3
     beamDelaySeconds: 1
     beamHealth: 30
     teaCharges: 2
