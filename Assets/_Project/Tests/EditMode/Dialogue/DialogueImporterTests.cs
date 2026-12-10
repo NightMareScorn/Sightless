@@ -134,7 +134,7 @@ namespace Sightless.Tests.Dialogue
             Assert.AreEqual(1.2f, s.teachAdvanceSeconds, 1e-6f);
             Assert.AreEqual(1.0f, s.callSeconds, 1e-6f);
             Assert.AreEqual(2.5f, s.talkAutoCloseSeconds, 1e-6f);
-            Assert.AreEqual(0.5f, config.TextSoundsVolume, 1e-6f, "playtest 1: 1.0 → 0.5");
+            Assert.AreEqual(0.3f, config.TextSoundsVolume, 1e-6f, "chosen by ear 10/12");
         }
     }
 }

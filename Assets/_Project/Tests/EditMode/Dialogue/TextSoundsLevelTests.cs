@@ -8,8 +8,8 @@ using UnityEngine;
 namespace Sightless.Tests.Dialogue
 {
     /// <summary>
-    /// DEV-06 playtest 1 fix: "Text sounds" defaults to 0.5 (the blips were louder than the tells at 1.0); F10 in the sandbox
-    /// steps 60% → 50% → 40% → 100% at run time without touching the asset; blip volume = Text sounds × the speaker's volume.
+    /// DEV-06 playtest fix: "Text sounds" defaults to 0.3 (the blips were louder than the tells at 1.0, still a little at 0.4);
+    /// F10 in the sandbox steps 40% → 30% → 20% → 100% at run time without touching the asset; blip volume = Text sounds × the speaker's volume.
     /// </summary>
     public class TextSoundsLevelTests
     {
@@ -65,15 +65,15 @@ namespace Sightless.Tests.Dialogue
         }
 
         [Test]
-        public void NewConfig_TextSoundsIsHalf()
+        public void NewConfig_TextSoundsIsThirtyPercent()
         {
-            Assert.AreEqual(0.5f, New<DialogueConfig>().TextSoundsVolume, 1e-6f);
+            Assert.AreEqual(0.3f, New<DialogueConfig>().TextSoundsVolume, 1e-6f);
         }
 
-        [TestCase(0.6f, 0.5f)]
-        [TestCase(0.5f, 0.4f)]
-        [TestCase(0.4f, 1.0f)]
-        [TestCase(1.0f, 0.6f)]
+        [TestCase(0.4f, 0.3f)]
+        [TestCase(0.3f, 0.2f)]
+        [TestCase(0.2f, 1.0f)]
+        [TestCase(1.0f, 0.4f)]
         public void NextLevel_FollowsTheRound(float current, float expected)
         {
             Assert.AreEqual(expected, DialogueSandboxKeys.NextTextSoundsLevel(current), 1e-6f);
@@ -88,15 +88,15 @@ namespace Sightless.Tests.Dialogue
         }
 
         [Test]
-        public void NextLevel_NotInTheRound_GoesToSixty()
+        public void NextLevel_NotInTheRound_GoesToForty()
         {
-            Assert.AreEqual(0.6f, DialogueSandboxKeys.NextTextSoundsLevel(0.73f), 1e-6f);
+            Assert.AreEqual(0.4f, DialogueSandboxKeys.NextTextSoundsLevel(0.73f), 1e-6f);
         }
 
         [Test]
         public void Label_ShowsPercent()
         {
-            Assert.AreEqual("Text sounds 50%", DialogueSandboxKeys.TextSoundsLabel(0.5f));
+            Assert.AreEqual("Text sounds 30%", DialogueSandboxKeys.TextSoundsLabel(0.3f));
             Assert.AreEqual("Text sounds 100%", DialogueSandboxKeys.TextSoundsLabel(1f));
         }
 
@@ -107,7 +107,7 @@ namespace Sightless.Tests.Dialogue
 
             Assert.IsTrue(blips.Play(Speaker(0.8f)));
 
-            Assert.AreEqual(0.5f * 0.8f, blips.LastVolume, 1e-6f);
+            Assert.AreEqual(0.3f * 0.8f, blips.LastVolume, 1e-6f);
         }
 
         [Test]
@@ -123,9 +123,9 @@ namespace Sightless.Tests.Dialogue
             keys.CycleTextSounds();
             blips.Play(Speaker(1f));
 
-            Assert.AreEqual(0.4f, blips.TextSoundsVolume, 1e-6f, "50% → 40%");
-            Assert.AreEqual(0.4f, blips.LastVolume, 1e-6f);
-            Assert.AreEqual(0.5f, config.TextSoundsVolume, 1e-6f, "the config keeps its value");
+            Assert.AreEqual(0.2f, blips.TextSoundsVolume, 1e-6f, "30% → 20%");
+            Assert.AreEqual(0.2f, blips.LastVolume, 1e-6f);
+            Assert.AreEqual(0.3f, config.TextSoundsVolume, 1e-6f, "the config keeps its value");
         }
     }
 }

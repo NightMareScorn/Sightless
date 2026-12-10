@@ -18,7 +18,7 @@ namespace Sightless.Dialogue
     /// hits2 counters for Parry / Dodge / Strike are armed.</item>
     /// <item>F9: S2-01 with {weapon} / {side} of the last hit taken (Darts: S2-02).</item>
     /// <item>4: L0-04 (Tap:idle10). 5: P7-02 (Tea:wait3).</item>
-    /// <item>F10: "Text sounds" level, round 60% → 50% → 40% → 100% (playtest 1: blips louder than tells); run time only, the
+    /// <item>F10: "Text sounds" level, round 40% → 30% → 20% → 100% (30% chosen; its neighbours to compare); run time only, the
     /// asset keeps its value.</item>
     /// </list>
     /// </summary>
@@ -40,7 +40,7 @@ namespace Sightless.Dialogue
         [SerializeField] private TextBlipPlayer blips;
 
         /// <summary>The F10 levels, in order; after the last comes the first.</summary>
-        public static readonly float[] TEXT_SOUNDS_LEVELS = { 0.6f, 0.5f, 0.4f, 1.0f };
+        public static readonly float[] TEXT_SOUNDS_LEVELS = { 0.4f, 0.3f, 0.2f, 1.0f };
 
         private Func<bool> _hold;
         private bool _teaching;
@@ -168,7 +168,7 @@ namespace Sightless.Dialogue
             return TEXT_SOUNDS_LEVELS[0];
         }
 
-        /// <summary>"Text sounds 50%".</summary>
+        /// <summary>"Text sounds 30%".</summary>
         public static string TextSoundsLabel(float volume) => $"Text sounds {Mathf.RoundToInt(volume * 100f)}%";
 
         /// <summary>F10: the next "Text sounds" level, at run time only.</summary>
