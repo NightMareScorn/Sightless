@@ -352,6 +352,59 @@ namespace Sightless.Tests.Player
 
         // ---------- harness ----------
 
+        // ---------- DEV-06: locks from outside (a dialogue with lock = yes) ----------
+
+        [Test]
+        public void ExternalLock_LocksControlsWhileItHolds()
+        {
+            bool dialogue = true;
+            System.Func<bool> lockSource = () => dialogue;
+            _health.AddControlLock(lockSource);
+
+            Assert.IsTrue(_health.ControlsLocked);
+            Assert.IsTrue(_health.IsLockedExternally);
+            dialogue = false;
+            Assert.IsFalse(_health.ControlsLocked, "released with the dialogue");
+            dialogue = true;
+            _health.RemoveControlLock(lockSource);
+            Assert.IsFalse(_health.ControlsLocked, "removed");
+        }
+
+        [Test]
+        public void ExternalLock_TeaDroppedSilently_NoChargeUsed()
+        {
+            _health.TakeDamage(50, T);
+            var denied = new List<DrinkOutcome>();
+            _health.DrinkDenied += denied.Add;
+            _health.AddControlLock(() => true);
+
+            Assert.AreEqual(DrinkOutcome.IgnoredLocked, _health.PressTea(T + 0.1));
+            Assert.AreEqual(2, _health.Model.TeaCharges);
+            Assert.AreEqual(50, _health.Model.Current);
+            CollectionAssert.IsEmpty(denied, "no \"denied\" sound while a dialogue locks");
+        }
+
+        [Test]
+        public void ExternalLock_Released_TeaWorksAgain()
+        {
+            _health.TakeDamage(50, T);
+            bool dialogue = true;
+            _health.AddControlLock(() => dialogue);
+            _health.PressTea(T + 0.1);
+            dialogue = false;
+
+            Assert.AreEqual(DrinkOutcome.Drank, _health.PressTea(T + 0.2));
+            Assert.AreEqual(1, _health.Model.TeaCharges);
+        }
+
+        [Test]
+        public void ExternalLock_DoesNotTouchInvulnerability()
+        {
+            _health.AddControlLock(() => true);
+            Assert.IsFalse(_health.IsInvulnerable);
+            Assert.IsFalse(_director.IsPlayerInvulnerable);
+        }
+
         private GameObject Make(string name, float x, float y = 0f)
         {
             var go = new GameObject(name);

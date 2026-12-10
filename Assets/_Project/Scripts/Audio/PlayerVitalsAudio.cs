@@ -50,6 +50,8 @@ namespace Sightless.Audio
                     output.Add(PlayerSound.TeaDrink);
                     output.Add(PlayerSound.FlaskEmpty);
                     break;
+                case DrinkOutcome.IgnoredLocked:
+                    break; // dropped like any key while a dialogue locks (DEV-06 Q17)
                 default:
                     output.Add(PlayerSound.TeaDenied);
                     break;

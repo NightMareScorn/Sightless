@@ -63,9 +63,12 @@ namespace Sightless.Enemies
             public ScheduledCue Tell1;
             public ScheduledCue Tell2;
             public bool IsLastHit;
+            public int Tell1Key; // in _tell1s; 0 = no Tell 1
         }
 
         private readonly LiveAttackTracker<AttackCues> _live = new LiveAttackTracker<AttackCues>();
+        private readonly Tell1Announcer<Tell1Info> _tell1s = new Tell1Announcer<Tell1Info>();
+        private readonly List<Tell1Info> _tell1sDue = new List<Tell1Info>();
         private readonly List<PlannedAttack> _planned = new List<PlannedAttack>();
         private readonly Dictionary<IncomingAttack, float> _aimX = new Dictionary<IncomingAttack, float>();
         private readonly Dictionary<IncomingAttack, int> _attackFacing = new Dictionary<IncomingAttack, int>();
@@ -291,6 +294,7 @@ namespace Sightless.Enemies
             if (_planner == null) return;
             _vulnerability.Settings = profile.Windows; // live tuning
             double now = Now;
+            AnnounceTell1s(now);
             CaptureAimPoints(now);
             if (_vulnerability.StateAt(now) == VulnerabilityState.Staggered || !CanStartCombo) return;
             // After a player respawn no new Tell 1 for a while (DEV-08 spec D): not even planned until it could be in time.
@@ -360,6 +364,17 @@ namespace Sightless.Enemies
             Debug.Log($"[{GetType().Name}] {name}: player farther than {attack.MaxRangeUnits:0.#} u, skips its turn.", this);
         }
 
+        /// <summary>
+        /// Raises <see cref="CombatDirector.Tell1Started"/> for every Tell 1 whose cue has started by
+        /// <paramref name="now"/> (DEV-06 spec D: when the sound begins, at most one frame late).
+        /// </summary>
+        private void AnnounceTell1s(double now)
+        {
+            _tell1sDue.Clear();
+            if (_tell1s.TakeDue(now, _tell1sDue) == 0) return;
+            foreach (Tell1Info info in _tell1sDue) combat.ReportTell1(info);
+        }
+
         /// <summary>A thrown attack is aimed at where the player stands at its Tell 1 (T2).</summary>
         private void CaptureAimPoints(double now)
         {
@@ -401,6 +416,11 @@ namespace Sightless.Enemies
                     AttackDefinition.RandomPitch(attack.PitchVariation, _rng), attack.MinTellLowPassHz);
                 cues.Tell2 = scheduler.Schedule(VariantPicker.Pick(attack.Tell2Clips, ref _lastTell2, (float)_rng.NextDouble()),
                     p.ActiveTime - attack.Tell2OffsetSeconds, tell2);
+            }
+            if (p.PlaysTell1)
+            {
+                double tell1Start = cues.Tell1.IsValid ? cues.Tell1.StartTime : p.ActiveTime - attack.LeadTimeSeconds;
+                cues.Tell1Key = _tell1s.Add(tell1Start, new Tell1Info(this, attack.ToSpec(), side, tell1Start));
             }
             int facing = -(int)side; // toward the player, fixed for this attack
             IncomingAttack registered = null;
@@ -516,6 +536,7 @@ namespace Sightless.Enemies
                     scheduler.Cancel(cues.Tell1);
                     scheduler.Cancel(cues.Tell2);
                 }
+                if (cues.Tell1Key != 0) _tell1s.Cancel(cues.Tell1Key);
                 resolver?.CancelAttack(a);
             });
         }

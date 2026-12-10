@@ -59,6 +59,7 @@ namespace Sightless.Player
         private PlayerHealthModel _health;
         private PlayerLifeModel _life;
         private Func<bool> _invulnerable;
+        private readonly System.Collections.Generic.List<Func<bool>> _controlLocks = new System.Collections.Generic.List<Func<bool>>();
         private Color _bodyColor = Color.white;
         private bool _bodyColorKnown;
 
@@ -87,8 +88,35 @@ namespace Sightless.Player
         /// <summary>Game-clock now (the combat clock; Unity time when there is none).</summary>
         public double Now => combat != null && combat.Clock != null ? combat.Clock.Now : Time.timeAsDouble;
 
-        /// <summary>True while no control acts: drinking, dying, returning to SafeGround.</summary>
-        public bool ControlsLocked => _life != null && _life.ControlsLocked(Now);
+        /// <summary>
+        /// True while no control acts: drinking, dying, returning to SafeGround, or while any lock added with
+        /// <see cref="AddControlLock"/> says so (a dialogue with <c>lock = yes</c>, DEV-06 spec C). The one place every
+        /// control asks: the motor binder, the combat input, the Strike, Tea, and later Tap / Echo.
+        /// </summary>
+        public bool ControlsLocked => _life != null && _life.ControlsLocked(Now) || IsLockedExternally;
+
+        /// <summary>True while a lock added with <see cref="AddControlLock"/> holds (not drinking / dying / returning).</summary>
+        public bool IsLockedExternally
+        {
+            get
+            {
+                for (int i = 0; i < _controlLocks.Count; i++)
+                    if (_controlLocks[i]()) return true;
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Adds a source that locks every control while it returns true (DEV-06: a locking dialogue sequence). Same pattern
+        /// as <see cref="CombatDirector.AddInvulnerability"/>; no second lock path.
+        /// </summary>
+        public void AddControlLock(Func<bool> source)
+        {
+            if (source != null && !_controlLocks.Contains(source)) _controlLocks.Add(source);
+        }
+
+        /// <summary>Removes a source added with <see cref="AddControlLock"/>.</summary>
+        public void RemoveControlLock(Func<bool> source) => _controlLocks.Remove(source);
         /// <summary>True while dying, returning, or in the i-frames after a respawn / return (not the Counter's).</summary>
         public bool IsInvulnerable => _life != null && _life.IsInvulnerable(Now);
         /// <summary>True while health is at or under the low threshold (heartbeat, Danger bar) and the player is alive.</summary>
@@ -168,9 +196,13 @@ namespace Sightless.Player
 
         private void OnTeaPressed() => PressTea(Now);
 
-        /// <summary>Tea pressed at <paramref name="now"/>. Returns what happened.</summary>
+        /// <summary>
+        /// Tea pressed at <paramref name="now"/>. Returns what happened. While an added lock holds (a dialogue) the press is
+        /// dropped silently (<see cref="DrinkOutcome.IgnoredLocked"/>, no <see cref="DrinkDenied"/>, DEV-06 Q17).
+        /// </summary>
         public DrinkOutcome PressTea(double now)
         {
+            if (IsLockedExternally) return DrinkOutcome.IgnoredLocked;
             DrinkOutcome o = _health.TryDrink(now, CanDrink(now));
             if (o.Drank())
             {

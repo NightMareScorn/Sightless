@@ -115,6 +115,42 @@ namespace Sightless.Combat
         /// </summary>
         public event Action EnemyAttacksCancelled;
 
+        private readonly List<Func<bool>> _comboHolds = new List<Func<bool>>();
+
+        /// <summary>
+        /// An enemy's Tell 1 started sounding (DEV-06 spec D; GDD 5.2: the Elder's CALL comes right after Tell 1, before
+        /// Tell 2). Raised by the enemy in the first frame at or after the cue's dsp start time (at most one frame late),
+        /// never for a Tell 1 cancelled before it sounded.
+        /// </summary>
+        public event Action<Tell1Info> Tell1Started;
+
+        /// <summary>Called by an enemy when one of its Tell 1 cues starts sounding.</summary>
+        public void ReportTell1(in Tell1Info info) => Tell1Started?.Invoke(info);
+
+        /// <summary>
+        /// Adds a source that holds new combos while it returns true (DEV-06: the Elder's TEACH lines play before the enemy
+        /// attacks; released when the sequence ends, a time nobody knows in advance). Unlike <see cref="HoldNewCombosUntil"/>
+        /// it can be released.
+        /// </summary>
+        public void AddComboHold(Func<bool> source)
+        {
+            if (source != null && !_comboHolds.Contains(source)) _comboHolds.Add(source);
+        }
+
+        /// <summary>Removes a source added with <see cref="AddComboHold"/>.</summary>
+        public void RemoveComboHold(Func<bool> source) => _comboHolds.Remove(source);
+
+        /// <summary>True while any hold added with <see cref="AddComboHold"/> says so.</summary>
+        public bool IsComboHeld
+        {
+            get
+            {
+                for (int i = 0; i < _comboHolds.Count; i++)
+                    if (_comboHolds[i]()) return true;
+                return false;
+            }
+        }
+
         /// <summary>No enemy may play a new Tell 1 before this time (negative infinity when not held).</summary>
         public double CombosHeldUntil { get; private set; } = double.NegativeInfinity;
 
@@ -136,11 +172,12 @@ namespace Sightless.Combat
             CombosHeldUntil = Math.Max(CombosHeldUntil, tell1NotBefore);
 
         /// <summary>
-        /// True when an enemy may plan a combo at <paramref name="now"/>: its Tell 1 can be no sooner than
-        /// <paramref name="scheduleAhead"/> from now, so it may plan once that is at or after <see cref="CombosHeldUntil"/>.
+        /// True when an enemy may plan a combo at <paramref name="now"/>: no hold from <see cref="AddComboHold"/>, and its
+        /// Tell 1 can be no sooner than <paramref name="scheduleAhead"/> from now, so it may plan once that is at or after
+        /// <see cref="CombosHeldUntil"/>.
         /// </summary>
         public bool MayPlanCombo(double now, double scheduleAhead) =>
-            now + scheduleAhead >= CombosHeldUntil - 1e-9;
+            !IsComboHeld && now + scheduleAhead >= CombosHeldUntil - 1e-9;
 
         /// <summary>Enemies the player's Strike can reach, in registration order.</summary>
         public IReadOnlyList<IStrikeTarget> Targets => _targets;
