@@ -358,7 +358,7 @@ MonoBehaviour:
     speaker: 2
     mode: 0
     text: That night, the sect fell.
-    locksControls: 1
+    locksControls: 0
     hint:
       present: 0
       action: 0
@@ -369,7 +369,7 @@ MonoBehaviour:
     speaker: 2
     mode: 0
     text: One student still breathed.
-    locksControls: 1
+    locksControls: 0
     hint:
       present: 0
       action: 0

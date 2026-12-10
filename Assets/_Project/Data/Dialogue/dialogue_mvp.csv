@@ -30,8 +30,8 @@ P7-04,ELDER,TALK,Better. Stay close to me.,no,,,Uống Tea xong ở nhịp 7,H�
 P8-01,ELDER,TALK,That flute… The Sect Leader is here.,yes,,,"Tiếng sáo trong đêm, đám cướp lùi lại",Từ đây hết điều khiển
 P8-02,ELDER,TALK,"Stay behind me, child.",yes,,,Sau P8-01,
 P8-03,ELDER,TALK,Live… and listen.,yes,,,Elder ngã sau một nhát của The Sect Leader,"Disciple bị hạ, màn hình tối"
-P8-04,SYSTEM,TALK,"That night, the sect fell.",yes,,,Màn hình đen,Chữ trắng giữa màn hình
-P8-05,SYSTEM,TALK,One student still breathed.,yes,,,Sau P8-04,Chuyển sang Hub
+P8-04,SYSTEM,TALK,"That night, the sect fell.",no,,,Màn hình đen,Chữ trắng giữa màn hình
+P8-05,SYSTEM,TALK,One student still breathed.,no,,,Sau P8-04,Chuyển sang Hub
 H1-01,MASTER,TALK,I found you in the ashes. Your sect is gone.,yes,,,Disciple tỉnh dậy,
 H1-02,MASTER,TALK,Your eyes failed you that night. Your ears did not.,yes,,,Sau H1-01,
 H1-03,MASTER,TALK,Come. I will teach you to listen.,yes,,,Sau H1-02; Master đi tới cửa Hall,
