@@ -2,12 +2,14 @@ using System.IO;
 using System.Reflection;
 using Sightless.Dialogue;
 using Sightless.Input;
+using Sightless.Player;
 using Sightless.Prologue;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Tilemaps;
+using Sightless.World;
 
 namespace Sightless.EditorTools
 {
@@ -279,10 +281,18 @@ namespace Sightless.EditorTools
             elder.Place(layout.elderBlockX);
             Render("ld-01-arena-d.png", layout.CameraFocus(PrologueArena.D), VIEW, withHud);
 
-            // 7. The burning hall after the beam fell (row 5 beam above, fallen beam on the floor).
+            // 7. The burning hall after the beam fell (two beams on columns above, the fallen beam on the floor).
             Field<GameObject>(director, "beam").SetActive(true);
             elder.Place(layout.ElderRespawnX(7));
             Render("ld-01-hall-beam.png", layout.CameraFocus(PrologueArena.Hall), VIEW, withHud);
+
+            // 7b. ART-06 close-up of the hall: the Disciple in front of the column at x 168, the Elder in front of x 179.
+            PlayerMotor motor = null;
+            foreach (GameObject root in scene.GetRootGameObjects())
+                motor = motor != null ? motor : root.GetComponentInChildren<PlayerMotor>(true);
+            if (motor != null) motor.transform.position = new Vector3(168.5f, layout.groundFeetY + 0.01f, 0f);
+            elder.Place(179.5f);
+            Render("ld-01-hall-columns.png", new Vector2(173.5f, 3.5f), 4f);
 
             // 8. The gate in beat 8: The Sect Leader, the cut, the Elder fallen.
             Field<GameObject>(director, "sectLeader").SetActive(true);
@@ -309,6 +319,42 @@ namespace Sightless.EditorTools
             Render("ld-01-end-screen.png", new Vector2(190f, 4.625f), VIEW, new[] { endCanvas });
 
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        }
+
+        /// <summary>
+        /// ART-06 sample, built in memory (no scene saved): a floor of ash-topped stone (x 0–8) joined to clean stone
+        /// (x 9–15), an ash step and a clean step, so the ash tops (A/B mixed), the ash corners and the seam between ash and
+        /// clean stone can be checked. Batchmode entry:
+        /// <c>-executeMethod Sightless.EditorTools.EvidenceScreenshotCapture.CaptureAshSampleFromCommandLine</c>.
+        /// </summary>
+        public static void CaptureAshSampleFromCommandLine()
+        {
+            try
+            {
+                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                var ash = AssetDatabase.LoadAssetAtPath<SiblingRuleTile>(CourtyardRuleTileBuilder.ASH_SOLID_PATH);
+                var solid = AssetDatabase.LoadAssetAtPath<SiblingRuleTile>(CourtyardRuleTileBuilder.SOLID_PATH);
+                if (ash == null || solid == null)
+                    throw new System.InvalidOperationException("Courtyard tiles missing; run Sightless/Build Courtyard Rule Tiles.");
+                var grid = new GameObject("Grid").AddComponent<Grid>();
+                Tilemap map = NewTilemap(grid, "Solid");
+                for (int x = 0; x < 16; x++)
+                for (int y = 0; y < 3; y++)
+                    map.SetTile(new Vector3Int(x, y, 0), x < 9 ? ash : solid);
+                for (int x = 2; x < 6; x++)
+                for (int y = 3; y < 5; y++)
+                    map.SetTile(new Vector3Int(x, y, 0), ash);
+                for (int x = 7; x < 12; x++) map.SetTile(new Vector3Int(x, 3, 0), x < 9 ? ash : solid);
+                map.RefreshAllTiles();
+                Render("art-06-ash-sample.png", new Vector2(8f, 3f), 4.5f);
+                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                EditorApplication.Exit(0);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogException(e);
+                EditorApplication.Exit(1);
+            }
         }
 
         private static T Field<T>(object target, string name) where T : class =>
