@@ -38,6 +38,15 @@ namespace Sightless.Dialogue
         /// <summary>Clip of the last blip.</summary>
         public AudioClip LastClip { get; private set; }
 
+        /// <summary>
+        /// Run-time "Text sounds" level that replaces the config's (sandbox F10); null uses the config. Never written to the
+        /// asset.
+        /// </summary>
+        public float? TextSoundsOverride { get; set; }
+
+        /// <summary>The "Text sounds" volume in use: the override, else the config's, else 1.</summary>
+        public float TextSoundsVolume => TextSoundsOverride ?? (config != null ? config.TextSoundsVolume : 1f);
+
         /// <summary>Replaces the random source (tests).</summary>
         public void SetSeed(int seed) => _rng = new System.Random(seed);
 
@@ -74,7 +83,7 @@ namespace Sightless.Dialogue
             if (clip == null) return false;
 
             float variation = config != null ? config.Settings.blipPitchVariation : DialogueSettings.Default.blipPitchVariation;
-            float textSounds = config != null ? config.TextSoundsVolume : 1f;
+            float textSounds = TextSoundsVolume;
             LastPitch = BlipRule.Pitch(speaker.BasePitch, variation, (float)_rng.NextDouble());
             LastVolume = textSounds * speaker.Volume;
             LastClip = clip;

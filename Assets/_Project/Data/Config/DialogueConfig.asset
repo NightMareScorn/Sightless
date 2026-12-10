@@ -20,4 +20,4 @@ MonoBehaviour:
     teachAdvanceSeconds: 1.2
     callSeconds: 1
     talkAutoCloseSeconds: 2.5
-  textSoundsVolume: 1
+  textSoundsVolume: 0.5

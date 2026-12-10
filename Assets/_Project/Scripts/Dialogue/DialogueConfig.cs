@@ -46,8 +46,12 @@ namespace Sightless.Dialogue
     public sealed class DialogueConfig : ScriptableObject
     {
         [SerializeField] private DialogueSettings settings = DialogueSettings.Default;
-        [Tooltip("\"Text sounds\" volume (GDD 3.4 group: player / text sounds), multiplied by the speaker's volume.")]
-        [SerializeField, Range(0f, 1f)] private float textSoundsVolume = 1f;
+        [Tooltip("\"Text sounds\" volume (GDD 3.4 group: player / text sounds), multiplied by the speaker's volume. 0.5 " +
+                 "after playtest 1: at 1.0 the blips were louder than the tells (text sounds are priority 4).")]
+        [SerializeField, Range(0f, 1f)] private float textSoundsVolume = DEFAULT_TEXT_SOUNDS_VOLUME;
+
+        /// <summary>Default "Text sounds" volume (DEV-06 playtest 1: 1.0 → 0.5).</summary>
+        public const float DEFAULT_TEXT_SOUNDS_VOLUME = 0.5f;
 
         /// <summary>Timing and blip values.</summary>
         public DialogueSettings Settings => settings;

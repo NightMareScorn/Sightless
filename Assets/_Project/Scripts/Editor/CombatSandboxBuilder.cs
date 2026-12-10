@@ -27,7 +27,7 @@ namespace Sightless.EditorTools
     /// tools/audio/gen_placeholder_sfx.py. DEV-08 adds the player's health and Tea (PlayerHealth, HUD, sounds, keys F5/F6/F7),
     /// the GD-07 camera rig (one CameraRoom per room) and a second room to the right with a pit, spikes, two SafeGround
     /// points and the hazard assist zones. DEV-06 adds the dialogue (runner, box, blips, hints, weapon CALLs, keys F3 / F4 /
-    /// F8 / F9 / 4 / 5; the table is imported first) and moves the F1 black under the HUD and the dialogue (Q10).
+    /// F8 / F9 / 4 / 5 / F10; the table is imported first) and moves the F1 black under the HUD and the dialogue (Q10).
     /// The scene is rebuilt every time.
     /// Menu: Sightless → Build Combat Sandbox.
     /// </summary>
@@ -591,6 +591,7 @@ namespace Sightless.EditorTools
             SetRef(keys, "hints", hints);
             SetRef(keys, "callouts", callouts);
             SetRef(keys, "combat", director);
+            SetRef(keys, "blips", blips);
             SetRef(readout, "dialogueKeys", keys);
 
             Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");

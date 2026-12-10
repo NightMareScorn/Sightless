@@ -222,7 +222,8 @@ namespace Sightless.Combat
         /// <summary>The dialogue keys of the sandbox (DEV-06), second title line.</summary>
         public const string DialogueKeysTitle =
             "Dialogue   F3: locked talk H1-01..03   F4: choice V2-01   F8: Elder mode (TEACH, then CALL per Tell 1, hits2 " +
-            "icons)   F9: hit callout S2-01/02   4: Tap hint L0-04   5: Tea hint P7-02   E / Enter: advance, hold 1 s: skip read";
+            "icons)   F9: hit callout S2-01/02   4: Tap hint L0-04   5: Tea hint P7-02   F10: text sounds 60/50/40/100%   " +
+            "E / Enter: advance, hold 1 s: skip read";
 
         /// <summary>Screen height of the HUD (two rows of 640 × 360 pixels, scaled), so the readout starts under it.</summary>
         private static float HudHeight => 32f * Sightless.UI.HealthBarLayout.PixelScale(Screen.width, Screen.height);
