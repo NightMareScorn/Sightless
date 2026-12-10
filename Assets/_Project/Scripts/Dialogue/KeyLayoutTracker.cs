@@ -1,14 +1,7 @@
+using Sightless.Input;
+
 namespace Sightless.Dialogue
 {
-    /// <summary>The two keyboard layouts key icons are drawn for (DEV-06 spec E).</summary>
-    public enum KeyLayout
-    {
-        /// <summary>Left mouse Strike, right mouse Parry, left Shift Dodge, F Tap (Space Jump, Q Tea).</summary>
-        Mouse = 0,
-        /// <summary>J Strike, K Parry, L Dodge, I Tap (Space Jump, Q Tea).</summary>
-        Jkl = 1,
-    }
-
     /// <summary>
     /// Which layout key icons show (DEV-06 spec E): the one the last Strike / Parry / Dodge / Tap press came from; the mouse
     /// layout until anything is pressed. Presses that belong to neither (a gamepad, Q13) change nothing. Pure.

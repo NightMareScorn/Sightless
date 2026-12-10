@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using Sightless.Combat;
 using Sightless.Dialogue;
+using Sightless.Input;
 
 namespace Sightless.Tests.Dialogue
 {

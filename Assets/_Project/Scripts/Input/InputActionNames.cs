@@ -34,7 +34,7 @@ namespace Sightless.Input
         /// <summary>Button: drink Tea (GDD 2.6).</summary>
         public const string TEA = "Tea";
 
-        /// <summary>Button: use Shrine, sign a Vow, advance dialogue.</summary>
+        /// <summary>Button: use Shrine, sign a Vow, advance dialogue (E, Enter, numpad Enter).</summary>
         public const string INTERACT = "Interact";
     }
 }
