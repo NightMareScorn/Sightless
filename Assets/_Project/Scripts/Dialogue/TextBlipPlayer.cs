@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Sightless.Audio;
+using Sightless.Core;
 using UnityEngine;
 using UnityEngine.Audio;
 
@@ -20,6 +21,7 @@ namespace Sightless.Dialogue
         [Tooltip("Unity voice priority (0 highest, 256 lowest). Tells use the default 128; blips stay below them.")]
         [SerializeField, Range(0, 256)] private int priority = 200;
         [Tooltip("Optional mixer group (\"Text sounds\" later).")]
+        [OptionalReference]
         [SerializeField] private AudioMixerGroup output;
 
         private readonly List<AudioSource> _pool = new List<AudioSource>();

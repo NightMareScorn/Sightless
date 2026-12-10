@@ -40,7 +40,9 @@ namespace Sightless.Tests.Scenes
             Assert.AreEqual(1, All<HealthSandboxKeys>(scene).Length, "HealthSandboxKeys");
             Assert.AreEqual(1, All<HealthBarView>(scene).Length, "HealthBarView");
             Assert.AreEqual(1, All<TeaCounterView>(scene).Length, "TeaCounterView");
-            Assert.AreEqual(1, All<PixelCanvasScaler>(scene).Length, "PixelCanvasScaler");
+            // The HUD's scaler; DEV-06 adds a second one on the dialogue canvas.
+            Assert.AreEqual(1, All<PixelCanvasScaler>(scene).Count(c => c.GetComponentInChildren<HealthBarView>(true) != null),
+                "PixelCanvasScaler on the HUD");
             Assert.AreEqual(1, All<GameCamera>(scene).Length, "GameCamera");
         }
 

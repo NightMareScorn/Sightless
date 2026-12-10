@@ -1,4 +1,7 @@
 using System.IO;
+using System.Reflection;
+using Sightless.Dialogue;
+using Sightless.Input;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -97,6 +100,122 @@ namespace Sightless.EditorTools
             }
         }
 
+        /// <summary>
+        /// DEV-06 dialogue images at 2× (1280 × 720), the dialogue driven in edit mode on a made-up clock (layout and text
+        /// only; blips, timing and keys are the manual play test): a locked TALK while typing, the V2-01 CHOICE with
+        /// "Not yet" selected, the "Saber!" CALL with its Parry key icon (mouse layout), the "Spear!" CALL over an open box with its
+        /// Dodge icon in the J / K / L layout, and F1 "eyes closed" with the HUD and the box still showing. Batchmode entry:
+        /// <c>-executeMethod Sightless.EditorTools.EvidenceScreenshotCapture.CaptureDialogueFromCommandLine</c>.
+        /// </summary>
+        public static void CaptureDialogueFromCommandLine()
+        {
+            try
+            {
+                CaptureDialogue();
+                EditorApplication.Exit(0);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogException(e);
+                EditorApplication.Exit(1);
+            }
+        }
+
+        private static void CaptureDialogue()
+        {
+            var scene = EditorSceneManager.OpenScene(COMBAT_SCENE, OpenSceneMode.Single);
+            Canvas hud = null, dialogueCanvas = null, blackout = null;
+            DialogueRunner runner = null;
+            DialogueHints hints = null;
+            DialogueView view = null;
+            InputReader reader = null;
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                if (root.name == "HUD") hud = root.GetComponent<Canvas>();
+                if (root.name == "Dialogue UI") dialogueCanvas = root.GetComponent<Canvas>();
+                if (root.name == "Eyes closed (F1)") blackout = root.GetComponent<Canvas>();
+                runner = runner != null ? runner : root.GetComponentInChildren<DialogueRunner>(true);
+                hints = hints != null ? hints : root.GetComponentInChildren<DialogueHints>(true);
+                view = view != null ? view : root.GetComponentInChildren<DialogueView>(true);
+                reader = reader != null ? reader : root.GetComponentInChildren<InputReader>(true);
+            }
+            if (runner == null || hints == null || view == null || reader == null || hud == null || dialogueCanvas == null
+                || blackout == null)
+                throw new System.InvalidOperationException("CombatSandbox has no dialogue; run Sightless → Build Combat Sandbox.");
+
+            double now = 0.0;
+            runner.SetClock(() => now);
+            Invoke(reader, "Awake"); // binds the actions, so key labels come from the real bindings
+            Invoke(hints, "OnEnable"); // listens to the runner (idle hint timers)
+            var canvases = new[] { hud, dialogueCanvas };
+            var center = new Vector2(-1f, 2.5f);
+
+            // 1. Locked TALK, H1-02 being typed.
+            runner.PlaySequence(new[] { "H1-01", "H1-02", "H1-03" });
+            now = 0.05;
+            runner.PressAdvance(now);
+            now = 0.10;
+            runner.PressAdvance(now);
+            now = 0.10 + 0.8;
+            RenderDialogue("dev-06-dialogue-talk.png", center, view, canvases);
+
+            // 2. CHOICE V2-01 with "Not yet" selected.
+            runner.StopAll();
+            now = 10.0;
+            runner.Play("V2-01");
+            now = 12.0;
+            runner.Step(now, false, 0f);
+            runner.Sequence.MoveChoice(+1, now);
+            RenderDialogue("dev-06-dialogue-choice.png", center, view, canvases);
+
+            // 3. "Saber!" after two Saber hits: Parry icon, mouse layout (RMB).
+            runner.StopAll();
+            hints.ArmAllHits();
+            hints.Tracker.OnPlayerHit(Sightless.Combat.CombatResponse.Parry);
+            hints.Tracker.OnPlayerHit(Sightless.Combat.CombatResponse.Parry);
+            now = 20.0;
+            runner.PlayCall("P2-03");
+            RenderDialogue("dev-06-call-icon.png", center, view, canvases);
+
+            // 4. A CALL above an open box (Q8), J / K / L layout: L0-04 open, then "Spear!" with its Dodge icon.
+            runner.StopAll();
+            hints.Layout.Note(KeyLayout.Jkl);
+            hints.Tracker.OnPlayerHit(Sightless.Combat.CombatResponse.Dodge);
+            hints.Tracker.OnPlayerHit(Sightless.Combat.CombatResponse.Dodge);
+            now = 30.0;
+            runner.Play("L0-04");
+            now = 31.0;
+            runner.Step(now, false, 0f);
+            runner.PlayCall("P4-03");
+            RenderDialogue("dev-06-call-over-box.png", center, view, canvases);
+
+            // 5. F1 eyes closed: black under the HUD and the dialogue (Q10).
+            runner.StopAll();
+            now = 50.0;
+            runner.PlaySequence(new[] { "L0-01", "L0-02", "L0-03" });
+            now = 51.5;
+            blackout.gameObject.SetActive(true);
+            RenderDialogue("dev-06-eyes-closed.png", center, view, new[] { blackout, hud, dialogueCanvas });
+            blackout.gameObject.SetActive(false);
+
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        }
+
+        private static void RenderDialogue(string fileName, Vector2 center, DialogueView view, Canvas[] canvases)
+        {
+            // Twice: the key icon is placed from the text's laid-out characters, known after the first canvas update.
+            for (int i = 0; i < 2; i++)
+            {
+                Invoke(view, "LateUpdate");
+                Canvas.ForceUpdateCanvases();
+            }
+            Render(fileName, center, 5.625f, canvases);
+        }
+
+        private static void Invoke(object target, string method) =>
+            target.GetType().GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
+                ?.Invoke(target, null);
+
         private static void BuildGreyboxRoom()
         {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -134,7 +253,10 @@ namespace Sightless.EditorTools
             return map;
         }
 
-        private static void Render(string fileName, Vector2 center, float orthographicSize, Canvas hud = null)
+        private static void Render(string fileName, Vector2 center, float orthographicSize, Canvas hud = null) =>
+            Render(fileName, center, orthographicSize, hud != null ? new[] { hud } : null);
+
+        private static void Render(string fileName, Vector2 center, float orthographicSize, Canvas[] canvases)
         {
             var camGo = new GameObject("EvidenceCamera");
             var rt = new RenderTexture(WIDTH, HEIGHT, 24, RenderTextureFormat.ARGB32);
@@ -147,13 +269,16 @@ namespace Sightless.EditorTools
                 cam.clearFlags = CameraClearFlags.SolidColor;
                 cam.backgroundColor = VOID;
                 cam.targetTexture = rt;
-                if (hud != null)
+                if (canvases != null)
                 {
                     // An overlay canvas is not in a camera render: draw it through this camera at 2× (640 × 360 → 1280 × 720).
-                    hud.renderMode = RenderMode.ScreenSpaceCamera;
-                    hud.worldCamera = cam;
-                    hud.planeDistance = 1f;
-                    hud.scaleFactor = WIDTH / 640f;
+                    foreach (Canvas hud in canvases)
+                    {
+                        hud.renderMode = RenderMode.ScreenSpaceCamera;
+                        hud.worldCamera = cam;
+                        hud.planeDistance = 1f;
+                        hud.scaleFactor = WIDTH / 640f;
+                    }
                     Canvas.ForceUpdateCanvases();
                 }
 
