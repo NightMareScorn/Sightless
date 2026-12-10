@@ -2,6 +2,7 @@ using System.IO;
 using System.Reflection;
 using Sightless.Dialogue;
 using Sightless.Input;
+using Sightless.Prologue;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -20,6 +21,7 @@ namespace Sightless.EditorTools
     {
         private const string MOVEMENT_SCENE = "Assets/_Project/Scenes/Sandbox/MovementSandbox.unity";
         private const string COMBAT_SCENE = "Assets/_Project/Scenes/Sandbox/CombatSandbox.unity";
+        private const string PROLOGUE_SCENE = "Assets/_Project/Scenes/Prologue.unity";
         private const string SOLID_TILE = "Assets/_Project/Art/Tiles/tile_greybox_solid.asset";
         private const string ONEWAY_TILE = "Assets/_Project/Art/Tiles/tile_greybox_oneway.asset";
         private const int WIDTH = 1280;
@@ -199,6 +201,132 @@ namespace Sightless.EditorTools
             blackout.gameObject.SetActive(false);
 
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        }
+
+        /// <summary>
+        /// LD-01 images of the Prologue scene at 1280 × 720 (layout only, edit mode; the beats, timing and sound are the manual
+        /// play test): the yard from above, the opening view with P1-01, each arena at its held camera focus (the bandits,
+        /// the Elder, the beam and The Sect Leader switched on in memory, the scene is not saved), a System line on black and
+        /// the temporary end screen. Batchmode entry:
+        /// <c>-executeMethod Sightless.EditorTools.EvidenceScreenshotCapture.CapturePrologueFromCommandLine</c>.
+        /// </summary>
+        public static void CapturePrologueFromCommandLine()
+        {
+            try
+            {
+                CapturePrologue();
+                EditorApplication.Exit(0);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogException(e);
+                EditorApplication.Exit(1);
+            }
+        }
+
+        private static void CapturePrologue()
+        {
+            var scene = EditorSceneManager.OpenScene(PROLOGUE_SCENE, OpenSceneMode.Single);
+            Canvas hud = null, dialogueCanvas = null, endCanvas = null;
+            PrologueDirector director = null;
+            DialogueRunner runner = null;
+            DialogueView view = null;
+            InputReader reader = null;
+            ElderActor elder = null;
+            PrologueEndScreen end = null;
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                if (root.name == "HUD") hud = root.GetComponent<Canvas>();
+                if (root.name == "Dialogue UI") dialogueCanvas = root.GetComponent<Canvas>();
+                if (root.name == "End screen") endCanvas = root.GetComponent<Canvas>();
+                director = director != null ? director : root.GetComponentInChildren<PrologueDirector>(true);
+                runner = runner != null ? runner : root.GetComponentInChildren<DialogueRunner>(true);
+                view = view != null ? view : root.GetComponentInChildren<DialogueView>(true);
+                reader = reader != null ? reader : root.GetComponentInChildren<InputReader>(true);
+                elder = elder != null ? elder : root.GetComponentInChildren<ElderActor>(true);
+                end = end != null ? end : root.GetComponentInChildren<PrologueEndScreen>(true);
+            }
+            if (director == null || runner == null || view == null || reader == null || elder == null || end == null
+                || hud == null || dialogueCanvas == null || endCanvas == null)
+                throw new System.InvalidOperationException("Prologue scene incomplete; run Sightless → Build Prologue.");
+
+            PrologueLayout layout = director.Layout;
+            const float VIEW = 5.625f;
+            var withHud = new[] { hud };
+
+            // 1. The yard from above: cart, roof A, the gap, roof B (4 u higher), the steps down.
+            Render("ld-01-yard-overview.png", new Vector2(28.5f, 7f), 16.6f);
+
+            // 2. The opening view (camera held at the room's left and bottom edges) with P1-01 up.
+            double now = 0.0;
+            runner.SetClock(() => now);
+            Invoke(reader, "Awake");
+            runner.PlaySequence(new[] { "P1-01", "P1-02" });
+            now = 5.0;
+            runner.Step(now, false, 0f);
+            RenderDialogue("ld-01-start.png", new Vector2(9f, 4.625f), view, new[] { hud, dialogueCanvas });
+            runner.StopAll();
+            Invoke(view, "LateUpdate");
+
+            // 3-5. Arenas A, B, C at the held focus (spec D: the 20 u section fills the view).
+            Render("ld-01-arena-a.png", layout.CameraFocus(PrologueArena.A), VIEW, withHud);
+            Render("ld-01-arena-b.png", layout.CameraFocus(PrologueArena.B), VIEW, withHud);
+            Render("ld-01-arena-c-roof.png", layout.CameraFocus(PrologueArena.C), VIEW, withHud);
+
+            // 6. Arena D in beat 6: both bandits shown, the Elder holding at x 157.
+            SetActive(director, "banditLeft", true);
+            SetActive(director, "banditRight", true);
+            elder.Place(layout.elderBlockX);
+            Render("ld-01-arena-d.png", layout.CameraFocus(PrologueArena.D), VIEW, withHud);
+
+            // 7. The burning hall after the beam fell (row 5 beam above, fallen beam on the floor).
+            Field<GameObject>(director, "beam").SetActive(true);
+            elder.Place(layout.ElderRespawnX(7));
+            Render("ld-01-hall-beam.png", layout.CameraFocus(PrologueArena.Hall), VIEW, withHud);
+
+            // 8. The gate in beat 8: The Sect Leader, the cut, the Elder fallen.
+            Field<GameObject>(director, "sectLeader").SetActive(true);
+            Field<GameObject>(director, "slashFlash").SetActive(true);
+            elder.Place(layout.elderGateX);
+            elder.Fall();
+            Render("ld-01-gate.png", new Vector2(190f, 4.625f), VIEW, withHud);
+
+            // 9. A System line (P8-04) as white text on black, over the end screen's black. (World sprites are hidden:
+            // in this render the canvases sit in camera space, in the game they are overlays over everything.)
+            Field<GameObject>(director, "slashFlash").SetActive(false);
+            now = 100.0;
+            end.FadeToBlack(0.01f);
+            SetBlack(end, 1f);
+            runner.PlaySequence(new[] { "P8-04" });
+            now = 101.5; // typed, before the 2.5 s auto-close of an unlocked TALK
+            runner.Step(now, false, 0f);
+            RenderDialogue("ld-01-system-line.png", new Vector2(190f, 4.625f), view, new[] { endCanvas, dialogueCanvas });
+            runner.StopAll();
+            Invoke(view, "LateUpdate");
+
+            // 10. The temporary end screen (no Hub yet).
+            end.ShowEnd();
+            Render("ld-01-end-screen.png", new Vector2(190f, 4.625f), VIEW, new[] { endCanvas });
+
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        }
+
+        private static T Field<T>(object target, string name) where T : class =>
+            target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(target) as T;
+
+        private static void SetActive(object director, string field, bool on)
+        {
+            var c = Field<Component>(director, field);
+            if (c != null) c.gameObject.SetActive(on);
+        }
+
+        private static void SetBlack(PrologueEndScreen end, float alpha)
+        {
+            var black = Field<UnityEngine.UI.Image>(end, "black");
+            if (black == null) return;
+            Color c = black.color;
+            c.a = alpha;
+            black.color = c;
         }
 
         private static void RenderDialogue(string fileName, Vector2 center, DialogueView view, Canvas[] canvases)
