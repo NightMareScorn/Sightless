@@ -178,6 +178,45 @@ namespace Sightless.Tests.Prologue
             return n;
         }
 
+        private const float PLAYER_MID_Y = 0.8f; // Player.prefab box 1.6 high
+
+        [Test]
+        public void DartThrower_OnTheFirstRoofColumn_FacingLeft()
+        {
+            Tilemap ground = Map("Ground");
+            var thrower = (RhythmEnemy)Field(One<PrologueDirector>(), "dartThrower");
+            Vector3 p = thrower.transform.position;
+
+            Assert.AreEqual(98.5f, p.x, 1e-4f);
+            Assert.AreEqual(5f, p.y, 1e-4f, "feet on the roof (rows 1-4)");
+            Assert.IsTrue(ground.HasTile(new Vector3Int(98, 4, 0)), "roof under it");
+            Assert.IsFalse(ground.HasTile(new Vector3Int(97, 4, 0)), "the roof's first column");
+            var darts = (DartThrower)thrower;
+            Assert.Less(darts.FlightEnd(new Vector2(90f, 1f)).x, p.x, "the darts end on the side facing the yard");
+            Assert.Greater(darts.FlightEnd(new Vector2(104f, 5f)).x, p.x);
+        }
+
+        [Test]
+        public void DartLine_ToADiscipleInTheYardSixToTenAway_CutsNoRoofTile()
+        {
+            Tilemap ground = Map("Ground");
+            var darts = (DartThrower)Field(One<PrologueDirector>(), "dartThrower");
+            float tx = darts.transform.position.x;
+
+            for (float d = 6f; d <= 10f + 1e-4f; d += 0.25f)
+            {
+                var feet = new Vector2(tx - d, 1f);
+                Vector2 from = feet + Vector2.up * PLAYER_MID_Y;
+                Vector2 to = darts.FlightEnd(feet);
+                for (float s = 0f; s <= 1f; s += 0.002f)
+                {
+                    Vector2 q = Vector2.Lerp(from, to, s);
+                    var cell = new Vector3Int(Mathf.FloorToInt(q.x), Mathf.FloorToInt(q.y), 0);
+                    Assert.IsFalse(ground.HasTile(cell), $"Disciple {d:0.00} u away: the line crosses {cell}");
+                }
+            }
+        }
+
         [Test]
         public void EightRespawnPoints_EachOnFloor()
         {
