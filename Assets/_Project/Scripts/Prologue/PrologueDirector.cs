@@ -1,0 +1,564 @@
+using System;
+using System.Collections.Generic;
+using Sightless.CameraRig;
+using Sightless.Combat;
+using Sightless.Core;
+using Sightless.Dialogue;
+using Sightless.Enemies;
+using Sightless.Player;
+using UnityEngine;
+
+namespace Sightless.Prologue
+{
+    /// <summary>
+    /// The Prologue scene's glue (LD-01): feeds what happens in the scene to <see cref="PrologueBeatModel"/> and carries out
+    /// the <see cref="PrologueCommand"/>s it answers with. It decides nothing itself.
+    /// <list type="bullet">
+    /// <item>In: the Disciple's feet, <see cref="CombatDirector"/> events (Tell 1, Stagger, Counter, death, hit, early press,
+    /// reflected darts), the Spearman's pull through, <see cref="PlayerHealth"/> events (health, drink, death, respawn) and the
+    /// end of the box sequences it started.</item>
+    /// <item>Out: dialogue, walls, the camera hold, the Elder, the enemies (held, shown, reset, Tell 1 preview), the combo
+    /// hold, the weapon CALLs, health / Tea, sounds, the beat 8 scene and the end screen.</item>
+    /// <item>Respawn point: it is the <see cref="IRespawnOverride"/> of <see cref="PlayerHealth"/> (the beat's point).</item>
+    /// <item>Dialogue queue (Q10): a Prologue sequence never replaces another one that is playing (it waits), except P7-04
+    /// over P7-02; one replaced by something else (a hint showing a line again) counts as ended, so no beat waits forever.</item>
+    /// </list>
+    /// </summary>
+    [DefaultExecutionOrder(45)] // after PlayerHealth (40), before the CombatDirector (100)
+    [DisallowMultipleComponent]
+    public sealed class PrologueDirector : MonoBehaviour, IRespawnOverride
+    {
+        /// <summary>One arena's invisible walls.</summary>
+        [Serializable]
+        public struct ArenaWalls
+        {
+            /// <summary>The arena.</summary>
+            public PrologueArena arena;
+            /// <summary>Parent of its two wall colliders; active = locked.</summary>
+            public GameObject walls;
+        }
+
+        /// <summary>The Prologue's own sounds (placeholders, LD-01 spec H).</summary>
+        [Serializable]
+        public struct Sounds
+        {
+            /// <summary>Alarm bell.</summary>
+            public AudioClip bell;
+            /// <summary>Wood cracking.</summary>
+            public AudioClip beamCrack;
+            /// <summary>Beam landing.</summary>
+            public AudioClip beamFall;
+            /// <summary>Hit taken (the ordinary one).</summary>
+            public AudioClip hitTaken;
+            /// <summary>Flute.</summary>
+            public AudioClip flute;
+            /// <summary>The cut.</summary>
+            public AudioClip slash;
+            /// <summary>The Elder falling.</summary>
+            public AudioClip elderFall;
+        }
+
+        [SerializeField] private PrologueConfig config;
+        [Tooltip("Positions of the beats (edit here to move a trigger, a respawn point, an Elder spot).")]
+        [SerializeField] private PrologueLayout layout = PrologueLayout.Default;
+
+        [Header("Systems")]
+        [SerializeField] private CombatDirector combat;
+        [SerializeField] private DialogueRunner runner;
+        [SerializeField] private PlayerHealth health;
+        [Tooltip("The Disciple (feet = its transform).")]
+        [SerializeField] private Transform player;
+        [OptionalReference]
+        [SerializeField] private PlayerMotor motor;
+        [OptionalReference]
+        [SerializeField] private DialogueHints hints;
+        [OptionalReference]
+        [SerializeField] private CombatCallouts callouts;
+        [OptionalReference]
+        [SerializeField] private GameCamera gameCamera;
+        [OptionalReference]
+        [SerializeField] private ElderActor elder;
+        [OptionalReference]
+        [SerializeField] private PrologueEndScreen endScreen;
+
+        [Header("Enemies")]
+        [SerializeField] private RhythmEnemy saber;
+        [SerializeField] private RhythmEnemy spearman;
+        [SerializeField] private RhythmEnemy dartThrower;
+        [SerializeField] private RhythmEnemy banditLeft;
+        [SerializeField] private RhythmEnemy banditRight;
+
+        [Header("Scene objects")]
+        [SerializeField] private ArenaWalls[] arenaWalls = new ArenaWalls[0];
+        [Tooltip("The Sect Leader (placeholder block), hidden until beat 8.")]
+        [OptionalReference]
+        [SerializeField] private GameObject sectLeader;
+        [Tooltip("The fallen beam (placeholder), hidden until it falls.")]
+        [OptionalReference]
+        [SerializeField] private GameObject beam;
+        [Tooltip("The cut (placeholder red block), flashed in beat 8.")]
+        [OptionalReference]
+        [SerializeField] private GameObject slashFlash;
+        [SerializeField, Min(0.01f)] private float slashFlashSeconds = 0.15f;
+        [Tooltip("The Disciple's body, laid down when it falls in beat 8.")]
+        [OptionalReference]
+        [SerializeField] private Transform discipleBody;
+
+        [Header("Sounds")]
+        [OptionalReference]
+        [SerializeField] private AudioSource sfx;
+        [SerializeField] private Sounds sounds;
+
+        private PrologueBeatModel _model;
+        private readonly List<PrologueCommand> _commands = new List<PrologueCommand>();
+        private readonly List<PrologueCommand> _queue = new List<PrologueCommand>();
+        private readonly Dictionary<PrologueEnemy, Vector3> _spawns = new Dictionary<PrologueEnemy, Vector3>();
+        private string _playing;
+        private bool _startingOwn;
+        private bool _executing;
+        private bool _comboHeld;
+        private bool _locked;
+        private bool _saberWasStaggered;
+        private float _slashUntil = float.NegativeInfinity;
+        private Func<bool> _comboHold;
+        private Func<bool> _controlLock;
+        private Spearman _spear;
+
+        /// <summary>The beat machine (valid after Awake).</summary>
+        public PrologueBeatModel Model => _model;
+        /// <summary>The layout in use.</summary>
+        public PrologueLayout Layout => layout;
+        /// <summary>The Prologue sequence playing now (its key), or null.</summary>
+        public string PlayingKey => _playing;
+        /// <summary>Sequences waiting for the box.</summary>
+        public int QueuedSequences => _queue.Count;
+
+        private PrologueSettings Settings => config != null ? config.Settings : PrologueSettings.Default;
+        private double Now => combat != null && combat.Clock != null ? combat.Clock.Now : Time.timeAsDouble;
+
+        private void Awake()
+        {
+            if (combat == null || runner == null || health == null || player == null)
+                Debug.LogError("[Prologue] combat, runner, health and player must be assigned.", this);
+            var clock = new FuncClock(() => Now);
+            _model = new PrologueBeatModel(clock, Settings, layout);
+            foreach (PrologueEnemy e in PrologueEnums.AllEnemies)
+            {
+                RhythmEnemy enemy = EnemyOf(e);
+                if (enemy != null) _spawns[e] = enemy.transform.position;
+            }
+            _spear = spearman as Spearman;
+            _comboHold = () => _comboHeld;
+            _controlLock = () => _locked;
+        }
+
+        private void OnEnable()
+        {
+            if (health != null)
+            {
+                health.SetRespawnOverride(this);
+                health.AddControlLock(_controlLock);
+                health.HealthChanged += OnHealthChanged;
+                health.Drank += OnDrank;
+                health.Died += OnPlayerDied;
+                health.Respawned += OnRespawned;
+            }
+            if (combat != null)
+            {
+                combat.AddComboHold(_comboHold);
+                combat.Tell1Started += OnTell1;
+                combat.EnemyStaggered += OnStaggered;
+                combat.StrikeLanded += OnStrikeLanded;
+                combat.EnemyDied += OnEnemyDied;
+                combat.PlayerHit += OnPlayerHit;
+                combat.Judged += OnJudged;
+            }
+            if (runner != null)
+            {
+                runner.SequenceStarted += OnSequenceStarted;
+                runner.SequenceFinished += OnSequenceFinished;
+            }
+            if (_spear != null) _spear.PulledThrough += OnPulledThrough;
+        }
+
+        private void OnDisable()
+        {
+            if (health != null)
+            {
+                health.SetRespawnOverride(null);
+                health.RemoveControlLock(_controlLock);
+                health.HealthChanged -= OnHealthChanged;
+                health.Drank -= OnDrank;
+                health.Died -= OnPlayerDied;
+                health.Respawned -= OnRespawned;
+            }
+            if (combat != null)
+            {
+                combat.RemoveComboHold(_comboHold);
+                combat.Tell1Started -= OnTell1;
+                combat.EnemyStaggered -= OnStaggered;
+                combat.StrikeLanded -= OnStrikeLanded;
+                combat.EnemyDied -= OnEnemyDied;
+                combat.PlayerHit -= OnPlayerHit;
+                combat.Judged -= OnJudged;
+            }
+            if (runner != null)
+            {
+                runner.SequenceStarted -= OnSequenceStarted;
+                runner.SequenceFinished -= OnSequenceFinished;
+            }
+            if (_spear != null) _spear.PulledThrough -= OnPulledThrough;
+        }
+
+        private void Start()
+        {
+            _model.Start();
+            Execute();
+        }
+
+        private void Update() => Step();
+
+        /// <summary>One frame (Update; tests call it directly).</summary>
+        public void Step()
+        {
+            _model.Settings = Settings;
+            if (player != null) _model.OnFeet(player.position, motor == null || !motor.isActiveAndEnabled || motor.IsGrounded);
+            if (saber != null)
+            {
+                bool staggered = saber.isActiveAndEnabled && saber.IsStaggered;
+                if (_saberWasStaggered && !staggered) _model.OnStaggerEnded(PrologueEnemy.Saber);
+                _saberWasStaggered = staggered;
+            }
+            _model.Tick();
+            Execute();
+            if (slashFlash != null && slashFlash.activeSelf && Time.time >= _slashUntil) slashFlash.SetActive(false);
+        }
+
+        /// <summary>Starts beat <paramref name="beat"/> with the earlier ones done (debug keys).</summary>
+        public void JumpTo(int beat)
+        {
+            _model.JumpTo(beat);
+            Execute();
+        }
+
+        /// <inheritdoc />
+        public bool TryGetRespawnPoint(out Vector2 feet)
+        {
+            feet = _model != null ? _model.RespawnPoint : (Vector2)player.position;
+            return _model != null;
+        }
+
+        // ---------- events in ----------
+
+        private bool TryEnemy(object source, out PrologueEnemy e)
+        {
+            foreach (PrologueEnemy k in PrologueEnums.AllEnemies)
+            {
+                RhythmEnemy enemy = EnemyOf(k);
+                if (enemy != null && ReferenceEquals(enemy, source))
+                {
+                    e = k;
+                    return true;
+                }
+            }
+            e = default;
+            return false;
+        }
+
+        private void OnTell1(Tell1Info info)
+        {
+            if (TryEnemy(info.Source, out PrologueEnemy e)) Feed(() => _model.OnTell1(e));
+        }
+
+        private void OnStaggered(IStrikeTarget t)
+        {
+            if (TryEnemy(t, out PrologueEnemy e)) Feed(() => _model.OnStaggered(e));
+        }
+
+        private void OnStrikeLanded(IStrikeTarget t, StrikeOutcome o)
+        {
+            if (o.WasCounter && TryEnemy(t, out PrologueEnemy e)) Feed(() => _model.OnCounter(e));
+        }
+
+        private void OnEnemyDied(IStrikeTarget t)
+        {
+            if (TryEnemy(t, out PrologueEnemy e)) Feed(() => _model.OnEnemyDied(e));
+        }
+
+        private void OnPlayerHit(JudgementRecord r, int damage) => Feed(_model.OnPlayerHit);
+
+        private void OnJudged(JudgementRecord r)
+        {
+            if (r.Result == CombatResult.Whiff && r.Attack != null) Feed(_model.OnEarlyWhiff);
+            else if (r.Result == CombatResult.Perfect && dartThrower != null && ReferenceEquals(r.Source, dartThrower))
+                Feed(_model.OnDartsReflected);
+        }
+
+        private void OnPulledThrough(Spearman s) => Feed(_model.OnPulledThrough);
+        private void OnHealthChanged(int current, int max) => Feed(() => _model.OnHealthChanged(current, max));
+        private void OnDrank(DrinkOutcome o) => Feed(_model.OnDrank);
+        private void OnPlayerDied() => Feed(_model.OnPlayerDied);
+        private void OnRespawned(RespawnPlan plan) => Feed(_model.OnRespawned);
+
+        private void Feed(Action a)
+        {
+            if (_model == null) return;
+            a();
+            Execute();
+        }
+
+        // ---------- dialogue queue (Q10) ----------
+
+        private void OnSequenceStarted(IReadOnlyList<DialogueLine> lines)
+        {
+            if (_startingOwn || _playing == null) return;
+            string replaced = _playing; // something else took the box: count ours as ended
+            _playing = null;
+            _model.OnSequenceFinished(replaced);
+            Execute();
+        }
+
+        private void OnSequenceFinished()
+        {
+            if (_startingOwn) return;
+            string ended = _playing;
+            _playing = null;
+            if (ended != null) _model.OnSequenceFinished(ended);
+            PlayNextQueued();
+            Execute();
+        }
+
+        private void PlaySequence(in PrologueCommand c)
+        {
+            if (_playing != null && !c.Interrupt)
+            {
+                _queue.Add(c);
+                return;
+            }
+            string replaced = _playing;
+            StartOwn(c);
+            if (replaced != null) _model.OnSequenceFinished(replaced);
+        }
+
+        private void StartOwn(in PrologueCommand c)
+        {
+            _startingOwn = true;
+            try
+            {
+                var ids = new List<string>(c.Lines);
+                _playing = runner != null && runner.PlaySequence(ids) ? c.Key : null;
+            }
+            finally
+            {
+                _startingOwn = false;
+            }
+            if (_playing == null) _model.OnSequenceFinished(c.Key); // nothing to show: never wait for it
+        }
+
+        private void PlayNextQueued()
+        {
+            if (_playing != null || _queue.Count == 0) return;
+            PrologueCommand next = _queue[0];
+            _queue.RemoveAt(0);
+            StartOwn(next);
+        }
+
+        // ---------- commands out ----------
+
+        private void Execute()
+        {
+            if (_executing) return; // a command raised an event that fed the model: the loop below drains it
+            _executing = true;
+            try
+            {
+                for (int guard = 0; guard < 32; guard++)
+                {
+                    _commands.Clear();
+                    if (_model.Drain(_commands) == 0) return;
+                    foreach (PrologueCommand c in _commands) Run(c);
+                }
+            }
+            finally
+            {
+                _executing = false;
+            }
+        }
+
+        private void Run(in PrologueCommand c)
+        {
+            switch (c.Kind)
+            {
+                case PrologueCommandKind.PlaySequence: PlaySequence(c); break;
+                case PrologueCommandKind.PlayCall: if (runner != null) runner.PlayCall(c.Key); break;
+                case PrologueCommandKind.Sound: PlaySound(c.Sound); break;
+                case PrologueCommandKind.Walls: SetWalls(c.Arena, c.Flag); break;
+                case PrologueCommandKind.CameraHold:
+                    if (gameCamera != null) gameCamera.SetHold(layout.CameraFocus(c.Arena), Settings.cameraBlendSeconds);
+                    break;
+                case PrologueCommandKind.CameraRelease:
+                    if (gameCamera != null) gameCamera.SetHold(null, Settings.cameraBlendSeconds);
+                    break;
+                case PrologueCommandKind.ElderFollow: if (elder != null) elder.Follow(); break;
+                case PrologueCommandKind.ElderHold:
+                    if (elder != null) elder.Hold(c.Value, run: Mathf.Abs(elder.transform.position.x - c.Value) > 3f);
+                    break;
+                case PrologueCommandKind.ElderPlace: if (elder != null) elder.Place(c.Value); break;
+                case PrologueCommandKind.ElderPushBack: if (elder != null) elder.PushBack(c.Value); break;
+                case PrologueCommandKind.ElderFall: if (elder != null) elder.Fall(); break;
+                case PrologueCommandKind.ArmHits: if (hints != null) hints.ArmHits(c.Hint); break;
+                case PrologueCommandKind.ComboHold: _comboHeld = c.Flag; break;
+                case PrologueCommandKind.EnemyHeld: EnemyOf(c.Enemy)?.SetHeld(c.Flag); break;
+                case PrologueCommandKind.EnemyShow:
+                    RhythmEnemy shown = EnemyOf(c.Enemy);
+                    if (shown != null && shown.gameObject.activeSelf != c.Flag) shown.gameObject.SetActive(c.Flag);
+                    break;
+                case PrologueCommandKind.EnemyReset: ResetEnemy(c.Enemy, c.Flag); break;
+                case PrologueCommandKind.PreviewTell1: EnemyOf(c.Enemy)?.PlayTell1Preview(Now + c.Value); break;
+                case PrologueCommandKind.Callouts: if (callouts != null) callouts.enabled = c.Flag; break;
+                case PrologueCommandKind.SetHealth: if (health != null) health.SetHealthScripted(Mathf.RoundToInt(c.Value)); break;
+                case PrologueCommandKind.RefillTea: if (health != null) health.SetTeaCharges(Mathf.RoundToInt(c.Value)); break;
+                case PrologueCommandKind.RefillAll: if (health != null) health.RefillAll(); break;
+                case PrologueCommandKind.Shake: if (gameCamera != null) gameCamera.Shake(c.Shake); break;
+                case PrologueCommandKind.ShowBeam: if (beam != null) beam.SetActive(true); break;
+                case PrologueCommandKind.LockControls: _locked = c.Flag; break;
+                case PrologueCommandKind.SectLeader: if (sectLeader != null) sectLeader.SetActive(true); break;
+                case PrologueCommandKind.Slash:
+                    if (slashFlash != null)
+                    {
+                        slashFlash.SetActive(true);
+                        _slashUntil = Time.time + slashFlashSeconds;
+                    }
+                    break;
+                case PrologueCommandKind.DiscipleFall:
+                    if (discipleBody != null) discipleBody.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                    break;
+                case PrologueCommandKind.FadeToBlack: if (endScreen != null) endScreen.FadeToBlack(c.Value); break;
+                case PrologueCommandKind.MovePlayer: MovePlayer(c.Value); break;
+                case PrologueCommandKind.ResetForJump: ResetForJump(); break;
+                case PrologueCommandKind.End:
+                    Debug.Log("[Prologue] complete.", this);
+                    if (endScreen != null) endScreen.ShowEnd();
+                    break;
+            }
+        }
+
+        private RhythmEnemy EnemyOf(PrologueEnemy e)
+        {
+            switch (e)
+            {
+                case PrologueEnemy.Saber: return saber;
+                case PrologueEnemy.Spearman: return spearman;
+                case PrologueEnemy.DartThrower: return dartThrower;
+                case PrologueEnemy.BanditLeft: return banditLeft;
+                default: return banditRight;
+            }
+        }
+
+        private void ResetEnemy(PrologueEnemy e, bool held)
+        {
+            RhythmEnemy enemy = EnemyOf(e);
+            if (enemy == null) return;
+            enemy.SetHeld(held);
+            enemy.ResetToStart(_spawns.TryGetValue(e, out Vector3 p) ? p : enemy.transform.position);
+        }
+
+        private void SetWalls(PrologueArena arena, bool on)
+        {
+            foreach (ArenaWalls w in arenaWalls)
+                if (w.arena == arena && w.walls != null && w.walls.activeSelf != on) w.walls.SetActive(on);
+        }
+
+        /// <summary>True when the walls of <paramref name="arena"/> are on (tests, readout).</summary>
+        public bool WallsOn(PrologueArena arena)
+        {
+            foreach (ArenaWalls w in arenaWalls)
+                if (w.arena == arena && w.walls != null) return w.walls.activeSelf;
+            return false;
+        }
+
+        /// <summary>True while the beat holds new combos.</summary>
+        public bool HoldsCombos => _comboHeld;
+        /// <summary>True while beat 8 locks the controls.</summary>
+        public bool LocksControls => _locked;
+
+        private void PlaySound(PrologueSound s)
+        {
+            AudioClip clip = s switch
+            {
+                PrologueSound.Bell => sounds.bell,
+                PrologueSound.BeamCrack => sounds.beamCrack,
+                PrologueSound.BeamFall => sounds.beamFall,
+                PrologueSound.HitTaken => sounds.hitTaken,
+                PrologueSound.Flute => sounds.flute,
+                PrologueSound.Slash => sounds.slash,
+                _ => sounds.elderFall,
+            };
+            if (sfx != null && clip != null) sfx.PlayOneShot(clip);
+        }
+
+        private void MovePlayer(float x)
+        {
+            var feet = new Vector2(x, layout.groundFeetY);
+            if (motor != null && motor.isActiveAndEnabled && motor.Config != null) motor.Teleport(feet);
+            else if (player != null) player.position = feet;
+            if (gameCamera != null) gameCamera.CutToPlayer();
+        }
+
+        private void ResetForJump()
+        {
+            _queue.Clear();
+            _playing = null;
+            _startingOwn = true;
+            try
+            {
+                if (runner != null) runner.StopAll();
+            }
+            finally
+            {
+                _startingOwn = false;
+            }
+            foreach (PrologueArena a in PrologueEnums.AllArenas) SetWalls(a, false);
+            if (gameCamera != null)
+            {
+                gameCamera.SetHold(null, Settings.cameraBlendSeconds);
+                gameCamera.CutToPlayer();
+            }
+            _comboHeld = false;
+            _locked = false;
+            if (callouts != null) callouts.enabled = true;
+            if (sectLeader != null) sectLeader.SetActive(false);
+            if (beam != null) beam.SetActive(false);
+            if (slashFlash != null) slashFlash.SetActive(false);
+            if (elder != null) elder.StandUp();
+            if (discipleBody != null) discipleBody.localRotation = Quaternion.identity;
+            if (endScreen != null) endScreen.Clear();
+            if (combat != null) combat.CancelEnemyAttacks();
+        }
+
+        private void OnDrawGizmos()
+        {
+            PrologueLayout l = layout;
+            Gizmos.color = new Color(1f, 0.8f, 0.2f, 0.8f);
+            foreach (PrologueArena a in PrologueEnums.AllArenas)
+            {
+                float x = l.LockX(a);
+                Gizmos.DrawLine(new Vector3(x, 1f), new Vector3(x, 4f));
+            }
+            Gizmos.color = new Color(0.4f, 1f, 0.4f, 0.9f);
+            if (l.respawnX != null)
+                for (int i = 0; i < l.respawnX.Length; i++)
+                    Gizmos.DrawWireSphere(new Vector3(l.respawnX[i], l.groundFeetY + 0.3f), 0.3f);
+            Gizmos.color = new Color(1f, 0.3f, 0.3f, 0.9f);
+            foreach (float x in new[] { l.yardEndX, l.banditsX, l.beamX, l.gateX })
+                Gizmos.DrawLine(new Vector3(x, 1f), new Vector3(x, 6f));
+        }
+
+        /// <summary>A function as an <see cref="Sightless.Core.Timing.IGameClock"/>.</summary>
+        private sealed class FuncClock : Sightless.Core.Timing.IGameClock
+        {
+            private readonly Func<double> _now;
+            public FuncClock(Func<double> now) => _now = now;
+            public double Now => _now();
+        }
+    }
+}
