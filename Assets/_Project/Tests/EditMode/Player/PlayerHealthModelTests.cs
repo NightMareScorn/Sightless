@@ -233,5 +233,67 @@ namespace Sightless.Tests.Player
             Assert.AreEqual(DrinkOutcome.DeniedBusy, m.TryDrink(T + 1.0));
             Assert.AreEqual(2, m.TeaCharges);
         }
-    }
+    
+
+        // ---------- LD-01: scripted health (the Prologue's falling beam) ----------
+
+        [Test]
+        public void SetHealth_From100_Gives30()
+        {
+            PlayerHealthModel m = Make();
+
+            Assert.IsTrue(m.SetHealth(30));
+            Assert.AreEqual(30, m.Current);
+        }
+
+        [Test]
+        public void SetHealth_From20_RaisesTo30()
+        {
+            PlayerHealthModel m = Make();
+            m.Damage(80, T);
+
+            m.SetHealth(30);
+
+            Assert.AreEqual(30, m.Current);
+        }
+
+        [Test]
+        public void SetHealth_ZeroOrNegative_KeepsOne_NeverKills()
+        {
+            PlayerHealthModel m = Make();
+            int died = 0;
+            m.Died += () => died++;
+
+            m.SetHealth(0);
+            Assert.AreEqual(1, m.Current);
+            m.SetHealth(-50);
+            Assert.AreEqual(1, m.Current);
+            Assert.AreEqual(0, died);
+            Assert.IsFalse(m.IsDead);
+        }
+
+        [Test]
+        public void SetHealth_StopsARunningHeal()
+        {
+            PlayerHealthModel m = Make();
+            m.Damage(60, T);
+            m.TryDrink(T);
+
+            m.SetHealth(30);
+            m.Tick(T + 2.0);
+
+            Assert.IsFalse(m.IsHealing);
+            Assert.AreEqual(30, m.Current, "the drink does not keep healing after the beam");
+        }
+
+        [Test]
+        public void SetHealth_WhenDead_DoesNothing()
+        {
+            PlayerHealthModel m = Make();
+            m.Damage(MAX, T);
+
+            Assert.IsFalse(m.SetHealth(30));
+            Assert.AreEqual(0, m.Current);
+        }
+}
 }

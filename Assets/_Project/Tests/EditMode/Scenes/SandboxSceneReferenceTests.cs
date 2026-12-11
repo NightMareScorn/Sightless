@@ -16,16 +16,19 @@ namespace Sightless.Tests.Scenes
     /// Opens every scene in Scenes/Sandbox and fails when a Sightless component has an empty
     /// serialized <see cref="Object"/> reference. Added after InputProbe and CombatSandbox were both
     /// committed with unassigned references. Fields marked <see cref="OptionalReferenceAttribute"/>
-    /// are skipped.
+    /// are skipped. LD-01: the Prologue scene is scanned too.
     /// </summary>
     public class SandboxSceneReferenceTests
     {
         private const string SANDBOX_DIR = "Assets/_Project/Scenes/Sandbox";
+        private const string PROLOGUE = "Assets/_Project/Scenes/Prologue.unity";
 
         private static IEnumerable<string> SandboxScenes() =>
             AssetDatabase.FindAssets("t:Scene", new[] { SANDBOX_DIR })
                 .Select(AssetDatabase.GUIDToAssetPath)
                 .OrderBy(p => p, StringComparer.Ordinal);
+
+        private static IEnumerable<string> ScannedScenes() => SandboxScenes().Append(PROLOGUE);
 
         [TearDown]
         public void TearDown()
@@ -39,7 +42,7 @@ namespace Sightless.Tests.Scenes
             Assert.IsNotEmpty(SandboxScenes().ToList());
         }
 
-        [TestCaseSource(nameof(SandboxScenes))]
+        [TestCaseSource(nameof(ScannedScenes))]
         public void Scene_HasNoMissingSightlessReferences(string scenePath)
         {
             Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);

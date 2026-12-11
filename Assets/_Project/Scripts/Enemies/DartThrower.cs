@@ -152,9 +152,20 @@ namespace Sightless.Enemies
         private void MoveDarts(double now)
         {
             if (dartVisual == null || !_flight.IsActive) return;
-            Vector2 to = Position + Vector2.up * (BodyHeight * 0.5f);
+            Vector2 to = FlightEnd(_flightFrom);
             Vector2 from = _flightFrom + Vector2.up * (BodyHeight * 0.5f);
             dartVisual.position = Vector2.Lerp(from, to, (float)_flight.Progress(now));
+        }
+
+        /// <summary>
+        /// Where the reflected darts' picture ends for a Disciple (feet) at <paramref name="playerFeet"/>: the front edge
+        /// of the body (the side facing the Disciple), half the body high. Not the centre, so on a roof edge (LD-01 Prologue,
+        /// fix 1 C) the line stays above the roof. The timing still uses the centre distance.
+        /// </summary>
+        public Vector2 FlightEnd(Vector2 playerFeet)
+        {
+            float front = playerFeet.x < Position.x ? -BodyHalfWidth : BodyHalfWidth;
+            return Position + new Vector2(front, BodyHeight * 0.5f);
         }
     }
 }

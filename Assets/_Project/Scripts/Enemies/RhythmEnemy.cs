@@ -46,6 +46,14 @@ namespace Sightless.Enemies
         [Tooltip("Added to the rhythm's first delay, so two enemies can alternate.")]
         [SerializeField, Min(0f)] private float phaseOffsetSeconds;
 
+        [Tooltip("Tell 1 → T of the opener for this enemy only (s). 0 = the attack asset's lead time. The Prologue: 1.5 " +
+                 "(LD-01 spec E).")]
+        [SerializeField, Min(0f)] private float leadTimeOverrideSeconds;
+
+        [Tooltip("Out of the fight: plans no combo, takes no turn, cannot be struck (LD-01: Prologue enemies wait until " +
+                 "their beat; the right bandit of beat 6 while the Elder holds it). See SetHeld.")]
+        [SerializeField] private bool held;
+
         [Header("Body (for the Strike reach)")]
         [SerializeField, Min(0.05f)] private float bodyHalfWidth = 0.4f;
         [SerializeField, Min(0.1f)] private float bodyHeight = 1.8f;
@@ -82,6 +90,8 @@ namespace Sightless.Enemies
         private int _lastTell1 = -1;
         private int _lastTell2 = -1;
         private bool _started;
+        private ScheduledCue _previewCue;
+        private double _previewStart = double.NaN;
 
         /// <summary>An attack from this enemy was answered (Perfect or Partial).</summary>
         public event Action<JudgementRecord> Blocked;
@@ -102,6 +112,16 @@ namespace Sightless.Enemies
         protected double Now => combat != null && combat.Clock != null ? combat.Clock.Now : 0.0;
         /// <summary>Number of attacks registered and not yet judged.</summary>
         public int LiveAttackCount => _live.Count;
+
+        /// <summary>Tell 1 → T of the opener in use (s): the override when set, else the attack asset's.</summary>
+        public float LeadTimeSeconds => leadTimeOverrideSeconds > 0f ? leadTimeOverrideSeconds
+            : attack != null ? attack.LeadTimeSeconds : 0f;
+
+        /// <summary>True while out of the fight (<see cref="SetHeld"/>).</summary>
+        public bool IsHeld => held;
+
+        /// <summary>Start time of the Tell 1 preview still pending or sounding, or NaN (<see cref="PlayTell1Preview"/>).</summary>
+        public double Tell1PreviewStart => _previewStart;
 
         /// <summary>True during a Stagger.</summary>
         public bool IsStaggered => _vulnerability != null && _vulnerability.StateAt(Now) == VulnerabilityState.Staggered;
@@ -206,7 +226,7 @@ namespace Sightless.Enemies
             combat.Judged += OnJudged;
             combat.Answered += OnAnsweredRelay;
             combat.EnemyAttacksCancelled += OnAttacksCancelled;
-            combat.Register(this);
+            if (!held) combat.Register(this);
             if (_started) Respawn();
         }
 
@@ -216,6 +236,7 @@ namespace Sightless.Enemies
             combat.Judged -= OnJudged;
             combat.Answered -= OnAnsweredRelay;
             combat.EnemyAttacksCancelled -= OnAttacksCancelled;
+            CancelTell1Preview();
             LeaveFight();
         }
 
@@ -268,9 +289,61 @@ namespace Sightless.Enemies
                 return;
             }
             if (!_started || combat == null) return;
+            CancelTell1Preview();
             LeaveFight();
-            combat.Register(this);
+            if (!held) combat.Register(this);
             Respawn();
+        }
+
+        /// <summary>
+        /// Takes the enemy out of the fight (<paramref name="value"/> true) or brings it back (LD-01: Prologue enemies wait for
+        /// their beat; the Elder holds the right bandit of beat 6). Held: out of the target list (a Strike passes through)
+        /// and the turns, attacks coming and a Tell 1 preview cancelled, nothing planned. Released: back in, the rhythm
+        /// restarted from now (its first delay), and still subject to the combo holds. Health is kept.
+        /// </summary>
+        public void SetHeld(bool value)
+        {
+            if (held == value) return;
+            held = value;
+            if (combat == null || !isActiveAndEnabled) return;
+            if (held)
+            {
+                CancelTell1Preview();
+                LeaveFight();
+                return;
+            }
+            combat.Register(this);
+            if (!_started) return;
+            StartRhythm();
+            _planner.DelayUntil(combat.CombosHeldUntil);
+        }
+
+        /// <summary>
+        /// Plays this enemy's Tell 1 once at <paramref name="startTime"/> (game clock) without attacking (LD-01, GDD 5.2: the
+        /// first meeting of each enemy type, before the Elder's TEACH lines). Same pan and distance as a real Tell 1, but
+        /// no attack is registered (it cannot hit, nothing to answer) and <see cref="CombatDirector.Tell1Started"/> is not
+        /// raised (no CALL). Cancelled if the enemy is disabled, held, or reset first. Returns the start time.
+        /// </summary>
+        public double PlayTell1Preview(double startTime)
+        {
+            CancelTell1Preview();
+            if (attack == null || combat == null) return startTime;
+            Transform player = combat.Player;
+            Vector2 offset = player != null ? (Vector2)(transform.position - player.position) : Vector2.right;
+            AudioCueScheduler scheduler = combat.Scheduler;
+            if (scheduler != null)
+                _previewCue = scheduler.Schedule(VariantPicker.Pick(attack.Tell1Clips, ref _lastTell1, (float)_rng.NextDouble()),
+                    startTime, TellMix(offset));
+            _previewStart = startTime;
+            Debug.Log($"[{GetType().Name}] {name}: Tell 1 preview at {startTime - Now:0.00} s (no attack).", this);
+            return startTime;
+        }
+
+        private void CancelTell1Preview()
+        {
+            if (_previewCue.IsValid && combat != null && combat.Scheduler != null) combat.Scheduler.Cancel(_previewCue);
+            _previewCue = default;
+            _previewStart = double.NaN;
         }
 
         /// <summary>Full health, no window, rhythm restarted from now (enabled again after death or despawn).</summary>
@@ -284,7 +357,7 @@ namespace Sightless.Enemies
 
         private void StartRhythm()
         {
-            _planner = new ComboPlanner(rhythm.GapsSeconds(), rhythm.ComboIntervalSeconds, attack.LeadTimeSeconds,
+            _planner = new ComboPlanner(rhythm.GapsSeconds(), rhythm.ComboIntervalSeconds, LeadTimeSeconds,
                 rhythm.ScheduleAheadSeconds);
             _planner.Start(Now + rhythm.FirstActiveDelaySeconds + phaseOffsetSeconds);
         }
@@ -294,6 +367,8 @@ namespace Sightless.Enemies
             if (_planner == null) return;
             _vulnerability.Settings = profile.Windows; // live tuning
             double now = Now;
+            if (!double.IsNaN(_previewStart) && now > _previewStart + 2.0) _previewStart = double.NaN; // long over
+            if (held) return;
             AnnounceTell1s(now);
             CaptureAimPoints(now);
             if (_vulnerability.StateAt(now) == VulnerabilityState.Staggered || !CanStartCombo) return;
@@ -395,31 +470,21 @@ namespace Sightless.Enemies
             Transform player = combat.Player;
             Vector2 offset = player != null ? (Vector2)(transform.position - player.position) : Vector2.right;
             CombatSide side = CombatSides.FromOffset(offset.x);
-
-            CombatAudioConfig cfg = combat.AudioConfig;
-            SpatialAudioSettings spatial = cfg != null ? cfg.Spatial : SpatialAudioSettings.GddDefault;
-            float dx = cfg != null && cfg.SwapStereo ? -offset.x : offset.x;
-            int sideSign = (int)side * (cfg != null && cfg.SwapStereo ? -1 : 1);
+            float lead = LeadTimeSeconds;
 
             AudioCueScheduler scheduler = combat.Scheduler;
             var cues = new AttackCues { IsLastHit = p.IsLastHit };
             if (scheduler != null)
             {
                 if (p.PlaysTell1)
-                {
-                    CueMix tell1 = CueSpatializer.ForEnemy(dx, offset.magnitude, sideSign, spatial, attack.TellVolumeDb,
-                        AttackDefinition.RandomPitch(attack.PitchVariation, _rng), attack.MinTellLowPassHz);
                     cues.Tell1 = scheduler.Schedule(VariantPicker.Pick(attack.Tell1Clips, ref _lastTell1, (float)_rng.NextDouble()),
-                        p.ActiveTime - attack.LeadTimeSeconds, tell1);
-                }
-                CueMix tell2 = CueSpatializer.ForEnemy(dx, offset.magnitude, sideSign, spatial, attack.TellVolumeDb,
-                    AttackDefinition.RandomPitch(attack.PitchVariation, _rng), attack.MinTellLowPassHz);
+                        p.ActiveTime - lead, TellMix(offset));
                 cues.Tell2 = scheduler.Schedule(VariantPicker.Pick(attack.Tell2Clips, ref _lastTell2, (float)_rng.NextDouble()),
-                    p.ActiveTime - attack.Tell2OffsetSeconds, tell2);
+                    p.ActiveTime - attack.Tell2OffsetSeconds, TellMix(offset));
             }
             if (p.PlaysTell1)
             {
-                double tell1Start = cues.Tell1.IsValid ? cues.Tell1.StartTime : p.ActiveTime - attack.LeadTimeSeconds;
+                double tell1Start = cues.Tell1.IsValid ? cues.Tell1.StartTime : p.ActiveTime - lead;
                 cues.Tell1Key = _tell1s.Add(tell1Start, new Tell1Info(this, attack.ToSpec(), side, tell1Start));
             }
             int facing = -(int)side; // toward the player, fixed for this attack
@@ -428,6 +493,17 @@ namespace Sightless.Enemies
                 () => IsInReachAt(registered, PlayerCenterX));
             _attackFacing[registered] = facing;
             _live.Add(registered, cues);
+        }
+
+        /// <summary>Pan, distance and pitch of one tell from an enemy at <paramref name="offset"/> from the player (GDD 3.3).</summary>
+        private CueMix TellMix(Vector2 offset)
+        {
+            CombatAudioConfig cfg = combat.AudioConfig;
+            SpatialAudioSettings spatial = cfg != null ? cfg.Spatial : SpatialAudioSettings.GddDefault;
+            float dx = cfg != null && cfg.SwapStereo ? -offset.x : offset.x;
+            int sideSign = (int)CombatSides.FromOffset(offset.x) * (cfg != null && cfg.SwapStereo ? -1 : 1);
+            return CueSpatializer.ForEnemy(dx, offset.magnitude, sideSign, spatial, attack.TellVolumeDb,
+                AttackDefinition.RandomPitch(attack.PitchVariation, _rng), attack.MinTellLowPassHz);
         }
 
         private void OnJudged(JudgementRecord r)

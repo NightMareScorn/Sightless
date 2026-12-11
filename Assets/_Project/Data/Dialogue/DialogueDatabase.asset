@@ -24,6 +24,17 @@ MonoBehaviour:
       condition: 0
       amount: 0
     choiceLabels: []
+  - id: P0-02
+    speaker: 0
+    mode: 2
+    text: You have to defeat it first.
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
   - id: P1-01
     speaker: 0
     mode: 0
@@ -280,7 +291,7 @@ MonoBehaviour:
   - id: P7-01
     speaker: 0
     mode: 0
-    text: The roof! Look out!
+    text: "The gate is just ahead. Once we are through, we run, and we do not look\u2014"
     locksControls: 0
     hint:
       present: 0
@@ -314,6 +325,17 @@ MonoBehaviour:
     speaker: 0
     mode: 0
     text: Better. Stay close to me.
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: P7-05
+    speaker: 0
+    mode: 0
+    text: Child! That was meant for me.
     locksControls: 0
     hint:
       present: 0
@@ -358,7 +380,7 @@ MonoBehaviour:
     speaker: 2
     mode: 0
     text: That night, the sect fell.
-    locksControls: 1
+    locksControls: 0
     hint:
       present: 0
       action: 0
@@ -369,7 +391,7 @@ MonoBehaviour:
     speaker: 2
     mode: 0
     text: One student still breathed.
-    locksControls: 1
+    locksControls: 0
     hint:
       present: 0
       action: 0

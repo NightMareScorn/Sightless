@@ -17,7 +17,8 @@ namespace Sightless.EditorTools
     /// chr_disciple_idle.png and the DEV-02 tile_greybox.png), so existing references keep working.
     /// Slicing uses the Sprite Editor data provider API (<c>TextureImporter.spritesheet</c> is
     /// deprecated); sprites are named <c>&lt;file&gt;_&lt;i&gt;</c>, row-major from the top-left, and
-    /// keep their sprite IDs across reimports so animation clips and tiles stay linked.
+    /// keep their sprite IDs across reimports so animation clips and tiles stay linked. In a <c>tile_</c> sheet a fully
+    /// transparent cell gets no sprite (ART-06 props sheet); the other cells keep their index in the name.
     /// </summary>
     public sealed class PixelArtImportPostprocessor : AssetPostprocessor
     {
@@ -81,7 +82,11 @@ namespace Sightless.EditorTools
             if (rule.HasValue && !multiple) settings.spriteAlignment = (int)rule.Value.Alignment;
             importer.SetTextureSettings(settings);
 
-            if (multiple) Slice(importer, file, width, height, rule.Value);
+            if (multiple)
+            {
+                bool[] empty = rule.Value.Prefix == "tile_" ? EmptyCells(assetPath, rule.Value.Cell) : null;
+                Slice(importer, file, width, height, rule.Value, empty);
+            }
         }
 
         private static SheetRule? FindRule(string file)
@@ -91,7 +96,7 @@ namespace Sightless.EditorTools
             return null;
         }
 
-        private static void Slice(TextureImporter importer, string file, int width, int height, SheetRule rule)
+        private static void Slice(TextureImporter importer, string file, int width, int height, SheetRule rule, bool[] empty)
         {
             var factory = new SpriteDataProviderFactories();
             factory.Init();
@@ -102,12 +107,13 @@ namespace Sightless.EditorTools
                 .GroupBy(r => r.name).ToDictionary(g => g.Key, g => g.First());
 
             int cols = width / rule.Cell, rows = height / rule.Cell;
+            bool changed = false;
             Vector2 pivot = rule.Alignment == SpriteAlignment.BottomCenter ? new Vector2(0.5f, 0f) : new Vector2(0.5f, 0.5f);
             var rects = new List<SpriteRect>(cols * rows);
-            bool changed = existing.Count != cols * rows;
             for (int row = 0; row < rows; row++)
             for (int col = 0; col < cols; col++)
             {
+                if (empty != null && empty[row * cols + col]) continue;
                 string name = $"{file}_{row * cols + col}";
                 var rect = new Rect(col * rule.Cell, height - (row + 1) * rule.Cell, rule.Cell, rule.Cell);
                 if (!existing.TryGetValue(name, out SpriteRect sr))
@@ -123,12 +129,49 @@ namespace Sightless.EditorTools
                 rects.Add(sr);
             }
 
+            if (existing.Count != rects.Count) changed = true;
             if (!changed) return;
 
             provider.SetSpriteRects(rects.ToArray());
             var names = provider.GetDataProvider<ISpriteNameFileIdDataProvider>();
             names?.SetNameFileIdPairs(rects.Select(r => new SpriteNameFileIdPair(r.name, r.spriteID)).ToList());
             provider.Apply();
+        }
+
+        /// <summary>
+        /// Which cells (row-major from the top-left) of the PNG at <paramref name="path"/> are fully transparent; null when it
+        /// cannot be decoded (then every cell is sliced).
+        /// </summary>
+        private static bool[] EmptyCells(string path, int cell)
+        {
+            var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            try
+            {
+                if (!tex.LoadImage(File.ReadAllBytes(path))) return null;
+                int cols = tex.width / cell, rows = tex.height / cell;
+                Color32[] px = tex.GetPixels32();
+                var empty = new bool[cols * rows];
+                for (int row = 0; row < rows; row++)
+                for (int col = 0; col < cols; col++)
+                {
+                    bool clear = true;
+                    // Texture rows start at the bottom; sheet rows at the top.
+                    int y0 = tex.height - (row + 1) * cell;
+                    for (int y = y0; y < y0 + cell && clear; y++)
+                    for (int x = col * cell; x < (col + 1) * cell; x++)
+                        if (px[y * tex.width + x].a != 0) { clear = false; break; }
+                    empty[row * cols + col] = clear;
+                }
+                return empty;
+            }
+            catch (IOException)
+            {
+                return null;
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(tex);
+            }
         }
 
         /// <summary>Reads width and height from the PNG IHDR chunk (bytes 16-23, big-endian).</summary>

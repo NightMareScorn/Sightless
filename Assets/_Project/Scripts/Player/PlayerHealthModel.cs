@@ -182,6 +182,19 @@ namespace Sightless.Player
             SetCurrent(Current + amount);
         }
 
+        /// <summary>
+        /// Sets health to <paramref name="value"/> at once, whatever it was (a scripted event: the Prologue's falling beam,
+        /// LD-01 spec E beat 7). Kept within 1..Max, so it never kills; a running heal is dropped. No effect when dead.
+        /// Returns false then.
+        /// </summary>
+        public bool SetHealth(int value)
+        {
+            if (IsDead) return false;
+            StopHealing();
+            SetCurrent(Math.Max(1, Math.Min(Max, value)));
+            return true;
+        }
+
         /// <summary>Full health, no heal running (respawn).</summary>
         public void RestoreFull()
         {

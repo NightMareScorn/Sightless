@@ -11,6 +11,11 @@ namespace Sightless.Player
         RoomEntry,
         /// <summary>Died in a boss room: the Shrine before the boss door (DEV-12). Not built yet: acts as <see cref="RoomEntry"/>.</summary>
         BossShrine,
+        /// <summary>
+        /// A point given by the level (the Prologue, GDD 5.2; LD-01 spec F): moved there, full health, Tea refilled, no
+        /// charge used, the room not reset (the level resets its own enemies).
+        /// </summary>
+        Checkpoint,
     }
 
     /// <summary>The respawn decided at the moment of death.</summary>
@@ -23,7 +28,9 @@ namespace Sightless.Player
         /// <summary>True when the respawn uses a Tea charge.</summary>
         public bool ConsumesTea => Kind == RespawnKind.InPlace;
         /// <summary>True when the room is reset (enemies back at full health where they started).</summary>
-        public bool ResetsRoom => Kind != RespawnKind.InPlace;
+        public bool ResetsRoom => Kind == RespawnKind.RoomEntry || Kind == RespawnKind.BossShrine;
+        /// <summary>True when Tea is refilled to its maximum (a <see cref="RespawnKind.Checkpoint"/>).</summary>
+        public bool RefillsTea => Kind == RespawnKind.Checkpoint;
         /// <summary>True when the player is moved (not for an in-place respawn after an enemy hit).</summary>
         public readonly bool Moves;
 
@@ -58,5 +65,8 @@ namespace Sightless.Player
                 ? new RespawnPlan(RespawnKind.InPlace, safePoint, true)
                 : new RespawnPlan(RespawnKind.InPlace, deathPoint, false);
         }
+
+        /// <summary>A respawn at <paramref name="point"/> given by the level (the Prologue): no penalty, Tea refilled.</summary>
+        public static RespawnPlan Checkpoint(Vector2 point) => new RespawnPlan(RespawnKind.Checkpoint, point, true);
     }
 }

@@ -34,6 +34,11 @@ namespace Sightless.Enemies
         private IncomingAttack _pulledThrough;
         private int _facing = -1;
 
+        /// <summary>
+        /// A Perfect Dodge was pulled through and out behind this Spearman (the Prologue's "Behind him! Strike!", LD-01).
+        /// </summary>
+        public event System.Action<Spearman> PulledThrough;
+
         /// <summary>1 facing right, -1 facing left (frozen during a Stagger: its back is to the player).</summary>
         public int Facing => _facing;
 
@@ -52,7 +57,9 @@ namespace Sightless.Enemies
             Debug.Log(distance > 0f
                 ? $"[Spearman] {name}: roll sent through and behind ({distance:0.0} u)."
                 : $"[Spearman] {name}: Perfect Dodge, normal roll (away, farther than {maxPullDistance:0.#} u, or in the air).", this);
-            if (distance > 0f) _pulledThrough = r.Attack;
+            if (distance <= 0f) return;
+            _pulledThrough = r.Attack;
+            PulledThrough?.Invoke(this);
         }
 
         /// <summary>A roll pulled through the Spearman answers its thrust wherever it ends up (GDD 5.6).</summary>

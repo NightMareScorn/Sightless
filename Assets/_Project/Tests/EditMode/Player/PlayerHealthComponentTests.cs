@@ -405,6 +405,168 @@ namespace Sightless.Tests.Player
             Assert.IsFalse(_director.IsPlayerInvulnerable);
         }
 
+        // ---------- LD-01: checkpoint respawn (the Prologue), scripted health, camera shake ----------
+
+        private sealed class FixedPoint : IRespawnOverride
+        {
+            public Vector2 Point;
+            public bool Gives = true;
+
+            public bool TryGetRespawnPoint(out Vector2 feet)
+            {
+                feet = Point;
+                return Gives;
+            }
+        }
+
+        [Test]
+        public void Override_DeathRespawnsAtItsPoint_FullHealth_TeaRefilled_RoomNotReset()
+        {
+            _health.SetRespawnOverride(new FixedPoint { Point = new Vector2(61f, 1f) });
+            _player.transform.position = new Vector3(70f, 1f, 0f);
+            _health.SetTeaCharges(0);
+            _saber.Health.TakeDamage(15);
+
+            _health.TakeDamage(100, T);
+            At(T + 1.0);
+
+            Assert.AreEqual(new Vector2(61f, 1f), (Vector2)_player.transform.position);
+            Assert.AreEqual(100, _health.Model.Current);
+            Assert.AreEqual(2, _health.Model.TeaCharges, "Tea back to 2");
+            Assert.AreEqual(_saber.Health.Max - 15, _saber.Health.Current, "the room is not reset: the level resets its own");
+        }
+
+        [Test]
+        public void Override_WithTeaLeft_UsesNoCharge()
+        {
+            _health.SetRespawnOverride(new FixedPoint { Point = new Vector2(61f, 1f) });
+            _health.SetTeaCharges(1);
+
+            _health.TakeDamage(100, T);
+            At(T + 1.0);
+
+            Assert.AreEqual(2, _health.Model.TeaCharges);
+            Assert.AreEqual(RespawnKind.Checkpoint, _health.Life.PendingRespawn.Kind);
+        }
+
+        [Test]
+        public void Override_GivingNoPoint_FallsBackToTheNormalRule()
+        {
+            _health.SetRespawnOverride(new FixedPoint { Gives = false });
+            _player.transform.position = new Vector3(2f, 0f, 0f);
+
+            _health.TakeDamage(100, T);
+            At(T + 1.0);
+
+            Assert.AreEqual(1, _health.Model.TeaCharges, "in place, one charge used");
+            Assert.AreEqual(2f, _player.transform.position.x, 1e-5f);
+        }
+
+        [Test]
+        public void Override_KeepsTheDeathTime_Invulnerability_AndTheEnemyHold()
+        {
+            _health.SetRespawnOverride(new FixedPoint { Point = new Vector2(61f, 1f) });
+
+            _health.TakeDamage(100, T);
+
+            Assert.AreEqual(T + 2.5, _director.CombosHeldUntil, EPS);
+            At(T + 1.0);
+            _clock.Now = T + 3.99;
+            Assert.IsTrue(_health.IsInvulnerable);
+        }
+
+        [Test]
+        public void SetHealthScripted_WhileInvulnerable_StillSets30_AndNeverKills()
+        {
+            _health.TakeDamage(100, T);
+            At(T + 1.0); // respawned, invulnerable for 3 s
+            Assert.IsTrue(_health.IsInvulnerable);
+
+            Assert.IsTrue(_health.SetHealthScripted(30));
+            Assert.AreEqual(30, _health.Model.Current);
+            Assert.AreEqual(LifeState.Alive, _health.Life.State);
+
+            _health.SetHealthScripted(0);
+            Assert.AreEqual(1, _health.Model.Current, "never kills");
+            Assert.AreEqual(LifeState.Alive, _health.Life.State);
+        }
+
+        [Test]
+        public void SetHealthScripted_From20_Gives30()
+        {
+            _health.TakeDamage(80, T);
+
+            _health.SetHealthScripted(30);
+
+            Assert.AreEqual(30, _health.Model.Current);
+        }
+
+        [Test]
+        public void SetHealthScripted_WhileDying_IsIgnored()
+        {
+            _health.TakeDamage(100, T);
+
+            Assert.IsFalse(_health.SetHealthScripted(30));
+        }
+
+        private GameCamera AddCamera()
+        {
+            var cam = Make("Camera", 0f).AddComponent<GameCamera>();
+            Assign(cam, "config", Load<CameraConfig>("Config/CameraConfig.asset"));
+            Assign(_health, "gameCamera", cam);
+            return cam;
+        }
+
+        [Test]
+        public void EnemyHitThatTakesHealth_ShakesHit()
+        {
+            GameCamera cam = AddCamera();
+            _director.Resolver.RegisterAttack(SABER, CombatSide.Left, T + 0.5);
+            _clock.Now = T + 1.0;
+            _director.Resolver.Tick();
+
+            Assert.AreEqual(1, cam.ShakeCount);
+            Assert.AreEqual(ShakeKind.Hit, cam.LastShake);
+            Assert.IsTrue(cam.IsShaking);
+        }
+
+        [Test]
+        public void HitWhileInvulnerable_DoesNotShake()
+        {
+            GameCamera cam = AddCamera();
+            _health.TakeDamage(100, T);
+            At(T + 1.0); // invulnerable
+
+            _director.Resolver.RegisterAttack(SABER, CombatSide.Left, T + 1.5);
+            _clock.Now = T + 2.0;
+            _director.Resolver.Tick();
+
+            Assert.AreEqual(0, cam.ShakeCount);
+        }
+
+        [Test]
+        public void Counter_ShakesCounter_OrdinaryStrike_DoesNot()
+        {
+            GameCamera cam = AddCamera();
+
+            _director.ReportStruck(_saber, new StrikeOutcome(10, false, VulnerabilityState.Opening));
+            Assert.AreEqual(0, cam.ShakeCount);
+            _director.ReportStruck(_saber, new StrikeOutcome(30, true, VulnerabilityState.Staggered));
+
+            Assert.AreEqual(ShakeKind.Counter, cam.LastShake);
+        }
+
+        [Test]
+        public void HazardAndDebugDamage_DoNotShake()
+        {
+            GameCamera cam = AddCamera();
+
+            _health.TouchHazard(HazardKind.Spikes, new Vector2(5f, 0f), T);
+            _health.TakeDamage(10, T + 2.0);
+
+            Assert.AreEqual(0, cam.ShakeCount);
+        }
+
         private GameObject Make(string name, float x, float y = 0f)
         {
             var go = new GameObject(name);

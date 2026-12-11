@@ -12,6 +12,11 @@ namespace Sightless.Dialogue
     /// (selected one framed in Gold), the CALL line without a box (outlined text; just above the box while the box is up,
     /// Q8), and the key icon right after the line that has one. A click on a CHOICE button answers it while the cursor is
     /// visible (Esc); no EventSystem, so Enter and the arrows stay dialogue keys. Colours from <see cref="HudPalette"/>.
+    /// <para>
+    /// With <c>systemRoot</c> / <c>systemText</c> assigned (the Prologue, LD-01 spec E beat 8), a System line is drawn
+    /// as white text in the middle of the screen with no box and no name (the black screen is the level's). Without
+    /// them, System lines stay in the box as before.
+    /// </para>
     /// </summary>
     [DefaultExecutionOrder(200)]
     [DisallowMultipleComponent]
@@ -26,6 +31,13 @@ namespace Sightless.Dialogue
         [SerializeField] private GameObject box;
         [SerializeField] private Text nameText;
         [SerializeField] private Text bodyText;
+
+        [Header("System lines (optional)")]
+        [Tooltip("Optional: shown instead of the box for a System line (centred white text, no box, no name).")]
+        [OptionalReference]
+        [SerializeField] private GameObject systemRoot;
+        [OptionalReference]
+        [SerializeField] private Text systemText;
 
         [Header("CALL")]
         [SerializeField] private RectTransform callRoot;
@@ -56,7 +68,11 @@ namespace Sightless.Dialogue
             DialogueSequence s = runner.Sequence;
             DialogueLine line = s.Current;
 
-            bool boxUp = line != null;
+            bool systemUp = line != null && systemRoot != null && line.Speaker == DialogueSpeakerId.System;
+            if (systemRoot != null && systemRoot.activeSelf != systemUp) systemRoot.SetActive(systemUp);
+            if (systemUp && systemText != null) systemText.text = s.VisibleText(now);
+
+            bool boxUp = line != null && !systemUp;
             if (box != null && box.activeSelf != boxUp) box.SetActive(boxUp);
             if (boxUp)
             {
