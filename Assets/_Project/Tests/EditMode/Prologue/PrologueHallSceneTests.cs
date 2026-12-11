@@ -66,7 +66,7 @@ namespace Sightless.Tests.Prologue
 
         private bool Sent(System.Func<PrologueCommand, bool> match) => _log.Any(e => match(e.c));
 
-        /// <summary>Into the hall (Ctrl + 7 puts the feet at 139, past the lock at 138).</summary>
+        /// <summary>Into the hall (Shift + 7 / JumpTo(7) puts the feet at 139, past the lock at 138).</summary>
         private List<PrologueCommand> EnterHall()
         {
             _m.JumpTo(7);
@@ -198,7 +198,7 @@ namespace Sightless.Tests.Prologue
         }
 
         [Test]
-        public void CtrlSeven_MidScene_StartsItOver()
+        public void JumpToSeven_MidScene_StartsItOver()
         {
             EnterHall();
             _m.OnElderLeadArrived();

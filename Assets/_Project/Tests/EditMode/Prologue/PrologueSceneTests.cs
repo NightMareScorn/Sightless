@@ -218,6 +218,26 @@ namespace Sightless.Tests.Prologue
         }
 
         [Test]
+        public void DebugKeys_OnTheDirector_ReadoutOn_EnabledInTheScene()
+        {
+            var debug = One<PrologueDebug>();
+
+            Assert.IsTrue(debug.enabled && debug.gameObject.activeInHierarchy);
+            Assert.AreSame(One<PrologueDirector>(), Field(debug, "director"));
+            Assert.IsTrue((bool)Field(debug, "showReadout"), "the readout shows without switching anything on");
+        }
+
+        [TestCase(true, 1, true)]
+        [TestCase(true, 8, true)]
+        [TestCase(false, 4, false)] // a digit alone does nothing (no Ctrl: the Editor takes Ctrl + digit)
+        [TestCase(true, 9, false)]
+        [TestCase(true, 0, false)]
+        public void DebugJump_ShiftPlusOneToEight(bool shift, int digit, bool jumps)
+        {
+            Assert.AreEqual(jumps, PrologueDebug.IsJump(shift, digit));
+        }
+
+        [Test]
         public void EightRespawnPoints_EachOnFloor()
         {
             PrologueDirector director = One<PrologueDirector>();

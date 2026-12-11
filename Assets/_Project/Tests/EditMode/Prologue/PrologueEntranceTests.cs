@@ -260,7 +260,7 @@ namespace Sightless.Tests.Prologue
         }
 
         [Test]
-        public void CtrlFour_SaberGone_SpearmanRunsIn_WallsOn()
+        public void JumpToFour_SaberGone_SpearmanRunsIn_WallsOn()
         {
             _m.Start();
             Take();

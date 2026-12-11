@@ -42,7 +42,7 @@ namespace Sightless.Prologue
     /// A death (beats 2–6) respawns at the beat's point (<see cref="RespawnPoint"/>, <see cref="PrologueRespawn"/>); after it,
     /// the beat's enemies are reset (the Saber / Spearman run in again) and the Elder calls P0-01; no TEACH, no preview, and
     /// lines said once stay said.
-    /// <see cref="JumpTo"/> starts any beat with the earlier ones done (debug keys Ctrl + 1…8).
+    /// <see cref="JumpTo"/> starts any beat with the earlier ones done (debug keys Shift + 1…8).
     /// </summary>
     public sealed class PrologueBeatModel
     {
