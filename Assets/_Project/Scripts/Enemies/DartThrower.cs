@@ -19,9 +19,11 @@ namespace Sightless.Enemies
     /// </summary>
     public sealed class DartThrower : RhythmEnemy
     {
-        [Tooltip("Placeholder for the darts in flight (debug only; optional).")]
+        [Tooltip("The darts in flight (ART-05: vfx_dart_flight, drawn pointing right; flipped when they fly left). Optional.")]
         [OptionalReference]
         [SerializeField] private Transform dartVisual;
+
+        private SpriteRenderer _dartRenderer;
 
         private DartReturnFlight _flight;
         private Vector2 _flightFrom;
@@ -155,7 +157,12 @@ namespace Sightless.Enemies
             Vector2 to = FlightEnd(_flightFrom);
             Vector2 from = _flightFrom + Vector2.up * (BodyHeight * 0.5f);
             dartVisual.position = Vector2.Lerp(from, to, (float)_flight.Progress(now));
+            if (_dartRenderer == null) _dartRenderer = dartVisual.GetComponent<SpriteRenderer>();
+            if (_dartRenderer != null) _dartRenderer.flipX = FliesLeft(from, to);
         }
+
+        /// <summary>True when darts going from <paramref name="from"/> to <paramref name="to"/> fly left (the sprite is flipped).</summary>
+        public static bool FliesLeft(Vector2 from, Vector2 to) => to.x < from.x;
 
         /// <summary>
         /// Where the reflected darts' picture ends for a Disciple (feet) at <paramref name="playerFeet"/>: the front edge

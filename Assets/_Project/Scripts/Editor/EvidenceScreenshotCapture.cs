@@ -391,6 +391,57 @@ namespace Sightless.EditorTools
             }
         }
 
+        /// <summary>
+        /// ART-05 Prologue props and VFX at 1280 × 720 in the built Prologue scene (edit mode, nothing saved; each strip shows
+        /// the frame the builder set, the flames each on another frame): the yard flames by the first fire source, the hall
+        /// after the crack (burnt beam on the floor, embers above it, flames by the columns) and the reflected darts flying
+        /// right then left (flipped). Batchmode entry:
+        /// <c>-executeMethod Sightless.EditorTools.EvidenceScreenshotCapture.CaptureArt05PrologueFromCommandLine</c>.
+        /// </summary>
+        public static void CaptureArt05PrologueFromCommandLine()
+        {
+            try
+            {
+                var scene = EditorSceneManager.OpenScene(PROLOGUE_SCENE, OpenSceneMode.Single);
+                PrologueDirector director = null;
+                foreach (GameObject root in scene.GetRootGameObjects())
+                    director = director != null ? director : root.GetComponentInChildren<PrologueDirector>(true);
+                if (director == null) throw new System.InvalidOperationException("Prologue scene incomplete.");
+                PrologueLayout layout = director.Layout;
+
+                Render("art-05-fire-yard.png", new Vector2(10f, 3f), 3f);
+
+                GameObject beam = Field<GameObject>(director, "beam");
+                beam.transform.position = new Vector3(layout.elderLeadX, layout.groundFeetY, beam.transform.position.z);
+                beam.SetActive(true);
+                var dust = Field<Transform>(director, "dust");
+                dust.position = new Vector3(layout.elderLeadX, layout.groundFeetY + 2.5f, 0f);
+                dust.gameObject.SetActive(true);
+                Render("art-05-hall-beam-embers.png", new Vector2(145.5f, 3.5f), 4f);
+
+                var thrower = Field<Component>(director, "dartThrower");
+                thrower.gameObject.SetActive(true);
+                var darts = Field<Transform>(thrower, "dartVisual");
+                darts.gameObject.SetActive(true);
+                var dartRenderer = darts.GetComponent<SpriteRenderer>();
+                Vector2 at = thrower.transform.position;
+                darts.position = new Vector3(at.x - 3f, at.y + 1f, 0f);
+                dartRenderer.flipX = false;
+                Render("art-05-darts-right.png", new Vector2(at.x, at.y + 0.5f), 3f);
+                darts.position = new Vector3(at.x + 3f, at.y + 1f, 0f);
+                dartRenderer.flipX = true;
+                Render("art-05-darts-left.png", new Vector2(at.x, at.y + 0.5f), 3f);
+
+                EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                EditorApplication.Exit(0);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogException(e);
+                EditorApplication.Exit(1);
+            }
+        }
+
         private static T Field<T>(object target, string name) where T : class =>
             target.GetType().GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(target) as T;
 

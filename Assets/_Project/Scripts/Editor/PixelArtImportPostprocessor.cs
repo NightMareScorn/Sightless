@@ -13,7 +13,9 @@ namespace Sightless.EditorTools
     /// 32 PPU, Point filter, no compression, no mipmaps, Clamp, Full Rect, Read/Write off.
     /// Sheets are sliced into uniform cells chosen by the file prefix:
     /// <c>chr_</c>/<c>enm_</c> 64 px and <c>boss_</c> 96 px with pivot Bottom, <c>tile_</c> 32 px with
-    /// pivot Center. A texture that is exactly one cell stays Single (e.g. the approved
+    /// pivot Center. <c>prop_</c>/<c>vfx_</c> sheets (ART-05) are cut into 32 px wide frames as tall as the image, pivot
+    /// Center except <c>vfx_fire_loop</c> (Bottom, so the flame sits on the ground). A texture that is exactly one cell, or
+    /// whose width is not a whole number of cells (prop_beam_burnt.png, 95x12), stays Single (e.g. the approved
     /// chr_disciple_idle.png and the DEV-02 tile_greybox.png), so existing references keep working.
     /// Slicing uses the Sprite Editor data provider API (<c>TextureImporter.spritesheet</c> is
     /// deprecated); sprites are named <c>&lt;file&gt;_&lt;i&gt;</c>, row-major from the top-left, and
@@ -28,15 +30,22 @@ namespace Sightless.EditorTools
         private readonly struct SheetRule
         {
             public readonly string Prefix;
-            public readonly int Cell;
+            public readonly int CellWidth;
+            /// <summary>Cell height in px; 0 means the full image height (one row of frames).</summary>
+            public readonly int CellHeight;
             public readonly SpriteAlignment Alignment;
 
-            public SheetRule(string prefix, int cell, SpriteAlignment alignment)
+            public SheetRule(string prefix, int cell, SpriteAlignment alignment) : this(prefix, cell, cell, alignment) { }
+
+            public SheetRule(string prefix, int cellWidth, int cellHeight, SpriteAlignment alignment)
             {
                 Prefix = prefix;
-                Cell = cell;
+                CellWidth = cellWidth;
+                CellHeight = cellHeight;
                 Alignment = alignment;
             }
+
+            public int HeightFor(int imageHeight) => CellHeight > 0 ? CellHeight : imageHeight;
         }
 
         private static readonly SheetRule[] RULES =
@@ -45,10 +54,14 @@ namespace Sightless.EditorTools
             new SheetRule("enm_", 64, SpriteAlignment.BottomCenter),
             new SheetRule("boss_", 96, SpriteAlignment.BottomCenter),
             new SheetRule("tile_", 32, SpriteAlignment.Center),
+            // First match wins, so the specific file comes before its prefix.
+            new SheetRule("vfx_fire_loop", 32, 0, SpriteAlignment.BottomCenter),
+            new SheetRule("vfx_", 32, 0, SpriteAlignment.Center),
+            new SheetRule("prop_", 32, 0, SpriteAlignment.Center),
         };
 
         /// <summary>Bump when the rules change so Unity reimports the affected textures.</summary>
-        public override uint GetVersion() => 1;
+        public override uint GetVersion() => 2;
 
         private void OnPreprocessTexture()
         {
@@ -71,9 +84,11 @@ namespace Sightless.EditorTools
             SheetRule? rule = FindRule(file);
             int width = 0, height = 0;
             bool sized = TryReadPngSize(assetPath, out width, out height);
+            int cellW = rule.HasValue ? rule.Value.CellWidth : 0;
+            int cellH = rule.HasValue && sized ? rule.Value.HeightFor(height) : 0;
             bool multiple = rule.HasValue && sized
-                            && (width > rule.Value.Cell || height > rule.Value.Cell)
-                            && width % rule.Value.Cell == 0 && height % rule.Value.Cell == 0;
+                            && (width > cellW || height > cellH)
+                            && width % cellW == 0 && height % cellH == 0;
 
             var settings = new TextureImporterSettings();
             importer.ReadTextureSettings(settings);
@@ -84,8 +99,8 @@ namespace Sightless.EditorTools
 
             if (multiple)
             {
-                bool[] empty = rule.Value.Prefix == "tile_" ? EmptyCells(assetPath, rule.Value.Cell) : null;
-                Slice(importer, file, width, height, rule.Value, empty);
+                bool[] empty = rule.Value.Prefix == "tile_" ? EmptyCells(assetPath, cellW) : null;
+                Slice(importer, file, width, height, cellW, cellH, rule.Value.Alignment, empty);
             }
         }
 
@@ -96,7 +111,8 @@ namespace Sightless.EditorTools
             return null;
         }
 
-        private static void Slice(TextureImporter importer, string file, int width, int height, SheetRule rule, bool[] empty)
+        private static void Slice(TextureImporter importer, string file, int width, int height, int cellW, int cellH,
+                                  SpriteAlignment alignment, bool[] empty)
         {
             var factory = new SpriteDataProviderFactories();
             factory.Init();
@@ -106,24 +122,24 @@ namespace Sightless.EditorTools
             Dictionary<string, SpriteRect> existing = provider.GetSpriteRects()
                 .GroupBy(r => r.name).ToDictionary(g => g.Key, g => g.First());
 
-            int cols = width / rule.Cell, rows = height / rule.Cell;
+            int cols = width / cellW, rows = height / cellH;
             bool changed = false;
-            Vector2 pivot = rule.Alignment == SpriteAlignment.BottomCenter ? new Vector2(0.5f, 0f) : new Vector2(0.5f, 0.5f);
+            Vector2 pivot = alignment == SpriteAlignment.BottomCenter ? new Vector2(0.5f, 0f) : new Vector2(0.5f, 0.5f);
             var rects = new List<SpriteRect>(cols * rows);
             for (int row = 0; row < rows; row++)
             for (int col = 0; col < cols; col++)
             {
                 if (empty != null && empty[row * cols + col]) continue;
                 string name = $"{file}_{row * cols + col}";
-                var rect = new Rect(col * rule.Cell, height - (row + 1) * rule.Cell, rule.Cell, rule.Cell);
+                var rect = new Rect(col * cellW, height - (row + 1) * cellH, cellW, cellH);
                 if (!existing.TryGetValue(name, out SpriteRect sr))
                 {
                     sr = new SpriteRect { name = name, spriteID = GUID.Generate() };
                     changed = true;
                 }
-                if (sr.rect != rect || sr.alignment != rule.Alignment || sr.pivot != pivot) changed = true;
+                if (sr.rect != rect || sr.alignment != alignment || sr.pivot != pivot) changed = true;
                 sr.rect = rect;
-                sr.alignment = rule.Alignment;
+                sr.alignment = alignment;
                 sr.pivot = pivot;
                 sr.border = Vector4.zero;
                 rects.Add(sr);

@@ -93,10 +93,10 @@ namespace Sightless.Prologue
         [Tooltip("The Sect Leader (placeholder block), hidden until beat 8.")]
         [OptionalReference]
         [SerializeField] private GameObject sectLeader;
-        [Tooltip("The fallen beam (placeholder), hidden until it falls from the top of the frame by the Disciple (beat 7).")]
+        [Tooltip("The fallen beam (prop_beam_burnt), hidden until it falls from the top of the frame by the Disciple (beat 7).")]
         [OptionalReference]
         [SerializeField] private GameObject beam;
-        [Tooltip("Dust and embers (placeholder: a few small blocks) dropped from above the Elder before the beam (beat 7).")]
+        [Tooltip("Embers (vfx_embers_fall, played once) dropped from above the Elder before the beam (beat 7).")]
         [OptionalReference]
         [SerializeField] private Transform dust;
         [SerializeField, Min(0f)] private float dustStartHeight = 3.5f;
