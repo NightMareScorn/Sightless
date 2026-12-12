@@ -148,5 +148,45 @@ namespace Sightless.Tests.Prologue
 
             Assert.AreEqual(78f, m.X, EPS);
         }
+    
+        /// <summary>
+        /// ART-05 playtest (beat 7, after the hall opens): the Disciple stands still at x ≈ 148 facing left, the Elder 2 u
+        /// behind it. Its feet move by one float step (1.5e-5 u at x ≥ 128, above the old 1e-5 "moved" test) from frame to
+        /// frame; the Elder followed each step, so it was "walking" and turned every frame (Idle/Walk and flipX flicker).
+        /// </summary>
+        [Test]
+        public void StandingBehind_DiscipleFeetJitterByOneFloatStep_NeitherWalksNorTurns()
+        {
+            const float discipleX = 147.9961f;
+            float nextUp = System.BitConverter.Int32BitsToSingle(System.BitConverter.SingleToInt32Bits(discipleX) + 1);
+            ElderFollowModel m = Make(152f); // walks 2 u left to its spot, the jitter already on
+            int arrivedAt = -1;
+
+            for (int frame = 0; frame < 120; frame++)
+            {
+                m.Step(frame % 2 == 0 ? nextUp : discipleX, -1, DT);
+                if (arrivedAt < 0)
+                {
+                    if (!m.IsMoving) arrivedAt = frame;
+                    continue;
+                }
+
+                Assert.IsFalse(m.IsMoving, $"frame {frame} (arrived {arrivedAt}): not walking");
+                Assert.AreEqual(-1, m.Facing, $"frame {frame}: still facing the Disciple");
+            }
+            Assert.That(arrivedAt, Is.InRange(1, 60), "arrived");
+            Assert.AreEqual(discipleX + 2f, m.X, EPS, "2 u behind");
+        }
+
+        [Test]
+        public void Following_ReachesTheExactSpot()
+        {
+            ElderFollowModel m = Make(140f);
+
+            Run(m, 146f, 1, 2f);
+
+            Assert.AreEqual(144f, m.X, 1e-5f);
+            Assert.IsFalse(m.IsMoving);
+        }
     }
 }

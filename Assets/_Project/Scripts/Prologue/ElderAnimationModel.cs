@@ -69,6 +69,22 @@ namespace Sightless.Prologue
             return new ElderPose(ElderAnim.Idle, Loop(now - loopStart, clips.Idle), flip);
         }
 
+        /// <summary>
+        /// <see cref="Evaluate(double, double, double, double, int, bool, bool, int, double, in ElderClipLengths)"/> with
+        /// each loop (Idle, Talk, Walk) timed by <paramref name="loops"/>: a loop keeps its phase across a short gap and
+        /// starts from frame 0 only after a longer one. Call once per frame.
+        /// </summary>
+        public static ElderPose Evaluate(double now, double fallenAt, double pushedAt, double pushSeconds, int pushDirection,
+            bool moving, bool talking, int facing, Sightless.Core.LoopClock loops, in ElderClipLengths clips)
+        {
+            ElderPose pose = Evaluate(now, fallenAt, pushedAt, pushSeconds, pushDirection, moving, talking, facing, now, clips);
+            double length = pose.State == ElderAnim.Walk ? clips.Walk : pose.State == ElderAnim.Talk ? clips.Talk
+                : pose.State == ElderAnim.Idle ? clips.Idle : -1.0;
+            if (length < 0.0) return pose;
+            double start = loops.StartOf((int)pose.State, now);
+            return new ElderPose(pose.State, Loop(now - start, length), pose.FlipX);
+        }
+
         /// <summary>One-shot progress: own rate when it fits the window (last frame held), sped up to fit otherwise.</summary>
         public static float Fit(double elapsed, double clipLength, double window)
         {

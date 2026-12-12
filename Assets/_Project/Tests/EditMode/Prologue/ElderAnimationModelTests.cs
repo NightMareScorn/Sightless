@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using Sightless.Core;
 using Sightless.Prologue;
 
 namespace Sightless.Tests.Prologue
@@ -57,6 +58,37 @@ namespace Sightless.Tests.Prologue
             Assert.AreEqual(ElderAnim.Talk, At(1.0, talking: true).State);
             Assert.AreEqual(ElderAnim.Idle, At(1.0).State);
             Assert.IsTrue(At(1.0, facing: -1).FlipX);
+        }
+    
+        /// <summary>
+        /// ART-05 playtest (beat 7): inputs that switched every frame. The Elder stands at x ≈ 150 while its x moves by one
+        /// float step from frame to frame, and the line it says is up only on every other frame (a gap). Driven as
+        /// ElderAnimationDriver does (LocomotionTracker, BoolHold, LoopClock), it shows Talk on every frame with an unbroken
+        /// talk loop.
+        /// </summary>
+        [Test]
+        public void FlickeringInputs_TalkOnEveryFrame_LoopUnbroken()
+        {
+            const double hold = 0.15, dt = 1 / 60.0, t0 = 10.0;
+            const float x = 149.9961f;
+            float nextUp = System.BitConverter.Int32BitsToSingle(System.BitConverter.SingleToInt32Bits(x) + 1);
+            var walk = new LocomotionTracker(hold, 0.01f, 1f);
+            var talk = new BoolHold(hold);
+            var loops = new LoopClock(6, hold);
+            walk.Reset(t0, x);
+
+            for (int frame = 0; frame < 120; frame++)
+            {
+                double now = t0 + frame * dt;
+                bool moving = walk.Sample(now, frame % 2 == 0 ? nextUp : x);
+                bool talking = talk.Sample(now, frame % 2 == 0);
+                ElderPose pose = ElderAnimationModel.Evaluate(now, NEG, NEG, PUSH_SECONDS, 1, moving, talking, -1, loops,
+                    Clips());
+
+                Assert.AreEqual(ElderAnim.Talk, pose.State, $"frame {frame}");
+                Assert.IsTrue(pose.FlipX, $"frame {frame}: facing left");
+                Assert.AreEqual(ElderAnimationModel.Loop(now - t0, Clips().Talk), pose.Normalized, 1e-5, $"frame {frame}");
+            }
         }
     }
 }

@@ -28,10 +28,19 @@ namespace Sightless.Prologue
         [Tooltip("Dialogue runner: Talk while an Elder line (box or CALL) is up. Optional.")]
         [OptionalReference]
         [SerializeField] private DialogueRunner runner;
+        [Tooltip("Walking and talking last this long (s) after they stop, and a loop (Idle, Talk, Walk) off for less keeps its " +
+                 "phase: no state switches back and forth from frame to frame (ART-05 playtest).")]
+        [SerializeField, Min(0f)] private float holdSeconds = 0.15f;
+        [Tooltip("A step shorter than this (u) is not walking.")]
+        [SerializeField, Min(0f)] private float walkMinStep = 0.01f;
+        [Tooltip("A step longer than this (u) is a push or a teleport, not walking.")]
+        [SerializeField, Min(0f)] private float walkMaxStep = 1f;
 
         private ElderClipLengths _lengths;
         private ElderAnim _shown = (ElderAnim)(-1);
-        private double _loopStart;
+        private LocomotionTracker _walk;
+        private LoopClock _loops;
+        private BoolHold _talk;
 
         /// <summary>The state shown last frame.</summary>
         public ElderAnim Shown => _shown;
@@ -49,6 +58,17 @@ namespace Sightless.Prologue
                 Pushed = Length(ElderAnim.Pushed), Fall = Length(ElderAnim.Fall),
             };
             if (animator != null) animator.speed = 0f;
+            _walk = new LocomotionTracker(holdSeconds, walkMinStep, walkMaxStep);
+            _loops = new LoopClock(STATE_NAMES.Length, holdSeconds);
+            _talk = new BoolHold(holdSeconds);
+        }
+
+        private void OnEnable()
+        {
+            _walk.Reset(Time.timeAsDouble, transform.position.x);
+            _loops.Reset();
+            _talk.Reset();
+            _shown = (ElderAnim)(-1);
         }
 
         private void LateUpdate()
@@ -56,15 +76,12 @@ namespace Sightless.Prologue
             if (actor == null || animator == null) return;
             double now = Time.time;
             ElderFollowModel m = actor.Model;
+            bool moving = _walk.Sample(now, actor.transform.position.x);
+            bool talking = _talk.Sample(now, IsTalking());
             ElderPose pose = ElderAnimationModel.Evaluate(now, actor.FallenAt, actor.PushedAt, actor.PushSeconds,
-                actor.PushDirection, m.IsMoving, IsTalking(), m.Facing, _loopStart, _lengths);
+                actor.PushDirection, moving, talking, m.Facing, _loops, _lengths);
             if (pose.State != _shown)
             {
-                if (pose.State == ElderAnim.Idle || pose.State == ElderAnim.Walk || pose.State == ElderAnim.Talk)
-                {
-                    _loopStart = now;
-                    pose = new ElderPose(pose.State, 0f, pose.FlipX);
-                }
                 _shown = pose.State;
                 animator.SetInteger(StateId, (int)pose.State);
             }
