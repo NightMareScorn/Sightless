@@ -146,7 +146,7 @@ namespace Sightless.EditorTools.Prologue
             BuildSystemLine(dialogue);
 
             Dictionary<PrologueEnemy, RhythmEnemy> enemies = BuildEnemies(map, layout, core.Director, block, unlit);
-            ElderActor elder = BuildElder(map, layout, config, core.Motor, white, unlit);
+            ElderActor elder = BuildElder(map, layout, config, core.Motor, dialogue.Runner, unlit);
             Transform props = new GameObject("Prologue props").transform;
             GameObject sectLeader = Placeholder(props, "The Sect Leader", Marker(map, 'K'), SECT_LEADER_SIZE, HudPalette.Gold,
                 white, unlit, 5);
@@ -357,18 +357,28 @@ namespace Sightless.EditorTools.Prologue
             return result;
         }
 
+        /// <summary>
+        /// The Elder: ElderActor (no collider; walkable ranges from ELDER_SIZE as before) and its body, a chr_elder sprite
+        /// (pivot Bottom, feet on the root) drawn by ElderAnimationDriver with Elder.controller.
+        /// </summary>
         private static ElderActor BuildElder(PrologueMap map, PrologueLayout layout, PrologueConfig config,
-            PlayerMotor disciple, Sprite block, Material unlit)
+            PlayerMotor disciple, Sightless.Dialogue.DialogueRunner runner, Material unlit)
         {
             var go = new GameObject("Elder");
             go.transform.position = new Vector3(layout.ElderRespawnX(1), layout.groundFeetY, 0f);
-            SpriteRenderer body = B.Box(go.transform, "Body (placeholder, ART-05)", new Vector2(0f, ELDER_SIZE.y * 0.5f),
-                ELDER_SIZE, block, unlit, 5);
-            body.color = HudPalette.Bamboo;
+            NpcAnimatorBuilder.CharacterSpec spec = NpcAnimatorBuilder.ELDER;
+            SpriteRenderer body = SpriteChild(go.transform, "Body (chr_elder)", Vector2.zero,
+                NpcAnimatorBuilder.FirstSprite(spec), unlit, 5);
+            Animator animator = AddAnimator(body, spec);
             var elder = go.AddComponent<ElderActor>();
             B.SetRef(elder, "config", config);
             B.SetRef(elder, "disciple", disciple);
-            B.SetRef(elder, "body", body);
+            var driver = go.AddComponent<ElderAnimationDriver>();
+            B.SetRef(driver, "actor", elder);
+            B.SetRef(driver, "animator", animator);
+            B.SetRef(driver, "sprite", body);
+            B.SetRef(driver, "runner", runner);
+            B.SetRefs(driver, "clips", NpcAnimatorBuilder.Clips(spec));
             var so = new SerializedObject(elder);
             so.FindProperty("groundY").floatValue = layout.groundFeetY;
             SerializedProperty walk = so.FindProperty("walkable");
@@ -377,6 +387,14 @@ namespace Sightless.EditorTools.Prologue
             for (int i = 0; i < segments.Count; i++) walk.GetArrayElementAtIndex(i).vector2Value = segments[i];
             so.ApplyModifiedPropertiesWithoutUndo();
             return elder;
+        }
+
+        private static Animator AddAnimator(SpriteRenderer body, NpcAnimatorBuilder.CharacterSpec spec)
+        {
+            var animator = body.gameObject.AddComponent<Animator>();
+            animator.runtimeAnimatorController = NpcAnimatorBuilder.Controller(spec);
+            animator.speed = 0f; // the driver sets state and frame from the game clock
+            return animator;
         }
 
         private static GameObject Placeholder(Transform parent, string name, Vector2 feet, Vector2 size, Color color,
