@@ -92,11 +92,12 @@ namespace Sightless.EditorTools
             clip.ClearCurves();
             clip.frameRate = spec.Fps;
 
-            // One key per frame plus a closing key so the last frame is held for a full frame.
-            var keys = new ObjectReferenceKeyframe[sprites.Length + 1];
+            // One key per frame, no closing key: Unity already gives a sprite clip one frame after its last key, so the
+            // clip is n / fps long and every frame (the last one too) shows for 1 / fps. A closing key doubled the last
+            // frame (ART-05 fix: the 6-frame idle loop was 7 frames long).
+            var keys = new ObjectReferenceKeyframe[sprites.Length];
             for (int i = 0; i < sprites.Length; i++)
                 keys[i] = new ObjectReferenceKeyframe { time = i / spec.Fps, value = sprites[i] };
-            keys[sprites.Length] = new ObjectReferenceKeyframe { time = sprites.Length / spec.Fps, value = sprites[sprites.Length - 1] };
 
             var binding = EditorCurveBinding.PPtrCurve(string.Empty, typeof(SpriteRenderer), "m_Sprite");
             AnimationUtility.SetObjectReferenceCurve(clip, binding, keys);
