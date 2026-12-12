@@ -61,7 +61,6 @@ namespace Sightless.EditorTools.Prologue
         private static readonly Rect ROOM = Rect.MinMaxRect(-1f, -1f, 172f, 17f); // plan Q1: roof B feet y 10 stays ≥ 2 u from the top
         private static readonly Vector2 ELDER_SIZE = new Vector2(0.8f, 1.6f);       // as tall as the Disciple
         private static readonly Vector2 SECT_LEADER_SIZE = new Vector2(0.9f, 2.2f);
-        private static readonly Vector2 BEAM_SIZE = new Vector2(3f, 0.4f);
         private static readonly Vector2 SLASH_SIZE = new Vector2(1.6f, 0.15f);
         private static readonly float[] FIRE_X = { 10f, 45f, 82f, 145f };            // yard ×2, passage, burning hall
         // Flame tiles (x of the map column; feet on its GroundTop), two per fire source, within 4 u of it. Off the
@@ -502,8 +501,9 @@ namespace Sightless.EditorTools.Prologue
         }
 
         /// <summary>
-        /// Beat 7's fallen beam: prop_beam_burnt (95×12 px, pivot Center), scaled to the gameplay BEAM_SIZE footprint
-        /// (≈1:1 at 32 PPU), feet on the root as the placeholder was. Hidden until it falls.
+        /// Beat 7's fallen beam: prop_beam_burnt at its own size (95×12 px = 2.97 × 0.375 u at 32 PPU, scale 1, sharp
+        /// pixels), pivot Center lifted by half its height so its bottom sits on the root (the floor) as before. Hidden until
+        /// it falls. Visual only: no collider (the placeholder had none).
         /// </summary>
         private static GameObject BuildBeam(Transform parent, Vector2 feet, Material unlit)
         {
@@ -511,10 +511,7 @@ namespace Sightless.EditorTools.Prologue
             go.transform.SetParent(parent, false);
             go.transform.position = new Vector3(feet.x, feet.y, 0f);
             var sprite = Need<Sprite>(BEAM_SPRITE_PATH);
-            SpriteRenderer sr = SpriteChild(go.transform, "Body (prop_beam_burnt)", new Vector2(0f, BEAM_SIZE.y * 0.5f),
-                sprite, unlit, 4);
-            Vector2 native = sprite.bounds.size;
-            sr.transform.localScale = new Vector3(BEAM_SIZE.x / native.x, BEAM_SIZE.y / native.y, 1f);
+            SpriteChild(go.transform, "Body (prop_beam_burnt)", new Vector2(0f, sprite.bounds.size.y * 0.5f), sprite, unlit, 4);
             return go;
         }
 
