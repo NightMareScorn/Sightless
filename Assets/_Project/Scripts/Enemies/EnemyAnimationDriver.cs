@@ -1,0 +1,195 @@
+using System.Collections.Generic;
+using Sightless.Combat;
+using Sightless.Core;
+using UnityEngine;
+
+namespace Sightless.Enemies
+{
+    /// <summary>
+    /// ART-05: draws a <see cref="RhythmEnemy"/> with its sprite clips (Saber / Spear / Dart controller, built by
+    /// NpcAnimatorBuilder). Read-only toward combat: the pose comes from <see cref="EnemyAnimationModel"/> on the game clock
+    /// (Tell from Tell 1, the hit frame at T, Stagger and Opening windows), so a clip never moves a timing. The Animator runs
+    /// at speed 0 and is set to the computed state and frame every LateUpdate (and its <c>State</c> parameter kept equal).
+    /// The sprite is drawn facing right and flipped to <see cref="RhythmEnemy.FacingDirection"/>.
+    /// <para>
+    /// Death: the enemy object is switched off in the same call that kills it, so a separate <see cref="deathBody"/> (not a
+    /// child) is placed where it stood, plays the Death clip once and holds the last frame until the enemy is enabled again.
+    /// </para>
+    /// Usage: put it beside the enemy; <c>animator</c> and <c>sprite</c> on the body child; clips in <see cref="EnemyAnim"/>
+    /// order.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class EnemyAnimationDriver : MonoBehaviour
+    {
+        /// <summary>Animator int parameter: the <see cref="EnemyAnim"/> shown.</summary>
+        public const string STATE = "State";
+        private static readonly int StateId = Animator.StringToHash(STATE);
+        private static readonly string[] STATE_NAMES = System.Enum.GetNames(typeof(EnemyAnim));
+        private static int[] _stateHashes;
+
+        [SerializeField] private RhythmEnemy enemy;
+        [SerializeField] private Animator animator;
+        [SerializeField] private SpriteRenderer sprite;
+        [Tooltip("Clips in EnemyAnim order (Idle … Death); their lengths time the one-shot states.")]
+        [SerializeField] private AnimationClip[] clips = new AnimationClip[8];
+        [Tooltip("Thrown attack (Dart Thrower): the strip releases on frame 0 at Tell 2, frame 1 at T. Off: frame 0 at T.")]
+        [SerializeField] private bool releaseAtTell2;
+        [Tooltip("Separate body (Animator with the same controller) left where the enemy died. Optional.")]
+        [OptionalReference]
+        [SerializeField] private Animator deathBody;
+        [Tooltip("Above this speed (u/s) the enemy walks (the Prologue entrances).")]
+        [SerializeField, Min(0f)] private float walkThreshold = 0.1f;
+
+        private readonly List<IncomingAttack> _tracked = new List<IncomingAttack>();
+        private readonly List<AttackWindow> _windows = new List<AttackWindow>();
+        private EnemyClipLengths _lengths;
+        private double _hurtAt = double.NegativeInfinity;
+        private double _loopStart;
+        private EnemyAnim _shown = (EnemyAnim)(-1);
+        private float _lastX;
+        private int _facing = 1;
+
+        private double _shownSince = double.NaN;
+
+        /// <summary>The state shown last frame.</summary>
+        public EnemyAnim Shown => _shown;
+        /// <summary>Game-clock time of the frame that first showed <see cref="Shown"/>.</summary>
+        public double ShownSince => _shownSince;
+
+        private void Awake()
+        {
+            if (_stateHashes == null)
+            {
+                _stateHashes = new int[STATE_NAMES.Length];
+                for (int i = 0; i < STATE_NAMES.Length; i++) _stateHashes[i] = Animator.StringToHash(STATE_NAMES[i]);
+            }
+            _lengths = new EnemyClipLengths
+            {
+                Idle = Length(EnemyAnim.Idle), Walk = Length(EnemyAnim.Walk), Attack = Length(EnemyAnim.Attack),
+                Recovery = Length(EnemyAnim.Recovery), Hurt = Length(EnemyAnim.Hurt), Stagger = Length(EnemyAnim.Stagger),
+                AttackFrames = Frames(EnemyAnim.Attack),
+            };
+            if (animator != null) animator.speed = 0f;
+        }
+
+        private void OnEnable()
+        {
+            if (enemy != null)
+            {
+                enemy.Struck += OnStruck;
+                enemy.Died += OnDied;
+            }
+            _tracked.Clear();
+            _hurtAt = double.NegativeInfinity;
+            _shown = (EnemyAnim)(-1);
+            _lastX = transform.position.x;
+            if (deathBody != null && deathBody.gameObject.activeSelf) deathBody.gameObject.SetActive(false);
+        }
+
+        private void OnDisable()
+        {
+            if (enemy == null) return;
+            enemy.Struck -= OnStruck;
+            enemy.Died -= OnDied;
+        }
+
+        private void OnStruck(StrikeOutcome outcome)
+        {
+            if (outcome.Damage > 0 && !outcome.Killed) _hurtAt = enemy.GameTime;
+        }
+
+        private void OnDied(RhythmEnemy who)
+        {
+            if (deathBody == null) return;
+            Transform t = deathBody.transform;
+            t.position = transform.position;
+            var deathSprite = deathBody.GetComponent<SpriteRenderer>();
+            if (deathSprite != null) deathSprite.flipX = _facing < 0;
+            deathBody.gameObject.SetActive(true);
+            deathBody.speed = 1f;
+            deathBody.SetInteger(StateId, (int)EnemyAnim.Death);
+            deathBody.Play(_stateHashes[(int)EnemyAnim.Death], 0, 0f);
+            deathBody.Update(0f);
+        }
+
+        private void LateUpdate()
+        {
+            if (enemy == null || animator == null) return;
+            double now = enemy.GameTime;
+            float dt = Time.deltaTime;
+            float x = transform.position.x;
+            bool moving = dt > 0f && Mathf.Abs(x - _lastX) / dt > walkThreshold;
+            _lastX = x;
+
+            TrackAttacks(now);
+            AttackWindow? preview = null;
+            double previewStart = enemy.Tell1PreviewStart;
+            if (!double.IsNaN(previewStart) && enemy.Attack != null)
+                preview = new AttackWindow(previewStart, previewStart + enemy.LeadTimeSeconds - AttackLead(), previewStart + enemy.LeadTimeSeconds);
+
+            EnemyVulnerability v = enemy.Vulnerability;
+            double staggerStart = v != null ? v.StaggerStart : double.NegativeInfinity;
+            double staggerEnd = v != null ? v.StaggerEnd : double.NegativeInfinity;
+            double openingEnd = v != null ? v.OpeningEnd : double.NegativeInfinity;
+
+            EnemyPose pose = EnemyAnimationModel.Evaluate(now, _windows, preview, staggerStart, staggerEnd, openingEnd,
+                _hurtAt, moving, _loopStart, _lengths);
+            if (pose.State != _shown)
+            {
+                if (pose.State == EnemyAnim.Idle || pose.State == EnemyAnim.Walk)
+                {
+                    _loopStart = now;
+                    pose = new EnemyPose(pose.State, 0f);
+                }
+                _shown = pose.State;
+                _shownSince = now;
+                animator.SetInteger(StateId, (int)pose.State);
+            }
+            animator.Play(_stateHashes[(int)pose.State], 0, pose.Normalized);
+            animator.Update(0f);
+
+            if (pose.State != EnemyAnim.Stagger) _facing = enemy.FacingDirection;
+            if (sprite != null) sprite.flipX = _facing < 0;
+        }
+
+        /// <summary>Seconds before T at which the attack strip starts.</summary>
+        private double AttackLead() => releaseAtTell2 && enemy.Attack != null ? enemy.Attack.Tell2OffsetSeconds : 0.0;
+
+        /// <summary>Keeps every live attack (and judged ones until their strip ends); drops cancelled ones.</summary>
+        private void TrackAttacks(double now)
+        {
+            for (int i = 0; i < enemy.LiveAttackCount; i++)
+            {
+                IncomingAttack a = enemy.LiveAttackAt(i);
+                if (!_tracked.Contains(a)) _tracked.Add(a);
+            }
+            _windows.Clear();
+            double lead = AttackLead();
+            for (int i = _tracked.Count - 1; i >= 0; i--)
+            {
+                IncomingAttack a = _tracked[i];
+                var w = new AttackWindow(a.ActiveTime - a.LeadTime, a.ActiveTime - lead, a.ActiveTime);
+                bool over = now > EnemyAnimationModel.AttackEnd(w, _lengths) + _lengths.Recovery + 2.0;
+                if (a.IsCancelled || over)
+                {
+                    _tracked.RemoveAt(i);
+                    continue;
+                }
+                _windows.Add(w);
+            }
+        }
+
+        private double Length(EnemyAnim s)
+        {
+            int i = (int)s;
+            return clips != null && i < clips.Length && clips[i] != null ? clips[i].length : 0.25;
+        }
+
+        private int Frames(EnemyAnim s)
+        {
+            int i = (int)s;
+            if (clips == null || i >= clips.Length || clips[i] == null) return 1;
+            return Mathf.Max(1, Mathf.RoundToInt(clips[i].length * clips[i].frameRate));
+        }
+    }
+}

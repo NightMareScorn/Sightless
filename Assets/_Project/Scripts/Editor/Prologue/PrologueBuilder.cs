@@ -348,6 +348,7 @@ namespace Sightless.EditorTools.Prologue
                 RhythmEnemy enemy = B.Enemy(kit, director, block, unlit);
                 enemy.transform.SetParent(parent, true);
                 enemy.transform.position = new Vector3(at.x, at.y, 0f);
+                DressEnemy(enemy, parent, unlit);
                 var so = new SerializedObject(enemy);
                 so.FindProperty("leadTimeOverrideSeconds").floatValue = LEAD_TIME;
                 so.FindProperty("held").boolValue = true; // the director releases each one at its beat
@@ -395,6 +396,61 @@ namespace Sightless.EditorTools.Prologue
             animator.runtimeAnimatorController = NpcAnimatorBuilder.Controller(spec);
             animator.speed = 0f; // the driver sets state and frame from the game clock
             return animator;
+        }
+
+        private static NpcAnimatorBuilder.CharacterSpec SpecOf(RhythmEnemy enemy) =>
+            enemy is Spearman ? NpcAnimatorBuilder.SPEAR
+            : enemy is DartThrower ? NpcAnimatorBuilder.DART
+            : NpcAnimatorBuilder.SABER;
+
+        /// <summary>
+        /// Swaps an enemy's placeholder box for its sprite (pivot Bottom, feet on the root; reach box and every timing
+        /// untouched): the sandbox body becomes a 1:1 sprite with an Animator, driven by EnemyAnimationDriver; tinting off;
+        /// the Spearman's placeholder spear removed (the sprite carries it). A death body, sibling of the enemy (the enemy
+        /// is switched off when it dies), plays the Death clip where it fell.
+        /// </summary>
+        private static void DressEnemy(RhythmEnemy enemy, Transform parent, Material unlit)
+        {
+            NpcAnimatorBuilder.CharacterSpec spec = SpecOf(enemy);
+            var so = new SerializedObject(enemy);
+            var body = so.FindProperty("body").objectReferenceValue as SpriteRenderer;
+            if (body == null) throw new InvalidOperationException($"{enemy.name} has no body.");
+            body.name = $"Body ({spec.Prefix})";
+            body.transform.localPosition = Vector3.zero;
+            body.transform.localScale = Vector3.one;
+            body.sprite = NpcAnimatorBuilder.FirstSprite(spec);
+            body.color = Color.white;
+            body.sharedMaterial = unlit;
+            Animator animator = AddAnimator(body, spec);
+            so.FindProperty("tintBody").boolValue = false;
+            if (enemy is Spearman)
+            {
+                var spear = so.FindProperty("spear").objectReferenceValue as Transform;
+                if (spear != null) UnityEngine.Object.DestroyImmediate(spear.gameObject);
+                so.FindProperty("spear").objectReferenceValue = null;
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            var deathGo = new GameObject($"{enemy.name} (death)");
+            deathGo.transform.SetParent(parent, false);
+            deathGo.transform.position = enemy.transform.position;
+            var deathSprite = deathGo.AddComponent<SpriteRenderer>();
+            deathSprite.sprite = body.sprite;
+            deathSprite.sharedMaterial = unlit;
+            deathSprite.sortingOrder = body.sortingOrder;
+            var deathAnimator = deathGo.AddComponent<Animator>();
+            deathAnimator.runtimeAnimatorController = animator.runtimeAnimatorController;
+            deathGo.SetActive(false);
+
+            var driver = enemy.gameObject.AddComponent<EnemyAnimationDriver>();
+            B.SetRef(driver, "enemy", enemy);
+            B.SetRef(driver, "animator", animator);
+            B.SetRef(driver, "sprite", body);
+            B.SetRefs(driver, "clips", NpcAnimatorBuilder.Clips(spec));
+            B.SetRef(driver, "deathBody", deathAnimator);
+            var dso = new SerializedObject(driver);
+            dso.FindProperty("releaseAtTell2").boolValue = enemy is DartThrower;
+            dso.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static GameObject Placeholder(Transform parent, string name, Vector2 feet, Vector2 size, Color color,

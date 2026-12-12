@@ -60,6 +60,8 @@ namespace Sightless.Enemies
 
         [Header("Placeholder visual")]
         [SerializeField] private SpriteRenderer body;
+        [Tooltip("Tint the body by attack phase (placeholder block). Off for a real sprite (ART-05: EnemyAnimationDriver).")]
+        [SerializeField] private bool tintBody = true;
         [SerializeField] private Color idleColor = new Color32(0x6b, 0x64, 0x70, 0xff);
         [SerializeField] private Color windupColor = new Color32(0xc8, 0x8a, 0x3c, 0xff);
         [SerializeField] private Color swingColor = new Color32(0xd0, 0x3c, 0x3c, 0xff);
@@ -97,6 +99,8 @@ namespace Sightless.Enemies
         public event Action<JudgementRecord> Blocked;
         /// <summary>This enemy reached 0 health.</summary>
         public event Action<RhythmEnemy> Died;
+        /// <summary>A Strike or direct damage landed on this enemy (raised before <see cref="Died"/> on a killing hit).</summary>
+        public event Action<StrikeOutcome> Struck;
 
         /// <summary>The attack this enemy uses.</summary>
         public AttackDefinition Attack => attack;
@@ -112,6 +116,23 @@ namespace Sightless.Enemies
         protected double Now => combat != null && combat.Clock != null ? combat.Clock.Now : 0.0;
         /// <summary>Number of attacks registered and not yet judged.</summary>
         public int LiveAttackCount => _live.Count;
+        /// <summary>The <paramref name="index"/>-th attack registered and not yet judged (read-only use: the animation).</summary>
+        public IncomingAttack LiveAttackAt(int index) => _live.AttackAt(index);
+        /// <summary>Game-clock now (dsp seconds); 0 without a combat director.</summary>
+        public double GameTime => Now;
+
+        /// <summary>
+        /// The way the body faces (1 right, −1 left): the side of the attack coming while one is live, otherwise toward the
+        /// player. The Spearman keeps its own rule (its back to the player during a Stagger).
+        /// </summary>
+        public virtual int FacingDirection
+        {
+            get
+            {
+                if (_live.Count > 0 && _attackFacing.TryGetValue(_live.AttackAt(0), out int f)) return f;
+                return PlayerCenterX < transform.position.x ? -1 : 1;
+            }
+        }
 
         /// <summary>Tell 1 → T of the opener in use (s): the override when set, else the attack asset's.</summary>
         public float LeadTimeSeconds => leadTimeOverrideSeconds > 0f ? leadTimeOverrideSeconds
@@ -168,6 +189,7 @@ namespace Sightless.Enemies
         {
             if (outcome.Killed) LeaveFight();
             combat.ReportStruck(this, outcome, byStrike);
+            Struck?.Invoke(outcome);
             if (outcome.Killed) Die();
         }
 
@@ -391,7 +413,7 @@ namespace Sightless.Enemies
 
         protected virtual void LateUpdate()
         {
-            if (body == null || combat == null || combat.Clock == null || _vulnerability == null) return;
+            if (!tintBody || body == null || combat == null || combat.Clock == null || _vulnerability == null) return;
             body.color = BodyColor(Now);
         }
 
