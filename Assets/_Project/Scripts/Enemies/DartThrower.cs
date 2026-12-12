@@ -25,6 +25,20 @@ namespace Sightless.Enemies
 
         private SpriteRenderer _dartRenderer;
 
+        [Tooltip("The volley thrown at the Disciple (ART-05: vfx_dart_flight): shown from Tell 2 (the release frame) to T, " +
+                 "flying straight from the hand to the Disciple; hidden at T whatever the result, and at once when the " +
+                 "reflected darts show. Visual only. Optional.")]
+        [OptionalReference]
+        [SerializeField] private Transform thrownVisual;
+        [Tooltip("Hand at the release frame, from the feet, facing right (u).")]
+        [SerializeField] private Vector2 handOffset = new Vector2(0.75f, 0.95f);
+        [Tooltip("Where the thrown darts reach on the Disciple, above its feet (u).")]
+        [SerializeField, Min(0f)] private float targetHeight = 0.8f;
+
+        private readonly System.Collections.Generic.List<IncomingAttack> _throws =
+            new System.Collections.Generic.List<IncomingAttack>();
+        private SpriteRenderer _thrownRenderer;
+
         private DartReturnFlight _flight;
         private Vector2 _flightFrom;
         private ScheduledCue _returnCue;
@@ -38,6 +52,7 @@ namespace Sightless.Enemies
             base.Start();
             BuildFlight();
             ShowDarts(false);
+            HideThrownDarts();
         }
 
         private void BuildFlight()
@@ -54,6 +69,7 @@ namespace Sightless.Enemies
                 Debug.Log($"[DartThrower] {name} left the fight: the reflected darts do nothing.", this);
             }
             ShowDarts(false);
+            HideThrownDarts();
             base.OnDisable();
         }
 
@@ -67,6 +83,7 @@ namespace Sightless.Enemies
         {
             // The volley is cut down: nothing else of this attack comes. The Stagger waits for the darts.
             CancelLive();
+            HideThrownDarts(); // the reflected darts take over
             Transform player = Combat.Player;
             _flightFrom = player != null ? (Vector2)player.position : Position;
             float distance = Vector2.Distance(_flightFrom, Position);
@@ -100,6 +117,72 @@ namespace Sightless.Enemies
             }
             if (_flight.IsActive && now >= _flight.LaunchTime) ShowDarts(true);
             MoveDarts(now);
+            MoveThrownDarts(now);
+        }
+
+        /// <summary>
+        /// Where the thrown volley is drawn at <paramref name="now"/>: on the straight line from <paramref name="from"/> (the
+        /// hand) to <paramref name="to"/> (the Disciple), leaving at <paramref name="release"/> (Tell 2) and reaching it at
+        /// <paramref name="active"/> (T). False (not drawn) before the release and from T on.
+        /// </summary>
+        public static bool ThrownDartsAt(double now, double release, double active, Vector2 from, Vector2 to,
+            out Vector2 position)
+        {
+            position = from;
+            if (now < release || now >= active) return false;
+            double span = active - release;
+            float k = span > 1e-6 ? (float)((now - release) / span) : 1f;
+            position = Vector2.Lerp(from, to, k);
+            return true;
+        }
+
+        /// <summary>
+        /// The thrown volley (visual only): the attack whose release (T − Tell 2 offset) has come and whose T has not; cancelled
+        /// attacks dropped; hidden while the reflected darts show, so the two are never drawn together.
+        /// </summary>
+        private void MoveThrownDarts(double now)
+        {
+            if (thrownVisual == null) return;
+            for (int i = 0; i < LiveAttackCount; i++)
+            {
+                IncomingAttack a = LiveAttackAt(i);
+                if (!_throws.Contains(a)) _throws.Add(a);
+            }
+            double offset = Attack != null ? Attack.Tell2OffsetSeconds : 0.0;
+            bool shown = false;
+            Vector2 at = default;
+            bool left = false;
+            bool reflectedShown = dartVisual != null && dartVisual.gameObject.activeSelf;
+            for (int i = _throws.Count - 1; i >= 0; i--)
+            {
+                IncomingAttack a = _throws[i];
+                if (a.IsCancelled || now >= a.ActiveTime)
+                {
+                    _throws.RemoveAt(i);
+                    continue;
+                }
+                if (shown || reflectedShown) continue;
+                int facing = FacingDirection;
+                Vector2 from = Position + new Vector2(handOffset.x * facing, handOffset.y);
+                Transform player = Combat != null ? Combat.Player : null;
+                Vector2 to = player != null ? (Vector2)player.position + Vector2.up * targetHeight : from;
+                if (ThrownDartsAt(now, a.ActiveTime - offset, a.ActiveTime, from, to, out at))
+                {
+                    shown = true;
+                    left = FliesLeft(from, to);
+                }
+            }
+            if (thrownVisual.gameObject.activeSelf != shown) thrownVisual.gameObject.SetActive(shown);
+            if (!shown) return;
+            thrownVisual.position = at;
+            if (_thrownRenderer == null) _thrownRenderer = thrownVisual.GetComponent<SpriteRenderer>();
+            if (_thrownRenderer != null) _thrownRenderer.flipX = left;
+        }
+
+        private void HideThrownDarts()
+        {
+            _throws.Clear();
+            if (thrownVisual != null && thrownVisual.gameObject.activeSelf) thrownVisual.gameObject.SetActive(false);
         }
 
         private void Arrive(double t)

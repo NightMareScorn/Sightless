@@ -543,6 +543,18 @@ namespace Sightless.EditorTools.Prologue
             var sr = visual.GetComponent<SpriteRenderer>();
             sr.sharedMaterial = unlit;
             Animate(sr, Strip(DART_SHEET_PATH), DART_FPS, true, 0);
+
+            // The volley thrown at the Disciple: same strip, its own renderer, shown by DartThrower from Tell 2 to T.
+            var thrown = new GameObject("Thrown darts (vfx_dart_flight)");
+            thrown.transform.SetParent(visual.parent, false);
+            var tsr = thrown.AddComponent<SpriteRenderer>();
+            tsr.sharedMaterial = unlit;
+            tsr.sortingLayerID = sr.sortingLayerID;
+            tsr.sortingOrder = sr.sortingOrder;
+            Animate(tsr, Strip(DART_SHEET_PATH), DART_FPS, true, 0);
+            thrown.SetActive(false);
+            so.FindProperty("thrownVisual").objectReferenceValue = thrown.transform;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         /// <summary>Beat 7's crack: a 3D source the director moves above the Elder (heard before it is seen).</summary>
