@@ -60,6 +60,8 @@ namespace Sightless.EditorTools.Prologue
         private const float WALL_THICKNESS = 1f;
         private static readonly Rect ROOM = Rect.MinMaxRect(-1f, -1f, 172f, 17f); // plan Q1: roof B feet y 10 stays ≥ 2 u from the top
         private static readonly Vector2 ELDER_SIZE = new Vector2(0.8f, 1.6f);       // as tall as the Disciple
+        /// <summary>An enemy's body fades out over this long once its Death clip has played (ART-05).</summary>
+        private const float CORPSE_FADE_SECONDS = 2f;
         private static readonly Vector2 SECT_LEADER_SIZE = new Vector2(0.9f, 2.2f);
         private static readonly Vector2 SLASH_SIZE = new Vector2(1.6f, 0.15f);
         private static readonly float[] FIRE_X = { 10f, 45f, 82f, 145f };            // yard ×2, passage, burning hall
@@ -439,6 +441,8 @@ namespace Sightless.EditorTools.Prologue
             deathSprite.sortingOrder = body.sortingOrder;
             var deathAnimator = deathGo.AddComponent<Animator>();
             deathAnimator.runtimeAnimatorController = animator.runtimeAnimatorController;
+            AnimationClip deathClip = NpcAnimatorBuilder.Clips(spec)[(int)EnemyAnim.Death];
+            deathGo.AddComponent<CorpseFade>().Configure(deathClip.length, CORPSE_FADE_SECONDS);
             deathGo.SetActive(false);
 
             var driver = enemy.gameObject.AddComponent<EnemyAnimationDriver>();

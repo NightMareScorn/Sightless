@@ -135,6 +135,7 @@ namespace Sightless.Tests.PlayMode
             Debug.Log($"[ART-05 play] {label}: first Attack frame {late * 1000:0} ms after its start (frame {Time.deltaTime * 1000:0} ms).");
             Assert.That(late, Is.InRange(-1e-6, Time.deltaTime + FRAME_SLACK), $"{label}: Attack starts on time");
             Capture($"art-05-play-{label}-attack.png", at);
+            if (thrown) yield return ThrownDarts((DartThrower)enemy, a);
 
             yield return new WaitForSeconds(0.4f);
             typeof(RhythmEnemy).GetMethod("TakeDirectDamage", BindingFlags.Instance | BindingFlags.NonPublic)
@@ -142,6 +143,50 @@ namespace Sightless.Tests.PlayMode
             yield return new WaitForSeconds(0.8f);
             Assert.IsFalse(enemy.gameObject.activeSelf, $"{label} dead");
             Capture($"art-05-play-{label}-death.png", at);
+
+            // The body: full alpha through the Death clip, fading after it, gone ~2 s later; a reset hides it at once.
+            var body = (Animator)typeof(EnemyAnimationDriver)
+                .GetField("deathBody", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(driver);
+            var fade = body.GetComponent<CorpseFade>();
+            Assert.IsNotNull(fade, $"{label}: the body fades");
+            var bodySprite = body.GetComponent<SpriteRenderer>();
+            yield return WaitFor(() => bodySprite.color.a <= 0.5f, 4f, $"{label} body half faded");
+            Assert.IsTrue(body.gameObject.activeSelf, $"{label}: body still shown mid-fade");
+            Capture($"art-05-play-{label}-corpse-fading.png", at);
+            if (thrown)
+            {
+                enemy.ResetToStart(at + new Vector3(30f, 0f, 0f));
+                enemy.SetHeld(true);
+                Assert.IsFalse(body.gameObject.activeSelf, $"{label}: a reset hides the body at once");
+            }
+            else
+            {
+                yield return WaitFor(() => !body.gameObject.activeSelf, 1.5f, $"{label} body gone after the fade");
+            }
+        }
+
+        /// <summary>
+        /// The thrown volley: shown from Tell 2 (checked with the Attack frame), along the line to the Disciple, gone from T.
+        /// </summary>
+        private IEnumerator ThrownDarts(DartThrower thrower, IncomingAttack a)
+        {
+            var thrownDarts = (Transform)typeof(DartThrower)
+                .GetField("thrownVisual", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(thrower);
+            Assert.IsNotNull(thrownDarts, "the Dart Thrower has a thrown-darts visual");
+            Assert.IsTrue(thrownDarts.gameObject.activeSelf, "thrown darts shown from Tell 2");
+            var reflected = (Transform)typeof(DartThrower)
+                .GetField("dartVisual", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(thrower);
+            Assert.IsFalse(reflected.gameObject.activeSelf, "never two volleys at once");
+            float startX = thrownDarts.position.x;
+            double mid = a.ActiveTime - thrower.Attack.Tell2OffsetSeconds * 0.5;
+            yield return WaitFor(() => thrower.GameTime >= mid, 1f, "thrown darts halfway");
+            Assert.IsTrue(thrownDarts.gameObject.activeSelf, "thrown darts still flying before T");
+            Assert.Less(Mathf.Abs(thrownDarts.position.x - _motor.transform.position.x),
+                Mathf.Abs(startX - _motor.transform.position.x), "thrown darts fly toward the Disciple");
+            Capture("art-05-play-dartThrower-flight.png", (thrownDarts.position + _motor.transform.position) * 0.5f);
+            yield return WaitFor(() => thrower.GameTime >= a.ActiveTime, 1f, "T");
+            yield return null; // the thrower's Update after T
+            Assert.IsFalse(thrownDarts.gameObject.activeSelf, "thrown darts gone at T");
         }
 
         private static IEnumerator WaitFor(System.Func<bool> done, float seconds, string what)
@@ -157,6 +202,13 @@ namespace Sightless.Tests.PlayMode
         /// <summary>Renders the world around <paramref name="feet"/> to production/qa/evidence (UI not included).</summary>
         private static void Capture(string fileName, Vector3 feet)
         {
+            string path = Path.Combine(Application.dataPath, "..", "production", "qa", "evidence", fileName);
+            if (File.Exists(path))
+            {
+                // Retained evidence is never overwritten; delete a file to capture it again.
+                Debug.Log($"[ART-05 play] {fileName} exists, kept.");
+                return;
+            }
             var camGo = new GameObject("EvidenceCamera");
             var rt = new RenderTexture(WIDTH, HEIGHT, 24, RenderTextureFormat.ARGB32);
             try
@@ -179,7 +231,7 @@ namespace Sightless.Tests.PlayMode
                 RenderTexture.active = previous;
                 string dir = Path.Combine(Application.dataPath, "..", "production", "qa", "evidence");
                 Directory.CreateDirectory(dir);
-                File.WriteAllBytes(Path.Combine(dir, fileName), tex.EncodeToPNG());
+                File.WriteAllBytes(path, tex.EncodeToPNG());
                 Object.Destroy(tex);
             }
             finally

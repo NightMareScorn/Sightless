@@ -13,7 +13,8 @@ namespace Sightless.Enemies
     /// The sprite is drawn facing right and flipped to <see cref="RhythmEnemy.FacingDirection"/>.
     /// <para>
     /// Death: the enemy object is switched off in the same call that kills it, so a separate <see cref="deathBody"/> (not a
-    /// child) is placed where it stood, plays the Death clip once and holds the last frame until the enemy is enabled again.
+    /// child) is placed where it stood, plays the Death clip once, then (<see cref="CorpseFade"/>) fades out over ~2 s and
+    /// switches off; enabling the enemy again (reset / respawn) hides it at once.
     /// </para>
     /// Usage: put it beside the enemy; <c>animator</c> and <c>sprite</c> on the body child; clips in <see cref="EnemyAnim"/>
     /// order.
@@ -106,6 +107,9 @@ namespace Sightless.Enemies
             var deathSprite = deathBody.GetComponent<SpriteRenderer>();
             if (deathSprite != null) deathSprite.flipX = _facing < 0;
             deathBody.gameObject.SetActive(true);
+            // Full alpha again and the fade restarted, even if the last body was still fading out.
+            var fade = deathBody.GetComponent<CorpseFade>();
+            if (fade != null) fade.Begin(Time.time);
             deathBody.speed = 1f;
             deathBody.SetInteger(StateId, (int)EnemyAnim.Death);
             deathBody.Play(_stateHashes[(int)EnemyAnim.Death], 0, 0f);
