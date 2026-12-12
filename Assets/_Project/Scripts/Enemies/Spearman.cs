@@ -42,6 +42,9 @@ namespace Sightless.Enemies
         /// <summary>1 facing right, -1 facing left (frozen during a Stagger: its back is to the player).</summary>
         public int Facing => _facing;
 
+        /// <inheritdoc />
+        public override int FacingDirection => _facing;
+
         protected override void Start()
         {
             base.Start();

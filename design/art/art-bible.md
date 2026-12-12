@@ -145,7 +145,7 @@ Xây trên bảng màu đã chốt ở tài liệu kỹ thuật 5.1 (`Assets/_Pr
 - Disciple: Ink slate → Deep violet → Violet → Lilac → Pale lilac (chỉ ở mép trên-trái). Da: Skin / Skin shade. Lưỡi kiếm White.
 - Enemy: Night → Shadow → Ink slate → Ash, Rust làm vải/dấu nhận. Không bao giờ dùng Lilac trở lên. Lưỡi kiếm của enemy dùng Ash.
 - Elder: Deep violet → Violet → Lilac, râu Pale lilac.
-- Master: dùng lại sprite Elder, dải Violet nhạt hơn Elder một bậc (vẫn thuộc sư môn).
+- Master (ART-05, chốt 2026-12-12): sprite riêng (`chr_master_idle`, `chr_master_talk`), áo trắng + xám. Đây là ngoại lệ của luật "White chỉ cho lưỡi kiếm": White được dùng cho áo Master.
 - Sect Leader: dải của Disciple tụt 1 bậc (bỏ Pale lilac), thêm một mảng Rust, cầm sáo. Ở B3 không có Mind's Eye nên dáng và màu phải tự tách hắn khỏi Disciple.
 
 **Biểu cảm:** học Sekiro ở dáng, không học ở mặt. Tư thế thấp, trọng tâm đổ về trước, vải chở chuyển động. Pose nào cũng phải đọc được khi tô đặc thành một màu.
@@ -153,8 +153,9 @@ Xây trên bảng màu đã chốt ở tài liệu kỹ thuật 5.1 (`Assets/_Pr
 **Chi tiết ở 640×360**
 - Giữ: hướng nhìn, tay cầm kiếm (khối da 2×2), một nếp gấp lớn trên mỗi mảng áo (dạng khối Deep violet).
 - Bỏ: ngón tay, mũi, miệng, nếp gấp nhỏ, hoa văn.
+- Không vẽ mắt cho Disciple, Elder và Master (chốt 2026-12-12, ART-05): mặt chỉ là khối da và tóc.
 - Enemy không có mặt: khăn che hoặc bóng tối.
-- Mọi cụm pixel ≥ 2 px. Ngoại lệ duy nhất là mũi kiếm, tua kiếm, mắt nhắm.
+- Mọi cụm pixel ≥ 2 px. Ngoại lệ duy nhất là mũi kiếm, tua kiếm.
 
 **Luật idle (để duyệt ART-02)**
 1. Cao 51 ±1 px, chân chạm hàng đáy, pivot Bottom (Unity: điểm giữa cạnh dưới).
@@ -163,7 +164,7 @@ Xây trên bảng màu đã chốt ở tài liệu kỹ thuật 5.1 (`Assets/_Pr
 4. Chỉ lưỡi kiếm dùng White. Pale lilac chỉ nằm ở mép trên-trái.
 5. Không nét 1 px nào dài quá 3 px (trừ lưỡi kiếm). Gốc đuôi tóc dày ≥ 2 px.
 6. Vạt áo kết thúc bằng đường cong, không có mũi tam giác.
-7. Mặt: mắt nhắm là 2 px Skin shade nằm ngang, mắt còn lại bị tóc che hết.
+7. Mặt: không vẽ mắt (ART-05, thay luật mắt nhắm 2 px cũ).
 8. Tua kiếm ≤ 4 px Rust, chạm khối Violet hoặc tay.
 9. Sáu frame idle: chân đứng yên, chỉ vải, tóc và nhịp thở (1 px) chuyển động.
 10. Đặt trên Void: mép ngoài phải có ít nhất 1 bậc sáng hơn Ink slate (ví dụ viền Deep violet trên tóc).
@@ -272,12 +273,13 @@ Ví dụ: sảnh Prologue nhịp 7 có 2 xà 5 ô, cột ở x 168 và x 179; kh
 **Định dạng và đặt tên**
 - Sprite và tile: PNG 32-bit RGBA, alpha chỉ hai mức 0 hoặc 255 (không bán trong suốt).
 - Tên sheet: `[loại]_[tên]_[hành động].png`, viết thường, snake_case, **không có số trên tên sheet** (ví dụ `chr_disciple_idle.png`). Unity tự đặt tên frame `_0…_n` khi cắt.
-  - Tiền tố: `chr_` (Disciple, NPC), `enm_` (enemy), `boss_`, `tile_`, `bg_`, `ui_`, `vfx_`.
+  - Tiền tố: `chr_` (Disciple, NPC), `enm_` (enemy), `boss_`, `tile_`, `prop_` (đạo cụ), `bg_`, `ui_`, `vfx_`.
   - Mỗi animation là một sprite sheet nằm ngang (Sprite Mode Multiple), frame xếp sát nhau, không padding.
-- Quy trình tile / sprite thật (chốt 2026-12-10):
-  1. Claude viết prompt Nano Banana (Gemini), người dùng tạo ảnh.
-  2. Claude kiểm tra ảnh rồi viết danh sách yêu cầu cho người vẽ.
-  3. Người vẽ vẽ lại ở cỡ thật. Claude kiểm tra lại, người dùng chốt.
+- Quy trình tile / sprite thật (chốt 2026-12-12, ART-05; thay quy trình 2026-12-10):
+  1. Claude dựng khung mẫu: lưới ô nền trắng, viền hồng, mỗi ô là một frame. Claude viết prompt Nano Banana (Gemini).
+  2. Người dùng gen ảnh trên khung đó bằng Gemini.
+  3. Claude cắt ảnh về cỡ game (frame 64×64 cho chr_/enm_, 32 px cho vfx_), xuất sheet nằm ngang đúng tên file.
+  4. Claude không sửa pixel trên ảnh, trừ khi người dùng yêu cầu. Người dùng duyệt bản xem trước rồi chốt.
 - File nguồn là PNG cỡ thật, kèm file gốc của app vẽ nếu có, để ngoài repo trong folder thiết kế. Chỉ PNG đã chốt được chép vào `Assets/`.
 - Script Python (`tools/art/`) chỉ còn dùng cho placeholder và greybox. Với các asset này, PNG là kết quả xuất ra, không vẽ sửa tay trên PNG.
 
@@ -299,7 +301,7 @@ Ví dụ: sảnh Prologue nhịp 7 có 2 xà 5 ô, cột ở x 168 và x 179; kh
 
 **Thay cho LOD:** pixel art không có LOD. Mỗi sprite phải đọc được ở 3 mức: (1) kích thước gốc 1×; (2) tô đặc một màu (Form); (3) chỉ còn một sắc độ ở 45%. Camera pixel-perfect 640×360, chỉ phóng theo bội số nguyên.
 
-**Xuất file:** không resample, không làm mượt cạnh, không giảm độ chính xác màu. Pivot và kích thước khung do `PixelArtImportPostprocessor` cố định theo tiền tố file, không chỉnh tay trong Unity. Trong sheet `tile_`, ô trong suốt hoàn toàn không tạo sprite.
+**Xuất file:** không resample, không làm mượt cạnh, không giảm độ chính xác màu. Pivot và kích thước khung do `PixelArtImportPostprocessor` cố định theo tiền tố file, không chỉnh tay trong Unity. Trong sheet `tile_`, ô trong suốt hoàn toàn không tạo sprite. Sheet `prop_` / `vfx_` cắt frame rộng 32 px, cao bằng ảnh, pivot Center (riêng `vfx_fire_loop` pivot Bottom); ảnh có chiều rộng không chia hết 32 (vd `prop_beam_burnt` 95×12) giữ một sprite.
 
 **Thiết lập Unity (Unity 6000.5.10f1, URP 2D)**
 
@@ -320,7 +322,7 @@ Ví dụ: sảnh Prologue nhịp 7 có 2 xà 5 ô, cột ở x 168 và x 179; kh
 **Kiểm tra palette (script tự động, đặt ở `tools/`)**
 - Mọi pixel có alpha 255 phải trùng chính xác RGB của một màu trong `palette.png`.
 - Recovery #e8913a (màu 25) và Mist grey #a4a3ac (màu 26) chỉ được xuất hiện trong `UI/`.
-- Theo Section 5: enemy không dùng Lilac trở lên; White chỉ cho lưỡi kiếm, chữ UI và Form; Prologue không dùng Gold.
+- Theo Section 5: enemy không dùng Lilac trở lên; White chỉ cho lưỡi kiếm, chữ UI, Form và áo Master; Prologue không dùng Gold.
 
 **Checklist trước khi import**
 1. Tên file và thư mục đúng quy ước.

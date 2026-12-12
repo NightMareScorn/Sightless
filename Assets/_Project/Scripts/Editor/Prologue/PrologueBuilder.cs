@@ -5,6 +5,7 @@ using System.Linq;
 using Sightless.Audio;
 using Sightless.CameraRig;
 using Sightless.Combat;
+using Sightless.Core;
 using Sightless.Enemies;
 using Sightless.Player;
 using Sightless.Prologue;
@@ -25,8 +26,9 @@ namespace Sightless.EditorTools.Prologue
     /// collider; drawn over the beams and under every character), the arena walls (off), one Room / CameraRoom,
     /// the player and the combat / health / HUD / dialogue systems shared with the combat sandbox (without its debug
     /// layers: no F1 black, readout, sandbox keys or reach box), the five enemies (held, lead 1.5 s; the bandits hidden),
-    /// the Elder, The Sect Leader (hidden), the beam and the cut placeholders, the fire, the director, the end screen and the
-    /// debug keys; then puts the scene at index 1 of the build list, after Bootstrap.
+    /// the Elder, The Sect Leader (hidden), the burnt beam (prop_beam_burnt) and the cut placeholder, the embers
+    /// (vfx_embers_fall), the fire (amb_prologue_fire sources with vfx_fire_loop flames), the darts in flight
+    /// (vfx_dart_flight), the director, the end screen and the debug keys; then puts the scene at index 1 of the build list, after Bootstrap.
     /// After that the scene is edited by hand: building again asks before overwriting it.
     /// Menu: Sightless → Build Prologue. Batchmode: <see cref="BuildFromCommandLine"/> with <c>-overwrite</c>.
     /// </summary>
@@ -39,25 +41,33 @@ namespace Sightless.EditorTools.Prologue
         private const string ONE_WAY_TILE_PATH = CourtyardRuleTileBuilder.ONE_WAY_PATH;
         /// <summary>Tilemap names under the Grid.</summary>
         internal const string GROUND = "Ground", ONE_WAY = "OneWay", DECOR = "Decor";
-        // Ground 0, OneWay 1, Decor 2; then the fallen beam 4, the Elder and enemies 5, the Disciple 10.
+        // Ground 0, OneWay 1, Decor 2; then the flames 3, the fallen beam 4, the Elder and enemies 5, the Disciple 10.
         internal const int DECOR_SORTING = 2;
+        private const int FLAME_SORTING = 3;
         private const string PROLOGUE_CONFIG_PATH = "Assets/_Project/Data/Config/PrologueConfig.asset";
         private const string FIRE_PATH = "Assets/_Project/Audio/Ambience/amb_prologue_fire.ogg";
         // White, so a placeholder takes its palette colour as is (the grey block would darken it).
         private const string WHITE_BLOCK_PATH = "Assets/_Project/Art/Placeholders/ph_block_white.png";
+        // ART-05 Prologue props and VFX.
+        private const string BEAM_SPRITE_PATH = "Assets/_Project/Art/Props/Prologue/prop_beam_burnt.png";
+        private const string FIRE_SHEET_PATH = "Assets/_Project/Art/VFX/Prologue/vfx_fire_loop.png";
+        private const string EMBERS_SHEET_PATH = "Assets/_Project/Art/VFX/Prologue/vfx_embers_fall.png";
+        private const string DART_SHEET_PATH = "Assets/_Project/Art/VFX/Prologue/vfx_dart_flight.png";
+        private const float FIRE_FPS = 8f, EMBERS_FPS = 8f, DART_FPS = 12f; // art bible §8
 
         private const float LEAD_TIME = 1.5f;              // spec E, plan Q2
         private const float WALL_TOP = 17f;                // plan Q6: up to y 16 and more
         private const float WALL_THICKNESS = 1f;
         private static readonly Rect ROOM = Rect.MinMaxRect(-1f, -1f, 172f, 17f); // plan Q1: roof B feet y 10 stays ≥ 2 u from the top
         private static readonly Vector2 ELDER_SIZE = new Vector2(0.8f, 1.6f);       // as tall as the Disciple
+        /// <summary>An enemy's body fades out over this long once its Death clip has played (ART-05).</summary>
+        private const float CORPSE_FADE_SECONDS = 2f;
         private static readonly Vector2 SECT_LEADER_SIZE = new Vector2(0.9f, 2.2f);
-        private static readonly Vector2 BEAM_SIZE = new Vector2(3f, 0.4f);
         private static readonly Vector2 SLASH_SIZE = new Vector2(1.6f, 0.15f);
-        private const float DUST_SIZE = 0.25f;                                         // 4 px at 16 px/u
-        private static readonly Vector2[] DUST_OFFSETS =
-            { new Vector2(-0.6f, 0.2f), new Vector2(-0.15f, 0.5f), new Vector2(0.3f, 0f), new Vector2(0.7f, 0.35f) };
         private static readonly float[] FIRE_X = { 10f, 45f, 82f, 145f };            // yard ×2, passage, burning hall
+        // Flame tiles (x of the map column; feet on its GroundTop), two per fire source, within 4 u of it. Off the
+        // Elder's / enemies' marks (E, e, L, R, B) and drawn behind every character; no collider, so nothing blocks the way.
+        private static readonly int[] FLAME_TILES = { 7, 12, 43, 48, 80, 84, 141, 150 };
         private const float FIRE_VOLUME = 0.25f;
         private const float FIRE_MIN_DISTANCE = 2f;
         private const float FIRE_MAX_DISTANCE = 14f;
@@ -137,20 +147,20 @@ namespace Sightless.EditorTools.Prologue
             BuildSystemLine(dialogue);
 
             Dictionary<PrologueEnemy, RhythmEnemy> enemies = BuildEnemies(map, layout, core.Director, block, unlit);
-            ElderActor elder = BuildElder(map, layout, config, core.Motor, white, unlit);
+            ElderActor elder = BuildElder(map, layout, config, core.Motor, dialogue.Runner, unlit);
             Transform props = new GameObject("Prologue props").transform;
             GameObject sectLeader = Placeholder(props, "The Sect Leader", Marker(map, 'K'), SECT_LEADER_SIZE, HudPalette.Gold,
                 white, unlit, 5);
             sectLeader.SetActive(false);
-            GameObject beam = Placeholder(props, "Fallen beam", Marker(map, 'B'), BEAM_SIZE, HudPalette.Recovery, white,
-                unlit, 4);
+            GameObject beam = BuildBeam(props, Marker(map, 'B'), unlit);
             beam.SetActive(false);
-            Transform dust = BuildDust(props, white, unlit);
+            Transform dust = BuildDust(props, unlit);
             AudioSource crack = BuildCrackSource(props, layout);
             GameObject slash = Placeholder(props, "Slash", new Vector2(layout.elderGateX - 1f, layout.groundFeetY + 1f),
                 SLASH_SIZE, HudPalette.Danger, white, unlit, 12);
             slash.SetActive(false);
-            BuildFire();
+            BuildFire(map, unlit);
+            DressDarts(enemies[PrologueEnemy.DartThrower], unlit);
 
             var walls = BuildWalls(layout);
             PrologueEndScreen endScreen = BuildEndScreen();
@@ -339,6 +349,7 @@ namespace Sightless.EditorTools.Prologue
                 RhythmEnemy enemy = B.Enemy(kit, director, block, unlit);
                 enemy.transform.SetParent(parent, true);
                 enemy.transform.position = new Vector3(at.x, at.y, 0f);
+                DressEnemy(enemy, parent, unlit);
                 var so = new SerializedObject(enemy);
                 so.FindProperty("leadTimeOverrideSeconds").floatValue = LEAD_TIME;
                 so.FindProperty("held").boolValue = true; // the director releases each one at its beat
@@ -348,18 +359,28 @@ namespace Sightless.EditorTools.Prologue
             return result;
         }
 
+        /// <summary>
+        /// The Elder: ElderActor (no collider; walkable ranges from ELDER_SIZE as before) and its body, a chr_elder sprite
+        /// (pivot Bottom, feet on the root) drawn by ElderAnimationDriver with Elder.controller.
+        /// </summary>
         private static ElderActor BuildElder(PrologueMap map, PrologueLayout layout, PrologueConfig config,
-            PlayerMotor disciple, Sprite block, Material unlit)
+            PlayerMotor disciple, Sightless.Dialogue.DialogueRunner runner, Material unlit)
         {
             var go = new GameObject("Elder");
             go.transform.position = new Vector3(layout.ElderRespawnX(1), layout.groundFeetY, 0f);
-            SpriteRenderer body = B.Box(go.transform, "Body (placeholder, ART-05)", new Vector2(0f, ELDER_SIZE.y * 0.5f),
-                ELDER_SIZE, block, unlit, 5);
-            body.color = HudPalette.Bamboo;
+            NpcAnimatorBuilder.CharacterSpec spec = NpcAnimatorBuilder.ELDER;
+            SpriteRenderer body = SpriteChild(go.transform, "Body (chr_elder)", Vector2.zero,
+                NpcAnimatorBuilder.FirstSprite(spec), unlit, 5);
+            Animator animator = AddAnimator(body, spec);
             var elder = go.AddComponent<ElderActor>();
             B.SetRef(elder, "config", config);
             B.SetRef(elder, "disciple", disciple);
-            B.SetRef(elder, "body", body);
+            var driver = go.AddComponent<ElderAnimationDriver>();
+            B.SetRef(driver, "actor", elder);
+            B.SetRef(driver, "animator", animator);
+            B.SetRef(driver, "sprite", body);
+            B.SetRef(driver, "runner", runner);
+            B.SetRefs(driver, "clips", NpcAnimatorBuilder.Clips(spec));
             var so = new SerializedObject(elder);
             so.FindProperty("groundY").floatValue = layout.groundFeetY;
             SerializedProperty walk = so.FindProperty("walkable");
@@ -368,6 +389,71 @@ namespace Sightless.EditorTools.Prologue
             for (int i = 0; i < segments.Count; i++) walk.GetArrayElementAtIndex(i).vector2Value = segments[i];
             so.ApplyModifiedPropertiesWithoutUndo();
             return elder;
+        }
+
+        private static Animator AddAnimator(SpriteRenderer body, NpcAnimatorBuilder.CharacterSpec spec)
+        {
+            var animator = body.gameObject.AddComponent<Animator>();
+            animator.runtimeAnimatorController = NpcAnimatorBuilder.Controller(spec);
+            animator.speed = 0f; // the driver sets state and frame from the game clock
+            return animator;
+        }
+
+        private static NpcAnimatorBuilder.CharacterSpec SpecOf(RhythmEnemy enemy) =>
+            enemy is Spearman ? NpcAnimatorBuilder.SPEAR
+            : enemy is DartThrower ? NpcAnimatorBuilder.DART
+            : NpcAnimatorBuilder.SABER;
+
+        /// <summary>
+        /// Swaps an enemy's placeholder box for its sprite (pivot Bottom, feet on the root; reach box and every timing
+        /// untouched): the sandbox body becomes a 1:1 sprite with an Animator, driven by EnemyAnimationDriver; tinting off;
+        /// the Spearman's placeholder spear removed (the sprite carries it). A death body, sibling of the enemy (the enemy
+        /// is switched off when it dies), plays the Death clip where it fell.
+        /// </summary>
+        private static void DressEnemy(RhythmEnemy enemy, Transform parent, Material unlit)
+        {
+            NpcAnimatorBuilder.CharacterSpec spec = SpecOf(enemy);
+            var so = new SerializedObject(enemy);
+            var body = so.FindProperty("body").objectReferenceValue as SpriteRenderer;
+            if (body == null) throw new InvalidOperationException($"{enemy.name} has no body.");
+            body.name = $"Body ({spec.Prefix})";
+            body.transform.localPosition = Vector3.zero;
+            body.transform.localScale = Vector3.one;
+            body.sprite = NpcAnimatorBuilder.FirstSprite(spec);
+            body.color = Color.white;
+            body.sharedMaterial = unlit;
+            Animator animator = AddAnimator(body, spec);
+            so.FindProperty("tintBody").boolValue = false;
+            if (enemy is Spearman)
+            {
+                var spear = so.FindProperty("spear").objectReferenceValue as Transform;
+                if (spear != null) UnityEngine.Object.DestroyImmediate(spear.gameObject);
+                so.FindProperty("spear").objectReferenceValue = null;
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            var deathGo = new GameObject($"{enemy.name} (death)");
+            deathGo.transform.SetParent(parent, false);
+            deathGo.transform.position = enemy.transform.position;
+            var deathSprite = deathGo.AddComponent<SpriteRenderer>();
+            deathSprite.sprite = body.sprite;
+            deathSprite.sharedMaterial = unlit;
+            deathSprite.sortingOrder = body.sortingOrder;
+            var deathAnimator = deathGo.AddComponent<Animator>();
+            deathAnimator.runtimeAnimatorController = animator.runtimeAnimatorController;
+            AnimationClip deathClip = NpcAnimatorBuilder.Clips(spec)[(int)EnemyAnim.Death];
+            deathGo.AddComponent<CorpseFade>().Configure(deathClip.length, CORPSE_FADE_SECONDS);
+            deathGo.SetActive(false);
+
+            var driver = enemy.gameObject.AddComponent<EnemyAnimationDriver>();
+            B.SetRef(driver, "enemy", enemy);
+            B.SetRef(driver, "animator", animator);
+            B.SetRef(driver, "sprite", body);
+            B.SetRefs(driver, "clips", NpcAnimatorBuilder.Clips(spec));
+            B.SetRef(driver, "deathBody", deathAnimator);
+            var dso = new SerializedObject(driver);
+            dso.FindProperty("releaseAtTell2").boolValue = enemy is DartThrower;
+            dso.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static GameObject Placeholder(Transform parent, string name, Vector2 feet, Vector2 size, Color color,
@@ -382,19 +468,97 @@ namespace Sightless.EditorTools.Prologue
             return go;
         }
 
-        /// <summary>Beat 7's dust and embers (Q-F11): four 4 px Recovery-orange blocks, hidden until the crack.</summary>
-        private static Transform BuildDust(Transform parent, Sprite block, Material unlit)
+        /// <summary>
+        /// The slices of a sheet in frame order (<c>_0</c> to <c>_n</c>, PixelArtImportPostprocessor), or its one sprite.
+        /// </summary>
+        internal static Sprite[] Strip(string path)
         {
-            var go = new GameObject("Dust (placeholder)");
+            Sprite[] sprites = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Sprite>()
+                .OrderBy(s => FrameIndex(s.name)).ToArray();
+            if (sprites.Length == 0) throw new InvalidOperationException($"Missing sprites in {path}");
+            return sprites;
+        }
+
+        private static int FrameIndex(string spriteName)
+        {
+            int cut = spriteName.LastIndexOf('_');
+            return cut >= 0 && int.TryParse(spriteName.Substring(cut + 1), out int i) ? i : 0;
+        }
+
+        private static SpriteRenderer SpriteChild(Transform parent, string name, Vector2 localPosition, Sprite sprite,
+            Material unlit, int order)
+        {
+            var go = new GameObject(name);
             go.transform.SetParent(parent, false);
-            for (int i = 0; i < DUST_OFFSETS.Length; i++)
-            {
-                SpriteRenderer sr = B.Box(go.transform, $"Ember {i + 1}", DUST_OFFSETS[i], new Vector2(DUST_SIZE, DUST_SIZE),
-                    block, unlit, 12);
-                sr.color = HudPalette.Recovery;
-            }
+            go.transform.localPosition = localPosition;
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sprite;
+            sr.sharedMaterial = unlit;
+            sr.sortingOrder = order;
+            return sr;
+        }
+
+        private static void Animate(SpriteRenderer sr, Sprite[] frames, float fps, bool loop, int startFrame)
+        {
+            sr.sprite = frames[startFrame % frames.Length];
+            sr.gameObject.AddComponent<SpriteFrameLoop>().Configure(frames, fps, loop, startFrame);
+        }
+
+        /// <summary>
+        /// Beat 7's fallen beam: prop_beam_burnt at its own size (95×12 px = 2.97 × 0.375 u at 32 PPU, scale 1, sharp
+        /// pixels), pivot Center lifted by half its height so its bottom sits on the root (the floor) as before. Hidden until
+        /// it falls. Visual only: no collider (the placeholder had none).
+        /// </summary>
+        private static GameObject BuildBeam(Transform parent, Vector2 feet, Material unlit)
+        {
+            var go = new GameObject("Fallen beam");
+            go.transform.SetParent(parent, false);
+            go.transform.position = new Vector3(feet.x, feet.y, 0f);
+            var sprite = Need<Sprite>(BEAM_SPRITE_PATH);
+            SpriteChild(go.transform, "Body (prop_beam_burnt)", new Vector2(0f, sprite.bounds.size.y * 0.5f), sprite, unlit, 4);
+            return go;
+        }
+
+        /// <summary>
+        /// Beat 7's embers (Q-F11): one vfx_embers_fall strip played once at 8 fps, hidden until the crack; the director
+        /// drops the root and hides it after.
+        /// </summary>
+        private static Transform BuildDust(Transform parent, Material unlit)
+        {
+            var go = new GameObject("Dust (embers)");
+            go.transform.SetParent(parent, false);
+            SpriteRenderer sr = SpriteChild(go.transform, "Embers", Vector2.zero, null, unlit, 12);
+            Animate(sr, Strip(EMBERS_SHEET_PATH), EMBERS_FPS, false, 0);
             go.SetActive(false);
             return go.transform;
+        }
+
+        /// <summary>
+        /// The Dart Thrower's darts in flight: vfx_dart_flight looping at 12 fps on its dartVisual (the DartThrower flips
+        /// it to the flight direction). Replaces the sandbox's grey block.
+        /// </summary>
+        private static void DressDarts(RhythmEnemy thrower, Material unlit)
+        {
+            var so = new SerializedObject(thrower);
+            var visual = so.FindProperty("dartVisual").objectReferenceValue as Transform;
+            if (visual == null) throw new InvalidOperationException("Dart Thrower has no dartVisual.");
+            visual.name = "Reflected darts (vfx_dart_flight)";
+            visual.localScale = Vector3.one;
+            var sr = visual.GetComponent<SpriteRenderer>();
+            sr.sharedMaterial = unlit;
+            Animate(sr, Strip(DART_SHEET_PATH), DART_FPS, true, 0);
+
+            // The volley thrown at the Disciple: same strip, its own renderer, shown by DartThrower from Tell 2 to T.
+            var thrown = new GameObject("Thrown darts (vfx_dart_flight)");
+            thrown.transform.SetParent(visual.parent, false);
+            var tsr = thrown.AddComponent<SpriteRenderer>();
+            tsr.sharedMaterial = unlit;
+            tsr.sortingLayerID = sr.sortingLayerID;
+            tsr.sortingOrder = sr.sortingOrder;
+            Animate(tsr, Strip(DART_SHEET_PATH), DART_FPS, true, 0);
+            thrown.SetActive(false);
+            so.FindProperty("thrownVisual").objectReferenceValue = thrown.transform;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         /// <summary>Beat 7's crack: a 3D source the director moves above the Elder (heard before it is seen).</summary>
@@ -412,11 +576,26 @@ namespace Sightless.EditorTools.Prologue
             return src;
         }
 
-        /// <summary>Fire loops placed in the yard, the passage and the burning hall (spec H). No mixer group yet (DEV-11).</summary>
-        private static void BuildFire()
+        /// <summary>
+        /// Fire loops placed in the yard, the passage and the burning hall (spec H). No mixer group yet (DEV-11). Beside them,
+        /// vfx_fire_loop flames looping at 8 fps, each one starting on another frame, behind every character.
+        /// </summary>
+        private static void BuildFire(PrologueMap map, Material unlit)
         {
             var clip = Need<AudioClip>(FIRE_PATH);
             var parent = new GameObject("Fire (ambience)").transform;
+            Sprite[] flames = Strip(FIRE_SHEET_PATH);
+            var flameRoot = new GameObject("Flames (vfx_fire_loop)").transform;
+            flameRoot.SetParent(parent, false);
+            for (int i = 0; i < FLAME_TILES.Length; i++)
+            {
+                int x = FLAME_TILES[i];
+                int top = map.GroundTop(x);
+                if (top == int.MinValue) throw new InvalidOperationException($"Flame tile x={x} has no ground.");
+                SpriteRenderer sr = SpriteChild(flameRoot, $"Flame x={x}", new Vector2(x + 0.5f, top), null, unlit,
+                    FLAME_SORTING);
+                Animate(sr, flames, FIRE_FPS, true, i % flames.Length);
+            }
             foreach (float x in FIRE_X)
             {
                 var go = new GameObject($"Fire x={x}");

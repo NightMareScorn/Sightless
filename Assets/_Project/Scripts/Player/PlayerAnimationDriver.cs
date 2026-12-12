@@ -49,13 +49,20 @@ namespace Sightless.Player
             if (motor == null || animator == null || !motor.enabled || motor.Config == null) return;
 
             Vector2 v = motor.Velocity;
-            animator.SetFloat(SpeedXId, Mathf.Abs(v.x));
+            animator.SetFloat(SpeedXId, AnimationSpeedX(v, motor.ScriptedWalkSpeed));
             animator.SetFloat(VelocityYId, v.y);
             animator.SetInteger(AirPhaseId, AirPhase(v.y, motor.Config.ApexHangSpeedThreshold));
             animator.SetBool(GroundedId, motor.IsGrounded);
 
             if (spriteRenderer != null) spriteRenderer.flipX = motor.FacingDirection < 0;
         }
+
+        /// <summary>
+        /// Horizontal speed shown by the animation: a scripted walk's speed while one moves the frozen Disciple (the motor's
+        /// own velocity is 0 then), else |<paramref name="velocity"/>.x|.
+        /// </summary>
+        public static float AnimationSpeedX(Vector2 velocity, float scriptedWalkSpeed) =>
+            scriptedWalkSpeed > 0f ? scriptedWalkSpeed : Mathf.Abs(velocity.x);
 
         /// <summary>
         /// Air phase from vertical speed: inside ±<paramref name="apexBand"/> (the motor's apex-hang

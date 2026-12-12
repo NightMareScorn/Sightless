@@ -93,10 +93,10 @@ namespace Sightless.Prologue
         [Tooltip("The Sect Leader (placeholder block), hidden until beat 8.")]
         [OptionalReference]
         [SerializeField] private GameObject sectLeader;
-        [Tooltip("The fallen beam (placeholder), hidden until it falls from the top of the frame by the Disciple (beat 7).")]
+        [Tooltip("The fallen beam (prop_beam_burnt), hidden until it falls from the top of the frame by the Disciple (beat 7).")]
         [OptionalReference]
         [SerializeField] private GameObject beam;
-        [Tooltip("Dust and embers (placeholder: a few small blocks) dropped from above the Elder before the beam (beat 7).")]
+        [Tooltip("Embers (vfx_embers_fall, played once) dropped from above the Elder before the beam (beat 7).")]
         [OptionalReference]
         [SerializeField] private Transform dust;
         [SerializeField, Min(0f)] private float dustStartHeight = 3.5f;
@@ -755,7 +755,8 @@ namespace Sightless.Prologue
             if (!_moving || player == null) return;
             float x = Mathf.MoveTowards(player.position.x, _moveToX, _moveSpeed * dt);
             var feet = new Vector2(x, layout.groundFeetY);
-            if (motor != null && motor.isActiveAndEnabled && motor.Config != null) motor.Teleport(feet);
+            // Standing, at the walk's own speed: the game clock steps (dt is 0 on some frames), the walk does not stop.
+            if (motor != null && motor.isActiveAndEnabled && motor.Config != null) motor.WalkFrozen(feet, _moveSpeed);
             else player.position = feet;
             if (Mathf.Abs(x - _moveToX) > 1e-4f) return;
             StopDiscipleMove();

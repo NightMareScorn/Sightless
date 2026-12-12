@@ -29,6 +29,14 @@ namespace Sightless.Prologue
     public sealed class ElderFollowModel
     {
         private const float ARRIVE = 0.02f;
+        /// <summary>
+        /// At rest, a spot closer than this (u) is not worth a step (ART-05 playtest): the Disciple's standing feet move by
+        /// float steps (1.5e-5 u at x ≥ 128), and following each of them made the Elder walk and turn every frame. Once
+        /// walking it still goes all the way to the exact spot.
+        /// </summary>
+        private const float SETTLE = 0.01f;
+        /// <summary>A step longer than this (u) in one frame counts as walking.</summary>
+        private const float MOVED = 1e-4f;
         private readonly List<Vector2> _segments = new List<Vector2>();
         private float _speed;
 
@@ -139,10 +147,12 @@ namespace Sightless.Prologue
             {
                 int seg = SegmentOf(X);
                 float reachable = seg >= 0 ? Mathf.Clamp(target, _segments[seg].x, _segments[seg].y) : target;
-                X = Mathf.MoveTowards(X, reachable, _speed * Mathf.Max(0f, deltaTime));
+                bool settled = !IsMoving && Mathf.Abs(reachable - X) < SETTLE;
+                if (!settled) X = Mathf.MoveTowards(X, reachable, _speed * Mathf.Max(0f, deltaTime));
             }
 
-            IsMoving = Mathf.Abs(X - previous) > 1e-5f;
+            // Above float noise at any x of the map (1.5e-5 u at x ≥ 128): a remainder step after arriving is not a walk.
+            IsMoving = Mathf.Abs(X - previous) > MOVED;
             if (IsMoving) Facing = X > previous ? 1 : -1;
             else if (Mathf.Abs(discipleX - X) > ARRIVE && Mode == ElderMode.Follow) Facing = discipleX > X ? 1 : -1;
             return X;
