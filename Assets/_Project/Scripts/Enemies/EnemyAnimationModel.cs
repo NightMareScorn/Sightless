@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Sightless.Core;
 
 namespace Sightless.Enemies
 {
@@ -145,6 +146,22 @@ namespace Sightless.Enemies
             EnemyAnim loop = moving ? EnemyAnim.Walk : EnemyAnim.Idle;
             double loopLength = moving ? clips.Walk : clips.Idle;
             return new EnemyPose(loop, Loop(now - loopStart, loopLength));
+        }
+
+        /// <summary>
+        /// <see cref="Evaluate(double, IReadOnlyList{AttackWindow}, AttackWindow?, double, double, double, double, bool, double, in EnemyClipLengths)"/>
+        /// with each loop (Idle, Walk) timed by <paramref name="loops"/>: a loop keeps its phase across a short gap and
+        /// starts from frame 0 only after a longer one. Call once per frame; the state shown is the one returned.
+        /// </summary>
+        public static EnemyPose Evaluate(double now, IReadOnlyList<AttackWindow> attacks, AttackWindow? previewTell,
+            double staggerStart, double staggerEnd, double openingEnd, double hurtAt, bool moving, LoopClock loops,
+            in EnemyClipLengths clips)
+        {
+            EnemyPose pose = Evaluate(now, attacks, previewTell, staggerStart, staggerEnd, openingEnd, hurtAt, moving, now,
+                clips);
+            if (pose.State != EnemyAnim.Idle && pose.State != EnemyAnim.Walk) return pose;
+            double start = loops.StartOf((int)pose.State, now);
+            return new EnemyPose(pose.State, Loop(now - start, pose.State == EnemyAnim.Walk ? clips.Walk : clips.Idle));
         }
 
         private static EnemyPose TellPose(double now, in AttackWindow w)

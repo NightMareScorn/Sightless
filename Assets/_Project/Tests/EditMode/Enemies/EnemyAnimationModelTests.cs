@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using Sightless.Core;
 using Sightless.Enemies;
 
 namespace Sightless.Tests.Enemies
@@ -151,6 +152,39 @@ namespace Sightless.Tests.Enemies
                 Clips());
             Assert.AreEqual(EnemyAnim.Walk, p.State);
             Assert.AreEqual(0.5f, p.Normalized, 1e-4f); // 0.3 s into a 0.6 s loop
+        }
+    
+        /// <summary>
+        /// ART-05 playtest: the Saber's entrance moves it on the game clock, in ~10.7 ms dsp steps, faster frames between.
+        /// Driven as EnemyAnimationDriver does (LocomotionTracker on the game clock, LoopClock), it shows Walk on every frame
+        /// and the walk frames keep running from the first step (no restart at frame 0).
+        /// </summary>
+        [Test]
+        public void DspSteppedEntrance_WalkEveryFrame_FramesKeepRunning()
+        {
+            const double dspStep = 512.0 / 48000.0, frame = 0.004, hold = 0.15;
+            const float speed = 6f, fromX = 80f;
+            var walk = new LocomotionTracker(hold, 0.01f, 1f);
+            var loops = new LoopClock(8, hold);
+            var none = new List<AttackWindow>();
+            walk.Reset(0.0, fromX);
+            double walkStart = double.NaN;
+            int checkedFrames = 0;
+
+            for (double t = frame; t < 1.0; t += frame)
+            {
+                double now = System.Math.Floor(t / dspStep) * dspStep;
+                bool moving = walk.Sample(now, fromX - speed * (float)now);
+                EnemyPose pose = EnemyAnimationModel.Evaluate(now, none, null, NEG, NEG, NEG, NEG, moving, loops, Clips());
+                if (now < dspStep) continue;
+                if (double.IsNaN(walkStart)) walkStart = now;
+                checkedFrames++;
+
+                Assert.AreEqual(EnemyAnim.Walk, pose.State, $"t {t:0.000}");
+                Assert.AreEqual(EnemyAnimationModel.Loop(now - walkStart, Clips().Walk), pose.Normalized, 1e-5,
+                    $"t {t:0.000}: walk phase from the first step");
+            }
+            Assert.Greater(checkedFrames, 200);
         }
     }
 }

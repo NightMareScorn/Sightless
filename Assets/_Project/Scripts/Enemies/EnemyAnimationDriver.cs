@@ -38,16 +38,21 @@ namespace Sightless.Enemies
         [Tooltip("Separate body (Animator with the same controller) left where the enemy died. Optional.")]
         [OptionalReference]
         [SerializeField] private Animator deathBody;
-        [Tooltip("Above this speed (u/s) the enemy walks (the Prologue entrances).")]
-        [SerializeField, Min(0f)] private float walkThreshold = 0.1f;
+        [Tooltip("Walking (the Prologue entrances) lasts this long (s, game clock) after the last step: the entrance moves in " +
+                 "game-clock steps, not every frame. Also how long a loop (Idle, Walk) may be off and keep its phase.")]
+        [SerializeField, Min(0f)] private float walkHoldSeconds = 0.15f;
+        [Tooltip("A step shorter than this (u) is not walking (float noise, a push).")]
+        [SerializeField, Min(0f)] private float walkMinStep = 0.01f;
+        [Tooltip("A step longer than this (u) is a teleport (reset, respawn), not walking.")]
+        [SerializeField, Min(0f)] private float walkMaxStep = 1f;
 
         private readonly List<IncomingAttack> _tracked = new List<IncomingAttack>();
         private readonly List<AttackWindow> _windows = new List<AttackWindow>();
         private EnemyClipLengths _lengths;
         private double _hurtAt = double.NegativeInfinity;
-        private double _loopStart;
+        private LocomotionTracker _walk;
+        private LoopClock _loops;
         private EnemyAnim _shown = (EnemyAnim)(-1);
-        private float _lastX;
         private int _facing = 1;
 
         private double _shownSince = double.NaN;
@@ -71,6 +76,8 @@ namespace Sightless.Enemies
                 AttackFrames = Frames(EnemyAnim.Attack),
             };
             if (animator != null) animator.speed = 0f;
+            _walk = new LocomotionTracker(walkHoldSeconds, walkMinStep, walkMaxStep);
+            _loops = new LoopClock(STATE_NAMES.Length, walkHoldSeconds);
         }
 
         private void OnEnable()
@@ -83,7 +90,8 @@ namespace Sightless.Enemies
             _tracked.Clear();
             _hurtAt = double.NegativeInfinity;
             _shown = (EnemyAnim)(-1);
-            _lastX = transform.position.x;
+            _walk.Reset(enemy != null ? enemy.GameTime : 0.0, transform.position.x);
+            _loops.Reset();
             if (deathBody != null && deathBody.gameObject.activeSelf) deathBody.gameObject.SetActive(false);
         }
 
@@ -120,10 +128,8 @@ namespace Sightless.Enemies
         {
             if (enemy == null || animator == null) return;
             double now = enemy.GameTime;
-            float dt = Time.deltaTime;
-            float x = transform.position.x;
-            bool moving = dt > 0f && Mathf.Abs(x - _lastX) / dt > walkThreshold;
-            _lastX = x;
+            // Same clock as the entrance that moves it (PrologueDirector steps it on the game clock).
+            bool moving = _walk.Sample(now, transform.position.x);
 
             TrackAttacks(now);
             AttackWindow? preview = null;
@@ -137,14 +143,9 @@ namespace Sightless.Enemies
             double openingEnd = v != null ? v.OpeningEnd : double.NegativeInfinity;
 
             EnemyPose pose = EnemyAnimationModel.Evaluate(now, _windows, preview, staggerStart, staggerEnd, openingEnd,
-                _hurtAt, moving, _loopStart, _lengths);
+                _hurtAt, moving, _loops, _lengths);
             if (pose.State != _shown)
             {
-                if (pose.State == EnemyAnim.Idle || pose.State == EnemyAnim.Walk)
-                {
-                    _loopStart = now;
-                    pose = new EnemyPose(pose.State, 0f);
-                }
                 _shown = pose.State;
                 _shownSince = now;
                 animator.SetInteger(StateId, (int)pose.State);

@@ -146,10 +146,17 @@ namespace Sightless.Player
         /// </summary>
         public bool IsFrozen { get; private set; }
 
+        /// <summary>
+        /// Speed (u/s) of the scripted walk moving the frozen Disciple (<see cref="WalkFrozen"/>), 0 otherwise. For the
+        /// animation only: <see cref="Velocity"/> stays the motor's own.
+        /// </summary>
+        public float ScriptedWalkSpeed { get; private set; }
+
         /// <summary>Stops the Disciple where it is: velocity and any action cleared, fixed steps skipped until <see cref="Unfreeze"/>.</summary>
         public void Freeze()
         {
             IsFrozen = true;
+            ScriptedWalkSpeed = 0f;
             _jumpPressed = false;
             _dodgePressed = false;
             if (_model != null) _model.ResetState(grounded: _model.IsGrounded);
@@ -160,6 +167,7 @@ namespace Sightless.Player
         public void Unfreeze()
         {
             IsFrozen = false;
+            ScriptedWalkSpeed = 0f;
             _jumpPressed = false;
             _dodgePressed = false;
         }
@@ -174,6 +182,22 @@ namespace Sightless.Player
             transform.position = feetPosition;
             _model.ResetState(grounded: false);
             _caster.IgnoreRollThroughBodies = false;
+            ScriptedWalkSpeed = 0f;
+        }
+
+        /// <summary>
+        /// A scripted walk while frozen (LD-01 / ART-05: the Disciple led into the hall, rushing to the Elder): moves the feet to
+        /// <paramref name="feetPosition"/> on the ground, standing (unlike <see cref="Teleport"/>, which leaves it in the
+        /// air until the next fixed step, and a frozen motor takes none), and reports <paramref name="walkSpeed"/> as
+        /// <see cref="ScriptedWalkSpeed"/> until it is unfrozen or stops (speed 0).
+        /// </summary>
+        public void WalkFrozen(Vector2 feetPosition, float walkSpeed)
+        {
+            _body.position = feetPosition;
+            transform.position = feetPosition;
+            _model.ResetState(grounded: true);
+            _caster.IgnoreRollThroughBodies = false;
+            ScriptedWalkSpeed = Mathf.Abs(walkSpeed);
         }
 
         private void Awake()

@@ -755,7 +755,8 @@ namespace Sightless.Prologue
             if (!_moving || player == null) return;
             float x = Mathf.MoveTowards(player.position.x, _moveToX, _moveSpeed * dt);
             var feet = new Vector2(x, layout.groundFeetY);
-            if (motor != null && motor.isActiveAndEnabled && motor.Config != null) motor.Teleport(feet);
+            // Standing, at the walk's own speed: the game clock steps (dt is 0 on some frames), the walk does not stop.
+            if (motor != null && motor.isActiveAndEnabled && motor.Config != null) motor.WalkFrozen(feet, _moveSpeed);
             else player.position = feet;
             if (Mathf.Abs(x - _moveToX) > 1e-4f) return;
             StopDiscipleMove();
