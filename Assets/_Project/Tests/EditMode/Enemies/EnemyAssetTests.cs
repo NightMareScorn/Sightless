@@ -226,5 +226,38 @@ namespace Sightless.Tests.Enemies
             Assert.AreEqual(4.5f, sprite.pivot.y, EPS);
             Assert.AreEqual(FilterMode.Point, sprite.texture.filterMode);
         }
+
+        [Test]
+        public void FeedbackConfig_HasTheSpecValues()
+        {
+            var cfg = Load<EnemyFeedbackConfig>(ENEMIES + "EnemyFeedbackConfig.asset");
+            Assert.AreEqual(0.25f, cfg.GlintLeadSeconds, EPS, "T - 0.25 s for every attack (Q2)");
+            Assert.AreEqual(0.2f, cfg.GlintSeconds, EPS);
+            Assert.AreEqual(0.3f, cfg.GlintHeight, EPS);
+            Assert.AreEqual(0.5f, cfg.GlintEndScale, EPS);
+            Assert.AreEqual((Color)new Color32(0xf4, 0xf2, 0xfa, 0xff), cfg.GlintColor);
+            Assert.AreSame(Load<Sprite>(GLINT_SPRITE), cfg.GlintSprite);
+            Assert.AreEqual(0.1f, cfg.HurtFlashSeconds, EPS);
+            Assert.AreEqual(new Color(1f, 0.45f, 0.45f, 1f), cfg.HurtFlashTint);
+        }
+
+        [Test]
+        public void FeedbackConfig_GlintLead_IsShorterThanEveryAttackLead()
+        {
+            var cfg = Load<EnemyFeedbackConfig>(ENEMIES + "EnemyFeedbackConfig.asset");
+            foreach (string a in new[] { "Attack_Saber.asset", "Attack_Spear.asset", "Attack_Darts.asset" })
+                Assert.Less(cfg.GlintLeadSeconds, Load<AttackDefinition>(ATTACKS + a).LeadTimeSeconds, a);
+        }
+
+        [TestCase("Assets/_Project/Scenes/Prologue.unity", 5)]
+        [TestCase("Assets/_Project/Scenes/Sandbox/CombatSandbox.unity", 3)]
+        public void Scenes_EveryEnemyHasATellGlint_AndTheFeedbackConfig(string scenePath, int enemies)
+        {
+            string glintScript = AssetDatabase.AssetPathToGUID("Assets/_Project/Scripts/Enemies/EnemyTellGlint.cs");
+            string cfg = AssetDatabase.AssetPathToGUID(ENEMIES + "EnemyFeedbackConfig.asset");
+            string scene = System.IO.File.ReadAllText(scenePath);
+            Assert.AreEqual(enemies, Count(scene, "guid: " + glintScript), "one EnemyTellGlint per enemy");
+            Assert.AreEqual(2 * enemies, Count(scene, "guid: " + cfg), "feedback on every enemy and its glint");
+        }
     }
 }

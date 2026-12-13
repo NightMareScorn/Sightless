@@ -124,6 +124,8 @@ namespace Sightless.Enemies
         public EnemyVulnerability Vulnerability => _vulnerability;
         /// <summary>The combat director.</summary>
         protected CombatDirector Combat => combat;
+        /// <summary>The combat director (read-only use: the Tell glint listens to its events).</summary>
+        public CombatDirector Director => combat;
         /// <summary>Game-clock now (dsp seconds).</summary>
         protected double Now => combat != null && combat.Clock != null ? combat.Clock.Now : 0.0;
         /// <summary>Number of attacks registered and not yet judged.</summary>

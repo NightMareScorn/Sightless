@@ -51,6 +51,8 @@ namespace Sightless.EditorTools
         internal const string DARTS_PROFILE_PATH = ENEMY_DIR + "/Enemy_DartThrower.asset";
         /// <summary>Shared enemy feedback (DEV-26 red flush, DEV-27 Tell glint), created on first build.</summary>
         internal const string FEEDBACK_CONFIG_PATH = ENEMY_DIR + "/EnemyFeedbackConfig.asset";
+        /// <summary>DEV-27 placeholder glint (a 9 x 9 px star).</summary>
+        internal const string GLINT_SPRITE_PATH = "Assets/_Project/Art/VFX/Combat/vfx_tell_glint.png";
         private const int DARTS_HEALTH = 40;
         private const float DARTS_TELL2_OFFSET = 0.112f;     // loudest point of sfx_darts_tell2, measured (plan Q1)
         private const float TELL_VOLUME_DB = -4f;            // same level as Attack_Saber
@@ -865,7 +867,9 @@ namespace Sightless.EditorTools
             SetRef(enemy, "profile", kit.Profile);
             SetRef(enemy, "combat", director);
             SetRef(enemy, "body", sr);
-            SetRef(enemy, "feedback", GetOrCreate<EnemyFeedbackConfig>(FEEDBACK_CONFIG_PATH));
+            EnemyFeedbackConfig feedback = FeedbackConfig();
+            SetRef(enemy, "feedback", feedback);
+            TellGlint(enemy, feedback, unlit, sr.sortingOrder);
             var so = new SerializedObject(enemy);
             so.FindProperty("phaseOffsetSeconds").floatValue = kit.Phase;
             so.FindProperty("bodyHalfWidth").floatValue = ENEMY_SIZE.x * 0.5f;
@@ -888,6 +892,38 @@ namespace Sightless.EditorTools
 
             go.SetActive(kit.OnAtStart);
             return enemy;
+        }
+
+        /// <summary>The shared enemy feedback config, created on first use with the placeholder glint sprite.</summary>
+        private static EnemyFeedbackConfig FeedbackConfig()
+        {
+            var cfg = GetOrCreate<EnemyFeedbackConfig>(FEEDBACK_CONFIG_PATH);
+            if (cfg.GlintSprite != null) return cfg;
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(GLINT_SPRITE_PATH);
+            if (sprite == null) throw new InvalidOperationException($"Missing {GLINT_SPRITE_PATH}");
+            SetRef(cfg, "glintSprite", sprite);
+            EditorUtility.SetDirty(cfg);
+            return cfg;
+        }
+
+        /// <summary>
+        /// DEV-27: the Tell glint of an enemy, a hidden child renderer above the body (its sorting order plus the config's
+        /// offset), driven by <see cref="EnemyTellGlint"/>.
+        /// </summary>
+        private static void TellGlint(RhythmEnemy enemy, EnemyFeedbackConfig cfg, Material unlit, int bodyOrder)
+        {
+            var go = new GameObject("Tell glint");
+            go.transform.SetParent(enemy.transform, false);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = cfg.GlintSprite;
+            sr.sharedMaterial = unlit;
+            sr.sortingOrder = bodyOrder + cfg.GlintSortingOffset;
+            sr.color = cfg.GlintColor;
+            sr.enabled = false;
+            var glint = enemy.gameObject.AddComponent<EnemyTellGlint>();
+            SetRef(glint, "enemy", enemy);
+            SetRef(glint, "config", cfg);
+            SetRef(glint, "glint", sr);
         }
 
         internal static SpriteRenderer Box(Transform parent, string name, Vector2 localPosition, Vector2 size, Sprite block,

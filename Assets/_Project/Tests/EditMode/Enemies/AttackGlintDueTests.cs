@@ -124,6 +124,46 @@ namespace Sightless.Tests.Enemies
             Assert.AreEqual(1, _glints.Count, "the second hit, cancelled before its glint, never glints");
         }
 
+        // ---------- the drawn glint (EnemyTellGlint) ----------
+
+        [Test]
+        public void Glint_ShowsAboveTheHead_WhiteUnflipped_ThenHides_AndIgnoresTheRedFlush()
+        {
+            BuildSaber();
+            SpriteRenderer body = Make("Body", -1.8f).AddComponent<SpriteRenderer>();
+            var so = new SerializedObject(_enemy);
+            so.FindProperty("body").objectReferenceValue = body;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            SpriteRenderer glint = Make("Tell glint", -1.8f).AddComponent<SpriteRenderer>();
+            glint.enabled = false;
+            var view = _enemy.gameObject.AddComponent<EnemyTellGlint>();
+            Assign(view, "enemy", _enemy);
+            Assign(view, "glint", glint);
+            Call(view, "Awake");
+            Call(view, "OnEnable");
+
+            RunUntilPlanned();
+            double glintTime = LiveAttack(0).ActiveTime - LEAD;
+            while (_clock.Now + FRAME < glintTime - 1e-9) { Frame(); Call(view, "LateUpdate"); }
+            Assert.IsFalse(glint.enabled, "hidden before its moment");
+
+            Frame();
+            _enemy.TryReceiveStrike(StrikeKind.Combo, 1, 1, _clock.Now, out _); // red flush on the body at the same time
+            Call(_enemy, "LateUpdate");
+            Call(view, "LateUpdate");
+
+            Assert.IsTrue(glint.enabled);
+            Assert.AreEqual(_enemy.BodyHeight + EnemyFeedbackConfig.DEFAULT_GLINT_HEIGHT, glint.transform.position.y, 1e-4f);
+            Assert.AreEqual(_enemy.Position.x, glint.transform.position.x, 1e-4f);
+            Assert.AreEqual(1f, glint.transform.localScale.x, 1e-4f);
+            Assert.AreEqual((Color)EnemyFeedbackConfig.DefaultGlintColor, glint.color, "white, not red");
+            Assert.IsFalse(glint.flipX);
+            Assert.IsTrue(_enemy.IsFlushingRed);
+
+            while (_clock.Now < glintTime + 0.2) { Frame(); Call(view, "LateUpdate"); }
+            Assert.IsFalse(glint.enabled, "gone 0.2 s after its moment");
+        }
+
         // ---------- harness ----------
 
         private void BuildSaber() => Build(typeof(SaberBandit), "Saber", "SaberBandit", "SaberBandit", -1.8f);
