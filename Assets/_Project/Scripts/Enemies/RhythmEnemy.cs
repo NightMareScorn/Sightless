@@ -81,11 +81,14 @@ namespace Sightless.Enemies
             public ScheduledCue Tell2;
             public bool IsLastHit;
             public int Tell1Key; // in _tell1s; 0 = no Tell 1
+            public int GlintKey; // in _glints; 0 = none
         }
 
         private readonly LiveAttackTracker<AttackCues> _live = new LiveAttackTracker<AttackCues>();
         private readonly Tell1Announcer<Tell1Info> _tell1s = new Tell1Announcer<Tell1Info>();
         private readonly List<Tell1Info> _tell1sDue = new List<Tell1Info>();
+        private readonly Tell1Announcer<AttackGlintInfo> _glints = new Tell1Announcer<AttackGlintInfo>();
+        private readonly List<AttackGlintInfo> _glintsDue = new List<AttackGlintInfo>();
         private readonly List<PlannedAttack> _planned = new List<PlannedAttack>();
         private readonly Dictionary<IncomingAttack, float> _aimX = new Dictionary<IncomingAttack, float>();
         private readonly Dictionary<IncomingAttack, int> _attackFacing = new Dictionary<IncomingAttack, int>();
@@ -214,6 +217,9 @@ namespace Sightless.Enemies
         public EnemyFeedbackConfig Feedback => feedback;
 
         private float HurtFlashSeconds => feedback != null ? feedback.HurtFlashSeconds : EnemyFeedbackConfig.DEFAULT_HURT_FLASH_SECONDS;
+        /// <summary>Glint lead before T (s, DEV-27): from the feedback config, the same for every attack.</summary>
+        public float GlintLeadSeconds => feedback != null ? feedback.GlintLeadSeconds : EnemyFeedbackConfig.DEFAULT_GLINT_LEAD_SECONDS;
+
         private Color HurtFlashTint => feedback != null ? feedback.HurtFlashTint : EnemyFeedbackConfig.DefaultHurtFlashTint;
 
         /// <summary>True while the body flushes red after damage (DEV-26 E).</summary>
@@ -413,6 +419,7 @@ namespace Sightless.Enemies
             if (!double.IsNaN(_previewStart) && now > _previewStart + 2.0) _previewStart = double.NaN; // long over
             if (held) return;
             AnnounceTell1s(now);
+            AnnounceGlints(now);
             CaptureAimPoints(now);
             // No new combo in a Stagger or an Opening (GDD v2.2 2.5: strike there without being hit back). Its Tell 1 waits
             // for the window to end instead of the whole combo being skipped.
@@ -511,6 +518,18 @@ namespace Sightless.Enemies
             foreach (Tell1Info info in _tell1sDue) combat.ReportTell1(info);
         }
 
+        /// <summary>
+        /// Raises <see cref="CombatDirector.AttackGlintDue"/> for every live attack whose glint moment (T − lead) has come by
+        /// <paramref name="now"/> (DEV-27; same timing rule as Tell 1).
+        /// </summary>
+        private void AnnounceGlints(double now)
+        {
+            if (combat == null) return;
+            _glintsDue.Clear();
+            if (_glints.TakeDue(now, _glintsDue) == 0) return;
+            foreach (AttackGlintInfo info in _glintsDue) combat.ReportAttackGlint(info);
+        }
+
         /// <summary>A thrown attack is aimed at where the player stands at its Tell 1 (T2).</summary>
         private void CaptureAimPoints(double now)
         {
@@ -548,6 +567,8 @@ namespace Sightless.Enemies
                 double tell1Start = cues.Tell1.IsValid ? cues.Tell1.StartTime : p.ActiveTime - lead;
                 cues.Tell1Key = _tell1s.Add(tell1Start, new Tell1Info(this, attack.ToSpec(), side, tell1Start));
             }
+            double glint = p.ActiveTime - GlintLeadSeconds;
+            cues.GlintKey = _glints.Add(glint, new AttackGlintInfo(this, attack.ToSpec(), side, glint, p.ActiveTime, p.IsLastHit));
             int facing = -(int)side; // toward the player, fixed for this attack
             IncomingAttack registered = null;
             registered = combat.Resolver.RegisterAttack(attack.ToSpec(), side, p.ActiveTime, p.LeadFromTell1, this,
@@ -664,6 +685,8 @@ namespace Sightless.Enemies
         {
             AudioCueScheduler scheduler = combat != null ? combat.Scheduler : null;
             CombatResolver resolver = combat != null ? combat.Resolver : null;
+            // A glint whose moment came this frame, before Update announced it, is still shown: the attack was live then (Q9).
+            AnnounceGlints(Now);
             _aimX.Clear();
             _attackFacing.Clear();
             return _live.CancelAll((a, cues) =>
@@ -674,6 +697,7 @@ namespace Sightless.Enemies
                     scheduler.Cancel(cues.Tell2);
                 }
                 if (cues.Tell1Key != 0) _tell1s.Cancel(cues.Tell1Key);
+                if (cues.GlintKey != 0) _glints.Cancel(cues.GlintKey);
                 resolver?.CancelAttack(a);
             });
         }

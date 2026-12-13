@@ -14,3 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Sightless.Runtime::Sightless.Enemies.EnemyFeedbackConfig
   hurtFlashTint: {r: 1, g: 0.45, b: 0.45, a: 1}
   hurtFlashSeconds: 0.1
+  glintLeadSeconds: 0.25
