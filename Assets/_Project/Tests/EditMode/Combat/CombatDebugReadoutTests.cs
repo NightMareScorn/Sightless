@@ -64,8 +64,15 @@ namespace Sightless.Tests.Combat
         [Test]
         public void StruckLine_GuardedStrike_IsStrike()
         {
-            string line = CombatDebugReadout.StruckLine("Saber Bandit", new StrikeOutcome(0, false, VulnerabilityState.Normal));
+            string line = CombatDebugReadout.StruckLine("Saber Bandit", StrikeOutcome.GuardedStrike(VulnerabilityState.Normal));
             Assert.AreEqual("[Strike] Saber Bandit: guarded (0)", line);
+        }
+
+        [Test]
+        public void StruckLine_StrikeOutsideTheWindows_ShowsTheDamage()
+        {
+            string line = CombatDebugReadout.StruckLine("Saber Bandit", new StrikeOutcome(10, false, VulnerabilityState.Normal));
+            Assert.AreEqual("[Strike] Saber Bandit: 10 dmg in Normal", line);
         }
     }
 }

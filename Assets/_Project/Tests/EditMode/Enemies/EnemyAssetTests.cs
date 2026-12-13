@@ -34,13 +34,15 @@ namespace Sightless.Tests.Enemies
             }
         }
 
-        [TestCase("Enemy_SaberBandit.asset", 40)]
-        [TestCase("Enemy_Spearman.asset", 50)]
-        [TestCase("Enemy_DartThrower.asset", 25)]
+        [TestCase("Enemy_SaberBandit.asset", 70)]
+        [TestCase("Enemy_Spearman.asset", 80)]
+        [TestCase("Enemy_DartThrower.asset", 40)]
         public void Profile_HasGddHealth_AndOrdinaryWindows(string file, int health)
         {
+            // GDD v2.2 5.6 (provisional health); ordinary enemies never guard outside the windows (DEV-26 C).
             var profile = Load<EnemyCombatProfile>(ENEMIES + file);
             Assert.AreEqual(health, profile.MaxHealth);
+            Assert.IsFalse(profile.Windows.GuardsOutsideWindows);
             Assert.IsTrue(profile.Windows.PerfectCutsCombo);
             Assert.AreEqual(1f, profile.Windows.MidComboStaggerSeconds, EPS);
             Assert.AreEqual(1f, profile.Windows.LastHitStaggerSeconds, EPS);
@@ -126,5 +128,183 @@ namespace Sightless.Tests.Enemies
         {
             Assert.AreEqual(1, Load<EnemyRhythm>(ATTACKS + "Rhythm_Spearman.asset").SlashesPerCombo);
         }
+
+        // ---------- GDD v2.2 5.6 checks with the real data ----------
+
+        private static StrikeFrameData Strikes() =>
+            Load<StrikeConfig>("Assets/_Project/Data/Config/StrikeConfig.asset").ToFrameData();
+
+        [Test]
+        public void SaberBandit_CounterPlusAFullCombo_Kills_ButNotWithoutTheLastHit()
+        {
+            var profile = Load<EnemyCombatProfile>(ENEMIES + "Enemy_SaberBandit.asset");
+            StrikeFrameData s = Strikes();
+            int counterAndTwo = s.Counter.Damage + s.Combo(0).Damage + s.Combo(1).Damage;
+            Assert.Less(counterAndTwo, profile.MaxHealth);
+            Assert.GreaterOrEqual(counterAndTwo + s.Combo(2).Damage, profile.MaxHealth);
+        }
+
+        [Test]
+        public void DartThrower_ThreeReflectedVolleys_Kill_TwoDoNot()
+        {
+            var profile = Load<EnemyCombatProfile>(ENEMIES + "Enemy_DartThrower.asset");
+            int darts = profile.ReflectedDarts.Damage;
+            Assert.AreEqual(15, darts);
+            Assert.Less(2 * darts, profile.MaxHealth);
+            Assert.GreaterOrEqual(3 * darts, profile.MaxHealth);
+        }
+
+        [Test]
+        public void Spearman_CounterPlusAFullCombo_DoesNotKill()
+        {
+            // User decision Q8c: the Spearman is meant to be harder (73 < 80).
+            var profile = Load<EnemyCombatProfile>(ENEMIES + "Enemy_Spearman.asset");
+            StrikeFrameData s = Strikes();
+            Assert.Less(s.Counter.Damage + s.Combo(0).Damage + s.Combo(1).Damage + s.Combo(2).Damage, profile.MaxHealth);
+        }
+
+        // ---------- the Prologue's Counter lesson Saber (DEV-26 Q8a) ----------
+
+        private const string LESSON = "Enemy_SaberBandit_PrologueLesson.asset";
+
+        [Test]
+        public void LessonSaber_GuardsOutsideWindows_OtherwiseAnOrdinarySaber()
+        {
+            var lesson = Load<EnemyCombatProfile>(ENEMIES + LESSON);
+            var saber = Load<EnemyCombatProfile>(ENEMIES + "Enemy_SaberBandit.asset");
+            Assert.IsTrue(lesson.Windows.GuardsOutsideWindows);
+            Assert.AreEqual(saber.MaxHealth, lesson.MaxHealth);
+            Assert.AreEqual(saber.Windows.PerfectCutsCombo, lesson.Windows.PerfectCutsCombo);
+            Assert.AreEqual(saber.Windows.MidComboStaggerSeconds, lesson.Windows.MidComboStaggerSeconds, EPS);
+            Assert.AreEqual(saber.Windows.LastHitStaggerSeconds, lesson.Windows.LastHitStaggerSeconds, EPS);
+            Assert.AreEqual(saber.Windows.OpeningSeconds, lesson.Windows.OpeningSeconds, EPS);
+        }
+
+        [Test]
+        public void LessonSaber_TwoPerfectsWithTheirCounters_Kill_OneStaggerDoesNot()
+        {
+            // One Stagger (1.0 s) holds at most the Counter and combo hits 1 and 2 (hit 3 becomes Active ~1.1 s after the
+            // press, outside it: guarded). Two Counters alone already kill.
+            var lesson = Load<EnemyCombatProfile>(ENEMIES + LESSON);
+            StrikeFrameData s = Strikes();
+            Assert.Less(s.Counter.Damage + s.Combo(0).Damage + s.Combo(1).Damage, lesson.MaxHealth);
+            Assert.GreaterOrEqual(2 * s.Counter.Damage, lesson.MaxHealth);
+        }
+
+        [Test]
+        public void PrologueScene_OnlyTheFirstSaberUsesTheLessonProfile()
+        {
+            string guid = AssetDatabase.AssetPathToGUID(ENEMIES + LESSON);
+            string ordinary = AssetDatabase.AssetPathToGUID(ENEMIES + "Enemy_SaberBandit.asset");
+            string scene = System.IO.File.ReadAllText("Assets/_Project/Scenes/Prologue.unity");
+            Assert.AreEqual(1, Count(scene, guid), "the beat 2-3 Saber");
+            Assert.AreEqual(2, Count(scene, ordinary), "the two beat 6 bandits");
+        }
+
+        private static int Count(string text, string what)
+        {
+            int n = 0;
+            for (int i = text.IndexOf(what, System.StringComparison.Ordinal); i >= 0;
+                 i = text.IndexOf(what, i + what.Length, System.StringComparison.Ordinal)) n++;
+            return n;
+        }
+
+        // ---------- DEV-27 Tell glint placeholder ----------
+
+        internal const string GLINT_SPRITE = "Assets/_Project/Art/VFX/Combat/vfx_tell_glint.png";
+
+        [Test]
+        public void TellGlintSprite_IsANineByNineSingleSprite_PivotCentre_32Ppu()
+        {
+            var sprite = Load<Sprite>(GLINT_SPRITE);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(GLINT_SPRITE);
+            Assert.AreEqual(SpriteImportMode.Single, importer.spriteImportMode);
+            Assert.AreEqual(32f, sprite.pixelsPerUnit, EPS);
+            Assert.AreEqual(9f, sprite.rect.width, EPS);
+            Assert.AreEqual(9f, sprite.rect.height, EPS);
+            Assert.AreEqual(4.5f, sprite.pivot.x, EPS);
+            Assert.AreEqual(4.5f, sprite.pivot.y, EPS);
+            Assert.AreEqual(FilterMode.Point, sprite.texture.filterMode);
+        }
+
+        [Test]
+        public void FeedbackConfig_HasTheSpecValues()
+        {
+            var cfg = Load<EnemyFeedbackConfig>(ENEMIES + "EnemyFeedbackConfig.asset");
+            Assert.AreEqual(0.25f, cfg.GlintLeadSeconds, EPS, "T - 0.25 s for every attack (Q2)");
+            Assert.AreEqual(0.2f, cfg.GlintSeconds, EPS);
+            Assert.AreEqual(0.3f, cfg.GlintHeight, EPS);
+            Assert.AreEqual(0.5f, cfg.GlintEndScale, EPS);
+            Assert.AreEqual((Color)new Color32(0xf4, 0xf2, 0xfa, 0xff), cfg.GlintColor);
+            Assert.AreSame(Load<Sprite>(GLINT_SPRITE), cfg.GlintSprite);
+            Assert.AreEqual(0.1f, cfg.HurtFlashSeconds, EPS);
+            Assert.AreEqual(new Color(1f, 0.45f, 0.45f, 1f), cfg.HurtFlashTint);
+        }
+
+        [Test]
+        public void FeedbackConfig_GlintLead_IsShorterThanEveryAttackLead()
+        {
+            var cfg = Load<EnemyFeedbackConfig>(ENEMIES + "EnemyFeedbackConfig.asset");
+            foreach (string a in new[] { "Attack_Saber.asset", "Attack_Spear.asset", "Attack_Darts.asset" })
+                Assert.Less(cfg.GlintLeadSeconds, Load<AttackDefinition>(ATTACKS + a).LeadTimeSeconds, a);
+        }
+
+        [TestCase("Assets/_Project/Scenes/Prologue.unity", 5)]
+        [TestCase("Assets/_Project/Scenes/Sandbox/CombatSandbox.unity", 3)]
+        public void Scenes_EveryEnemyHasATellGlint_AndTheFeedbackConfig(string scenePath, int enemies)
+        {
+            string glintScript = AssetDatabase.AssetPathToGUID("Assets/_Project/Scripts/Enemies/EnemyTellGlint.cs");
+            string cfg = AssetDatabase.AssetPathToGUID(ENEMIES + "EnemyFeedbackConfig.asset");
+            string scene = System.IO.File.ReadAllText(scenePath);
+            Assert.AreEqual(enemies, Count(scene, "guid: " + glintScript), "one EnemyTellGlint per enemy");
+            Assert.AreEqual(2 * enemies, Count(scene, "guid: " + cfg), "feedback on every enemy and its glint");
+        }
+
+        private const string ENEMY_ART = "Assets/_Project/Art/Enemies/";
+
+        private static float IdleTop(string kind)
+        {
+            string lower = kind.ToLowerInvariant();
+            Sprite first = null;
+            foreach (Object o in AssetDatabase.LoadAllAssetsAtPath($"{ENEMY_ART}{kind}/enm_{lower}_idle.png"))
+                if (o is Sprite sp && sp.name == $"enm_{lower}_idle_0") first = sp;
+            Assert.IsNotNull(first, kind);
+            return Sightless.EditorTools.SpriteMeasure.OpaqueTop(first);
+        }
+
+        private static List<float> HeadHeights(string scene)
+        {
+            var found = new List<float>();
+            foreach (System.Text.RegularExpressions.Match m in
+                     System.Text.RegularExpressions.Regex.Matches(scene, @"\n  headHeight: ([0-9.eE+-]+)"))
+                found.Add(float.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture));
+            found.Sort();
+            return found;
+        }
+
+        [Test]
+        public void PrologueGlints_SitOverTheTopOfEachEnemysFirstIdleFrame()
+        {
+            float saber = IdleTop("Saber"), spear = IdleTop("Spear"), dart = IdleTop("Dart");
+            var expected = new List<float> { saber, saber, saber, spear, dart }; // lesson Saber, bandits L and R
+            expected.Sort();
+
+            List<float> stored = HeadHeights(System.IO.File.ReadAllText("Assets/_Project/Scenes/Prologue.unity"));
+
+            Assert.AreEqual(expected.Count, stored.Count, "one head height per enemy glint");
+            for (int i = 0; i < expected.Count; i++) Assert.AreEqual(expected[i], stored[i], 1e-5f);
+            foreach (float h in stored)
+                Assert.Less(h, PLACEHOLDER_BODY_HEIGHT, "the sprite's head is below the placeholder body top");
+        }
+
+        [Test]
+        public void SandboxGlints_KeepTheBodyHeight()
+        {
+            List<float> stored = HeadHeights(System.IO.File.ReadAllText("Assets/_Project/Scenes/Sandbox/CombatSandbox.unity"));
+            Assert.AreEqual(3, stored.Count);
+            foreach (float h in stored) Assert.AreEqual(0f, h, "0 = the placeholder block's body height");
+        }
+
+        private const float PLACEHOLDER_BODY_HEIGHT = 1.8f;
     }
 }

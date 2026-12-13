@@ -128,6 +128,17 @@ namespace Sightless.Combat
         public void ReportTell1(in Tell1Info info) => Tell1Started?.Invoke(info);
 
         /// <summary>
+        /// The glint moment of an enemy attack came (DEV-27: T − 0.25 s, the same for every attack; "the eye says when, the ear
+        /// says what"). Raised by the enemy in the first frame at or after that time (at most one frame late), for every attack
+        /// still live then; never for one cancelled before it (a Perfect cutting a combo, a death, a room reset). An attack
+        /// cancelled after it keeps the glint already shown. Not tied to the Tell 2 sound, whose offset differs per attack.
+        /// </summary>
+        public event Action<AttackGlintInfo> AttackGlintDue;
+
+        /// <summary>Called by an enemy when the glint moment of one of its attacks comes.</summary>
+        public void ReportAttackGlint(in AttackGlintInfo info) => AttackGlintDue?.Invoke(info);
+
+        /// <summary>
         /// Adds a source that holds new combos while it returns true (DEV-06: the Elder's TEACH lines play before the enemy
         /// attacks; released when the sequence ends, a time nobody knows in advance). Unlike <see cref="HoldNewCombosUntil"/>
         /// it can be released.

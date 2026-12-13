@@ -152,7 +152,7 @@ namespace Sightless.Combat
         private void OnDied(IStrikeTarget target) => Add($"[Combat] {target.DisplayName} is down");
 
         /// <summary>
-        /// Log line of a hit on an enemy: "[Strike] Saber Bandit: guarded (0)" for a Strike, "[Damage] Dart Thrower: 15 dmg
+        /// Log line of a hit on an enemy: "[Strike] Saber Bandit: 10 dmg in Normal" (or "guarded (0)" on a guarding enemy) for a Strike, "[Damage] Dart Thrower: 15 dmg
         /// (not a Strike), killed" for damage that is not a Strike (the reflected darts, V1).
         /// </summary>
         public static string StruckLine(string name, StrikeOutcome outcome) =>

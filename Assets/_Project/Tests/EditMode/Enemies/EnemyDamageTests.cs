@@ -143,12 +143,36 @@ namespace Sightless.Tests.Enemies
         }
 
         [Test]
-        public void StrikeOutsideAWindow_IsStillGuarded()
+        public void StrikeOutsideAWindow_TakesNormalDamage_OnAnOrdinaryEnemy()
         {
             var t = new Target();
             Assert.AreEqual(1, Strike(new IStrikeTarget[] { t }, T0));
+            Assert.IsFalse(t.Reported[0].Guarded);
+            Assert.AreEqual(HIT1_DAMAGE, t.Reported[0].Damage);
+            Assert.AreEqual(THROWER_HEALTH - HIT1_DAMAGE, t.Damage.Health.Current);
+            Assert.AreEqual("10 dmg in Normal", t.Reported[0].ToString());
+        }
+
+        [Test]
+        public void StrikeOutsideAWindow_IsGuarded_WhenTheEnemyGuards()
+        {
+            var t = new Target();
+            t.Damage.Vulnerability.Settings = DamageWindowSettings.GddDefault.WithGuardsOutsideWindows(true);
+            Assert.AreEqual(1, Strike(new IStrikeTarget[] { t }, T0));
             Assert.IsTrue(t.Reported[0].Guarded);
+            Assert.AreEqual(0, t.Reported[0].Damage);
+            Assert.AreEqual(THROWER_HEALTH, t.Damage.Health.Current);
             Assert.AreEqual("guarded (0)", t.Reported[0].ToString());
+        }
+
+        [Test]
+        public void ReflectedDarts_DealFifteen_AndAreNeverGuarded_EvenOnAGuardingEnemy()
+        {
+            var t = new Target();
+            t.Damage.Vulnerability.Settings = DamageWindowSettings.GddDefault.WithGuardsOutsideWindows(true);
+            Assert.IsTrue(t.Darts(T0));
+            Assert.AreEqual(DARTS_DAMAGE, t.Reported[0].Damage);
+            Assert.IsFalse(t.Reported[0].Guarded);
         }
     }
 }

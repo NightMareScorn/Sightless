@@ -31,7 +31,8 @@ namespace Sightless.Tests.CameraRig
         public void OrdinaryStrike_Guarded_OrDirectDamage_DoNotShake()
         {
             Assert.IsNull(CombatShakeRules.ForStrike(new StrikeOutcome(10, false, VulnerabilityState.Opening)));
-            Assert.IsNull(CombatShakeRules.ForStrike(new StrikeOutcome(0, false, VulnerabilityState.Normal)));
+            Assert.IsNull(CombatShakeRules.ForStrike(StrikeOutcome.GuardedStrike(VulnerabilityState.Normal)));
+            Assert.IsNull(CombatShakeRules.ForStrike(new StrikeOutcome(10, false, VulnerabilityState.Normal)));
             Assert.IsNull(CombatShakeRules.ForStrike(StrikeOutcome.Direct(15, VulnerabilityState.Normal, false)));
         }
     }

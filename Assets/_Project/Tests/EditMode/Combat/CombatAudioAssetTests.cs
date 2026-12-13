@@ -62,11 +62,14 @@ namespace Sightless.Tests.Combat
 
             var opening = new StrikeOutcome(10, false, VulnerabilityState.Opening);
             var counter = new StrikeOutcome(35, true, VulnerabilityState.Staggered);
-            var guarded = new StrikeOutcome(0, false, VulnerabilityState.Normal);
+            var guarded = StrikeOutcome.GuardedStrike(VulnerabilityState.Normal);
+            var outside = new StrikeOutcome(10, false, VulnerabilityState.Normal); // GDD v2.2: ordinary enemies take it
 
             Assert.AreSame(cfg.StrikeConnectClips, CombatFeedbackAudio.StrikeSound(cfg, opening, out _, out bool g1));
             Assert.IsFalse(g1);
             Assert.AreSame(cfg.StrikeConnectClips, CombatFeedbackAudio.StrikeSound(cfg, counter, out _, out _));
+            Assert.AreSame(cfg.StrikeConnectClips, CombatFeedbackAudio.StrikeSound(cfg, outside, out _, out bool g0));
+            Assert.IsFalse(g0, "a Strike outside the windows on an ordinary enemy connects");
             Assert.AreSame(cfg.StrikeGuardedClips, CombatFeedbackAudio.StrikeSound(cfg, guarded, out float db, out bool g2));
             Assert.IsTrue(g2);
             Assert.AreEqual(cfg.StrikeGuardedVolumeDb, db);

@@ -4,8 +4,9 @@ using UnityEngine;
 namespace Sightless.Enemies
 {
     /// <summary>
-    /// How an enemy reacts to the player's answers: the damage windows of GDD 2.5 (GD-09).
-    /// Defaults are the ordinary-enemy rules; a boss changes the data, not the code (DEV-07 spec H:
+    /// How an enemy reacts to the player's answers: the damage windows of GDD 2.5 (GD-09, GDD v2.2).
+    /// Defaults are the ordinary-enemy rules (a Strike always hurts; the windows only add the Counter and the time to strike
+    /// without being hit back); a boss changes the data, not the code (DEV-07 spec H:
     /// a mid-combo Perfect only flinches it 0.5 s and it carries on with the combo).
     /// </summary>
     [Serializable]
@@ -24,18 +25,30 @@ namespace Sightless.Enemies
         [Tooltip("\"Hở\" after a Partial or a successful dodge of the last hit (s). GDD 2.5: 0.6.")]
         [SerializeField, Min(0f)] private float openingSeconds;
 
+        [Tooltip("Outside Stagger and Opening a Strike deals 0 and plays the guarded sound (GDD v2.2 2.5: the boss rule). " +
+                 "Ordinary enemies: false, every Strike deals normal damage and never interrupts them.")]
+        [SerializeField] private bool guardsOutsideWindows;
+
+        /// <summary>Creates settings for an enemy that takes damage outside the windows.</summary>
+        public DamageWindowSettings(bool perfectCutsCombo, float midComboStaggerSeconds, float lastHitStaggerSeconds,
+            float openingSeconds) : this(perfectCutsCombo, midComboStaggerSeconds, lastHitStaggerSeconds, openingSeconds,
+            false)
+        {
+        }
+
         /// <summary>Creates settings.</summary>
         public DamageWindowSettings(bool perfectCutsCombo, float midComboStaggerSeconds, float lastHitStaggerSeconds,
-            float openingSeconds)
+            float openingSeconds, bool guardsOutsideWindows)
         {
             this.perfectCutsCombo = perfectCutsCombo;
             this.midComboStaggerSeconds = midComboStaggerSeconds;
             this.lastHitStaggerSeconds = lastHitStaggerSeconds;
             this.openingSeconds = openingSeconds;
+            this.guardsOutsideWindows = guardsOutsideWindows;
         }
 
         /// <summary>GDD 2.5 values for ordinary enemies.</summary>
-        public static DamageWindowSettings GddDefault => new DamageWindowSettings(true, 1.0f, 1.0f, 0.6f);
+        public static DamageWindowSettings GddDefault => new DamageWindowSettings(true, 1.0f, 1.0f, 0.6f, false);
 
         /// <summary>True when a mid-combo Perfect drops the rest of the combo.</summary>
         public bool PerfectCutsCombo => perfectCutsCombo;
@@ -45,6 +58,12 @@ namespace Sightless.Enemies
         public float LastHitStaggerSeconds => lastHitStaggerSeconds;
         /// <summary>Opening after a Partial / dodge of the last hit (s).</summary>
         public float OpeningSeconds => openingSeconds;
+        /// <summary>True when a Strike outside both windows is guarded (0 damage): the boss rule. False for ordinary enemies.</summary>
+        public bool GuardsOutsideWindows => guardsOutsideWindows;
+
+        /// <summary>Copy with <see cref="GuardsOutsideWindows"/> set to <paramref name="value"/>.</summary>
+        public DamageWindowSettings WithGuardsOutsideWindows(bool value) =>
+            new DamageWindowSettings(perfectCutsCombo, midComboStaggerSeconds, lastHitStaggerSeconds, openingSeconds, value);
     }
 
     /// <summary>
@@ -97,8 +116,8 @@ namespace Sightless.Enemies
     [CreateAssetMenu(menuName = "Sightless/Enemies/Enemy Combat Profile", fileName = "Enemy_")]
     public sealed class EnemyCombatProfile : ScriptableObject
     {
-        [Tooltip("Health. GDD 5.6: Saber Bandit 40, Spearman 50, Dart Thrower 25.")]
-        [SerializeField, Min(1)] private int maxHealth = 40;
+        [Tooltip("Health. GDD v2.2 5.6 (provisional): Saber Bandit 70, Spearman 80, Dart Thrower 40.")]
+        [SerializeField, Min(1)] private int maxHealth = 70;
 
         [SerializeField] private DamageWindowSettings windows = DamageWindowSettings.GddDefault;
 

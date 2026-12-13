@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Sightless.Enemies
 {
     /// <summary>
-    /// Spearman (GDD 2.3, 3.2, 5.6): 50 health, a single long thrust (3 u) that only a Dodge answers, facing
+    /// Spearman (GDD 2.3, 3.2, 5.6): 80 health, a single long thrust (3 u) that only a Dodge answers, facing
     /// either way (Parry or Strike → Hit, WrongResponse).
     /// <list type="bullet">
     /// <item>Perfect Dodge: the Spearman staggers 1.0 s and the first Strike is a Counter. When the roll points

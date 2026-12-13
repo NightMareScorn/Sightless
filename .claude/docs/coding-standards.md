@@ -8,15 +8,16 @@
 - Gameplay values must be data-driven (external config), never hardcoded
 - All public methods must be unit-testable (dependency injection over singletons)
 - Commits must reference the relevant task ID
-- **Commit messages** (project convention, sprint plan §8 — overrides Conventional Commits):
-  English, imperative mood, starting with the task ID — e.g.
+- **Commit messages** (project convention, owner decision 12/12/2026 — overrides Conventional Commits):
+  ONE subject line, no body. English, imperative mood, starting with the task ID — e.g.
   `DEV-05: Schedule Tell 1 with PlayScheduled`. Task IDs come from the sprint plan
   (`DEV-`, `ART-`, `AUD-`, `GD-`, `LD-`, `TEST-`, `PM-`, `FIX-`). Work with no task ID
   (tooling, studio setup) uses `CHORE: <imperative summary>`. Do not use `feat:`/`fix:` prefixes.
+  Do not commit plans, PR text, playtest checklists or evidence screenshots (see CLAUDE.md).
 - **Branches and PRs**: one branch per task, named `<area>/<number>-<desc>` (e.g.
-  `dev/05-audio-scheduler`); one PR per task, title = task ID + summary, description
-  sections Summary / Changes / How to verify / Notes; merge with "Create a merge commit",
-  message `<PR title> (#n)`, then delete the branch.
+  `dev/05-audio-scheduler`); one PR per task or task group, title in English = task ID + summary,
+  description in Vietnamese with sections Tóm tắt / Thay đổi / Cách kiểm tra / Ghi chú; merge with
+  "Create a merge commit", message `<PR title> (#n)`, then delete the branch.
 - **Verification-driven development**: Write tests first when adding gameplay systems.
   For UI changes, verify with screenshots. Compare expected output to actual output
   before marking work complete. Every implementation should have a way to prove it works.

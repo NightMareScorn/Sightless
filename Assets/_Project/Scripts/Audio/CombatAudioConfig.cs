@@ -41,10 +41,10 @@ namespace Sightless.Audio
                  "One variant is picked per Stagger, never the same twice in a row.")]
         [SerializeField] private AudioClip[] staggerClips = Array.Empty<AudioClip>();
 
-        [Tooltip("A player Strike that hurts an enemy (Opening, Stagger, Counter). Placeholder until AUD-04 (tracker A105). " +
+        [Tooltip("A player Strike that hurts an enemy (ordinary enemies: every Strike; GDD v2.2). Placeholder until AUD-04 (tracker A105). " +
                  "Panned to the enemy. One variant is picked per hit.")]
         [SerializeField] private AudioClip[] strikeConnectClips = Array.Empty<AudioClip>();
-        [Tooltip("A player Strike that reaches an enemy outside its windows: it guards, 0 damage. Placeholder until " +
+        [Tooltip("A player Strike that an enemy guards (outside its windows, only when its profile guards there: the boss rule), 0 damage. Placeholder until " +
                  "AUD-04 (tracker A106). Panned to the enemy.")]
         [SerializeField] private AudioClip[] strikeGuardedClips = Array.Empty<AudioClip>();
         [SerializeField, Range(-24f, 6f)] private float strikeConnectVolumeDb = -2f;

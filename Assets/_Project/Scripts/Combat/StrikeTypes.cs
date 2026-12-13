@@ -14,7 +14,10 @@ namespace Sightless.Combat
     /// <summary>The damage window an enemy is in when a Strike lands (GDD 2.5, GD-09).</summary>
     public enum VulnerabilityState
     {
-        /// <summary>No window: the enemy guards, 0 damage, no penalty to the player.</summary>
+        /// <summary>
+        /// No window: an ordinary enemy takes normal damage (GDD v2.2 2.5); an enemy that guards outside the windows (the
+        /// boss) takes 0, see <see cref="StrikeOutcome.Guarded"/>.
+        /// </summary>
         Normal = 0,
         /// <summary>"Hở" (0.6 s after a Partial or a dodge of the last hit): normal damage.</summary>
         Opening = 1,
@@ -37,28 +40,36 @@ namespace Sightless.Combat
         /// True for damage that is not a player Strike and ignores the windows (the reflected darts): never guarded.
         /// </summary>
         public readonly bool IsDirect;
+        /// <summary>
+        /// True when the enemy guarded the Strike: outside both windows on an enemy that guards there (the boss rule,
+        /// <c>DamageWindowSettings.GuardsOutsideWindows</c>). 0 damage, the guarded sound. Never for direct damage, never for
+        /// an ordinary enemy.
+        /// </summary>
+        public readonly bool Guarded;
 
         /// <summary>Creates an outcome.</summary>
         public StrikeOutcome(int damage, bool wasCounter, VulnerabilityState state, bool killed = false,
-            bool isDirect = false)
+            bool isDirect = false, bool guarded = false)
         {
             Damage = damage;
             WasCounter = wasCounter;
             State = state;
             Killed = killed;
             IsDirect = isDirect;
+            Guarded = guarded && !isDirect;
         }
+
+        /// <summary>A Strike the enemy guarded (0 damage, boss rule).</summary>
+        public static StrikeOutcome GuardedStrike(VulnerabilityState state) =>
+            new StrikeOutcome(0, false, state, guarded: true);
 
         /// <summary>Damage that is not a Strike (the reflected darts, DEV-07 V1), in whatever window the enemy is in.</summary>
         public static StrikeOutcome Direct(int applied, VulnerabilityState state, bool killed) =>
             new StrikeOutcome(applied, false, state, killed, isDirect: true);
 
-        /// <summary>True when the enemy guarded a Strike (no window): 0 damage. Never for direct damage.</summary>
-        public bool Guarded => !IsDirect && State == VulnerabilityState.Normal;
-
         /// <summary>Copy with the damage actually removed and whether it killed.</summary>
         public StrikeOutcome WithApplied(int applied, bool killed) =>
-            new StrikeOutcome(applied, WasCounter, State, killed, IsDirect);
+            new StrikeOutcome(applied, WasCounter, State, killed, IsDirect, Guarded);
 
         /// <inheritdoc />
         public override string ToString()

@@ -54,7 +54,7 @@ Every task follows: **Question -> Options -> Decision -> Draft -> Approval**
   its orchestrating skill named; see `.claude/rules/agent-memory.md`)
 - Agents MUST show drafts or summaries before requesting approval
 - Multi-file changes require explicit approval for the full changeset
-- No commits without user instruction
+- Commits need no user approval (owner decision 12/12/2026): commit each step on the task branch, following "Commit & PR convention" below. Do not push unless the prompt says so
 - A skipped or dismissed question is not an answer: act on nothing, re-ask in
   plain text and wait
 - Started outside this file's folder? Warn first: hooks, deny rules and the
@@ -64,6 +64,23 @@ See `docs/COLLABORATIVE-DESIGN-PRINCIPLE.md` for full protocol and examples.
 
 > **First session?** If the project has no engine configured and no game concept,
 > run `/start` to begin the guided onboarding flow.
+
+## Commit & PR convention (owner decision 12/12/2026, overrides anything else in this repo)
+
+- **Commit message = ONE subject line, no body.** English, imperative, starting with the task ID:
+  `DEV-26: Let regular enemies take Strike damage at any time`. Write it in English even when
+  the prompt or the conversation is in Vietnamese.
+- **Commit only what the game needs**: code, scenes, prefabs, assets, data, tests.
+  **Never commit**: plan files (`production/plans/`), PR text (`*-pr.md`), playtest checklists
+  (`docs/testing/`), evidence screenshots (`production/qa/evidence/`). They stay local
+  (gitignored); files already in git stay as they are.
+- Evidence screenshots are still taken and kept in `production/qa/evidence/` (see Coding
+  Standards), just not committed.
+- **PR**: title in English (`DEV-26: ...`), description in Vietnamese with the sections
+  Tóm tắt / Thay đổi / Cách kiểm tra / Ghi chú. Give the PR text in the chat; do not save it
+  as a file in the repo.
+- If a hook or a permission prompt stops a commit, say so and wait; never work around it
+  (for example through PowerShell).
 
 ## Coding Standards
 
