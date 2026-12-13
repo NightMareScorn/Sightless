@@ -259,5 +259,52 @@ namespace Sightless.Tests.Enemies
             Assert.AreEqual(enemies, Count(scene, "guid: " + glintScript), "one EnemyTellGlint per enemy");
             Assert.AreEqual(2 * enemies, Count(scene, "guid: " + cfg), "feedback on every enemy and its glint");
         }
+
+        private const string ENEMY_ART = "Assets/_Project/Art/Enemies/";
+
+        private static float IdleTop(string kind)
+        {
+            string lower = kind.ToLowerInvariant();
+            Sprite first = null;
+            foreach (Object o in AssetDatabase.LoadAllAssetsAtPath($"{ENEMY_ART}{kind}/enm_{lower}_idle.png"))
+                if (o is Sprite sp && sp.name == $"enm_{lower}_idle_0") first = sp;
+            Assert.IsNotNull(first, kind);
+            return Sightless.EditorTools.SpriteMeasure.OpaqueTop(first);
+        }
+
+        private static List<float> HeadHeights(string scene)
+        {
+            var found = new List<float>();
+            foreach (System.Text.RegularExpressions.Match m in
+                     System.Text.RegularExpressions.Regex.Matches(scene, @"\n  headHeight: ([0-9.eE+-]+)"))
+                found.Add(float.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture));
+            found.Sort();
+            return found;
+        }
+
+        [Test]
+        public void PrologueGlints_SitOverTheTopOfEachEnemysFirstIdleFrame()
+        {
+            float saber = IdleTop("Saber"), spear = IdleTop("Spear"), dart = IdleTop("Dart");
+            var expected = new List<float> { saber, saber, saber, spear, dart }; // lesson Saber, bandits L and R
+            expected.Sort();
+
+            List<float> stored = HeadHeights(System.IO.File.ReadAllText("Assets/_Project/Scenes/Prologue.unity"));
+
+            Assert.AreEqual(expected.Count, stored.Count, "one head height per enemy glint");
+            for (int i = 0; i < expected.Count; i++) Assert.AreEqual(expected[i], stored[i], 1e-5f);
+            foreach (float h in stored)
+                Assert.Less(h, PLACEHOLDER_BODY_HEIGHT, "the sprite's head is below the placeholder body top");
+        }
+
+        [Test]
+        public void SandboxGlints_KeepTheBodyHeight()
+        {
+            List<float> stored = HeadHeights(System.IO.File.ReadAllText("Assets/_Project/Scenes/Sandbox/CombatSandbox.unity"));
+            Assert.AreEqual(3, stored.Count);
+            foreach (float h in stored) Assert.AreEqual(0f, h, "0 = the placeholder block's body height");
+        }
+
+        private const float PLACEHOLDER_BODY_HEIGHT = 1.8f;
     }
 }

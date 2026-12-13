@@ -412,7 +412,8 @@ namespace Sightless.EditorTools.Prologue
         /// <summary>
         /// Swaps an enemy's placeholder box for its sprite (pivot Bottom, feet on the root; reach box and every timing
         /// untouched): the sandbox body becomes a 1:1 sprite with an Animator, driven by EnemyAnimationDriver; tinting off;
-        /// the Spearman's placeholder spear removed (the sprite carries it). A death body, sibling of the enemy (the enemy
+        /// the Spearman's placeholder spear removed (the sprite carries it); the Tell glint's head height set to the top of the
+        /// first idle frame (SpriteMeasure). A death body, sibling of the enemy (the enemy
         /// is switched off when it dies), plays the Death clip where it fell.
         /// </summary>
         private static void DressEnemy(RhythmEnemy enemy, Transform parent, Material unlit)
@@ -436,6 +437,13 @@ namespace Sightless.EditorTools.Prologue
                 so.FindProperty("spear").objectReferenceValue = null;
             }
             so.ApplyModifiedPropertiesWithoutUndo();
+
+            // DEV-27: the glint sits over the real head, measured from the first idle frame (fixed per enemy kind).
+            var glint = enemy.GetComponent<EnemyTellGlint>();
+            if (glint == null) throw new InvalidOperationException($"{enemy.name} has no Tell glint.");
+            var gso = new SerializedObject(glint);
+            gso.FindProperty("headHeight").floatValue = SpriteMeasure.OpaqueTop(body.sprite);
+            gso.ApplyModifiedPropertiesWithoutUndo();
 
             var deathGo = new GameObject($"{enemy.name} (death)");
             deathGo.transform.SetParent(parent, false);

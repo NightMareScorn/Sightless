@@ -126,8 +126,10 @@ namespace Sightless.Tests.Enemies
 
         // ---------- the drawn glint (EnemyTellGlint) ----------
 
-        [Test]
-        public void Glint_ShowsAboveTheHead_WhiteUnflipped_ThenHides_AndIgnoresTheRedFlush()
+        // headHeight 0: the placeholder block, glint over the body height; otherwise over the stored head top (a sprite).
+        [TestCase(0f)]
+        [TestCase(1.25f)]
+        public void Glint_ShowsAboveTheHead_WhiteUnflipped_ThenHides_AndIgnoresTheRedFlush(float headHeight)
         {
             BuildSaber();
             SpriteRenderer body = Make("Body", -1.8f).AddComponent<SpriteRenderer>();
@@ -139,6 +141,9 @@ namespace Sightless.Tests.Enemies
             var view = _enemy.gameObject.AddComponent<EnemyTellGlint>();
             Assign(view, "enemy", _enemy);
             Assign(view, "glint", glint);
+            var vso = new SerializedObject(view);
+            vso.FindProperty("headHeight").floatValue = headHeight;
+            vso.ApplyModifiedPropertiesWithoutUndo();
             Call(view, "Awake");
             Call(view, "OnEnable");
 
@@ -153,7 +158,10 @@ namespace Sightless.Tests.Enemies
             Call(view, "LateUpdate");
 
             Assert.IsTrue(glint.enabled);
-            Assert.AreEqual(_enemy.BodyHeight + EnemyFeedbackConfig.DEFAULT_GLINT_HEIGHT, glint.transform.position.y, 1e-4f);
+            float head = headHeight > 0f ? headHeight : _enemy.BodyHeight;
+            Assert.AreEqual(head, view.HeadHeight, 1e-6f);
+            Assert.AreEqual(_enemy.Position.y + head + EnemyFeedbackConfig.DEFAULT_GLINT_HEIGHT, glint.transform.position.y,
+                1e-4f);
             Assert.AreEqual(_enemy.Position.x, glint.transform.position.x, 1e-4f);
             Assert.AreEqual(1f, glint.transform.localScale.x, 1e-4f);
             Assert.AreEqual((Color)EnemyFeedbackConfig.DefaultGlintColor, glint.color, "white, not red");
