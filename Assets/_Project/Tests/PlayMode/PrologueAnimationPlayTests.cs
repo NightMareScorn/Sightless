@@ -43,9 +43,9 @@ namespace Sightless.Tests.PlayMode
         {
             yield return SceneManager.LoadSceneAsync("Prologue", LoadSceneMode.Single);
             yield return new WaitForSeconds(1f);
-            _director = Object.FindFirstObjectByType<PrologueDirector>();
-            _motor = Object.FindFirstObjectByType<PlayerMotor>();
-            _health = Object.FindFirstObjectByType<PlayerHealth>();
+            _director = Object.FindAnyObjectByType<PrologueDirector>();
+            _motor = Object.FindAnyObjectByType<PlayerMotor>();
+            _health = Object.FindAnyObjectByType<PlayerHealth>();
             Assert.IsNotNull(_director, "director");
             _groundY = _director.Layout.groundFeetY;
 
@@ -60,7 +60,7 @@ namespace Sightless.Tests.PlayMode
             _director.JumpTo(1);
             yield return new WaitForSeconds(0.5f);
             _director.enabled = false;
-            var elder = Object.FindFirstObjectByType<ElderActor>();
+            var elder = Object.FindAnyObjectByType<ElderActor>();
             var elderDriver = elder.GetComponent<ElderAnimationDriver>();
             elder.Follow();
             _motor.Teleport(new Vector2(elder.transform.position.x + 8f, _groundY + 0.01f));
