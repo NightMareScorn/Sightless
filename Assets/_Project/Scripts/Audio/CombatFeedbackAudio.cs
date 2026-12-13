@@ -16,7 +16,8 @@ namespace Sightless.Audio
     /// When an enemy's Stagger starts it plays the Stagger sound panned to that enemy (GDD 3.5; there is no
     /// separate "boong").
     /// A player Strike that reaches an enemy plays a placeholder (DEV-07 S7, real sounds in AUD-04), panned to the
-    /// enemy: "connect" when it deals damage (Opening, Stagger, Counter), "guarded" when the enemy guards (0 damage).
+    /// enemy: "connect" when it deals damage (ordinary enemies: every Strike), "guarded" only when the enemy guards outside the
+    /// windows (the boss rule, <see cref="StrikeOutcome.Guarded"/>, 0 damage).
     /// The swing (whiff) of the press is unchanged.
     /// Listens to <see cref="CombatDirector.Judged"/>, <see cref="CombatDirector.PlayerHit"/>,
     /// <see cref="CombatDirector.EnemyStaggered"/> and <see cref="CombatDirector.StrikeLanded"/>.
@@ -56,7 +57,7 @@ namespace Sightless.Audio
         }
 
         /// <summary>
-        /// Sound of a Strike that reached an enemy: the guarded variants when it guarded (no window, 0 damage), else
+        /// Sound of a Strike that reached an enemy: the guarded variants when it guarded (boss rule, 0 damage), else
         /// the connect variants (S7). <paramref name="guarded"/> tells which, for the picker's memory.
         /// </summary>
         public static IReadOnlyList<AudioClip> StrikeSound(CombatAudioConfig cfg, in StrikeOutcome outcome,

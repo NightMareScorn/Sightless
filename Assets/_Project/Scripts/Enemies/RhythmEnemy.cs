@@ -14,8 +14,9 @@ namespace Sightless.Enemies
     /// <para>
     /// Answers (GDD 2.5, GD-09): Perfect → Stagger (1.0 s) and the rest of the combo is dropped, the first Strike
     /// into it is a Counter; Partial or a successful dodge of the last hit → Opening (0.6 s); Hit → nothing
-    /// opens (the damage to the player is raised by <see cref="CombatDirector.PlayerHit"/>, DEV-08). Strikes outside a window are
-    /// guarded. At 0 health the enemy dies inside that damage call (DEV-07 V1): it cancels its pending attacks and
+    /// opens (the damage to the player is raised by <see cref="CombatDirector.PlayerHit"/>, DEV-08). A Strike outside a window
+    /// deals normal damage (GDD v2.2; guarded only when the profile says so, the boss rule) and never interrupts, slows or
+    /// reschedules anything: not the attack coming, not the next combo, not the turns. At 0 health the enemy dies inside that damage call (DEV-07 V1): it cancels its pending attacks and
     /// leaves the target list and the turns before the hit is even reported, so nothing else in the same frame (a Strike,
     /// the reflected darts) reaches it. Enabling it again respawns it at full health.
     /// </para>
