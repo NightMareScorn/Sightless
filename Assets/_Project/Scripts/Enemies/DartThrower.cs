@@ -6,13 +6,13 @@ using UnityEngine;
 namespace Sightless.Enemies
 {
     /// <summary>
-    /// Dart Thrower (GDD 2.3, 2.4, 3.2, 3.5, 5.6): 25 health, throws a volley of three darts from 6-10 u (GDD 5.6); the
+    /// Dart Thrower (GDD 2.3, 2.4, 3.2, 3.5, 5.6): 40 health, throws a volley of three darts from 6-10 u (GDD 5.6); the
     /// answer is a Strike facing it, judged on the same GDD 2.4 table as Parry and Dodge.
     /// <list type="bullet">
     /// <item>Partial: the darts are cut down (<c>sfx_darts_cut_a</c>), Opening 0.6 s like any last hit (Q12).</item>
     /// <item>Perfect: <c>sfx_darts_cut_b</c>, then the darts fly back at 30 u/s (<see cref="DartReturnFlight"/>,
     /// <c>sfx_darts_return</c> panned from the centre to the thrower). Only when they arrive does the thrower
-    /// take 15 damage and stagger 1.0 s (revealed, Stagger sound). Two Perfects kill it.</item>
+    /// take 15 damage and stagger 1.0 s (revealed, Stagger sound). Three Perfects kill it.</item>
     /// <item>If it dies or is despawned during the flight, the flight is cancelled: no damage; the return sound
     /// already playing is left to finish (Q10).</item>
     /// </list>

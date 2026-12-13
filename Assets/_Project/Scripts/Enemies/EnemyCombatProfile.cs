@@ -116,8 +116,8 @@ namespace Sightless.Enemies
     [CreateAssetMenu(menuName = "Sightless/Enemies/Enemy Combat Profile", fileName = "Enemy_")]
     public sealed class EnemyCombatProfile : ScriptableObject
     {
-        [Tooltip("Health. GDD 5.6: Saber Bandit 40, Spearman 50, Dart Thrower 25.")]
-        [SerializeField, Min(1)] private int maxHealth = 40;
+        [Tooltip("Health. GDD v2.2 5.6 (provisional): Saber Bandit 70, Spearman 80, Dart Thrower 40.")]
+        [SerializeField, Min(1)] private int maxHealth = 70;
 
         [SerializeField] private DamageWindowSettings windows = DamageWindowSettings.GddDefault;
 

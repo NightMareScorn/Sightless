@@ -3,7 +3,7 @@ using System;
 namespace Sightless.Enemies
 {
     /// <summary>
-    /// Health of one enemy (GDD 5.6: Saber Bandit 40, Spearman 50, Dart Thrower 25). Plain C#.
+    /// Health of one enemy (GDD v2.2 5.6: Saber Bandit 70, Spearman 80, Dart Thrower 40). Plain C#.
     /// Damage clamps at 0 and <see cref="Died"/> is raised exactly once per life.
     /// </summary>
     public sealed class EnemyHealth

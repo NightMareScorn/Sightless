@@ -34,13 +34,15 @@ namespace Sightless.Tests.Enemies
             }
         }
 
-        [TestCase("Enemy_SaberBandit.asset", 40)]
-        [TestCase("Enemy_Spearman.asset", 50)]
-        [TestCase("Enemy_DartThrower.asset", 25)]
+        [TestCase("Enemy_SaberBandit.asset", 70)]
+        [TestCase("Enemy_Spearman.asset", 80)]
+        [TestCase("Enemy_DartThrower.asset", 40)]
         public void Profile_HasGddHealth_AndOrdinaryWindows(string file, int health)
         {
+            // GDD v2.2 5.6 (provisional health); ordinary enemies never guard outside the windows (DEV-26 C).
             var profile = Load<EnemyCombatProfile>(ENEMIES + file);
             Assert.AreEqual(health, profile.MaxHealth);
+            Assert.IsFalse(profile.Windows.GuardsOutsideWindows);
             Assert.IsTrue(profile.Windows.PerfectCutsCombo);
             Assert.AreEqual(1f, profile.Windows.MidComboStaggerSeconds, EPS);
             Assert.AreEqual(1f, profile.Windows.LastHitStaggerSeconds, EPS);
@@ -125,6 +127,40 @@ namespace Sightless.Tests.Enemies
         public void SpearRhythm_IsASingleThrust()
         {
             Assert.AreEqual(1, Load<EnemyRhythm>(ATTACKS + "Rhythm_Spearman.asset").SlashesPerCombo);
+        }
+
+        // ---------- GDD v2.2 5.6 checks with the real data ----------
+
+        private static StrikeFrameData Strikes() =>
+            Load<StrikeConfig>("Assets/_Project/Data/Config/StrikeConfig.asset").ToFrameData();
+
+        [Test]
+        public void SaberBandit_CounterPlusAFullCombo_Kills_ButNotWithoutTheLastHit()
+        {
+            var profile = Load<EnemyCombatProfile>(ENEMIES + "Enemy_SaberBandit.asset");
+            StrikeFrameData s = Strikes();
+            int counterAndTwo = s.Counter.Damage + s.Combo(0).Damage + s.Combo(1).Damage;
+            Assert.Less(counterAndTwo, profile.MaxHealth);
+            Assert.GreaterOrEqual(counterAndTwo + s.Combo(2).Damage, profile.MaxHealth);
+        }
+
+        [Test]
+        public void DartThrower_ThreeReflectedVolleys_Kill_TwoDoNot()
+        {
+            var profile = Load<EnemyCombatProfile>(ENEMIES + "Enemy_DartThrower.asset");
+            int darts = profile.ReflectedDarts.Damage;
+            Assert.AreEqual(15, darts);
+            Assert.Less(2 * darts, profile.MaxHealth);
+            Assert.GreaterOrEqual(3 * darts, profile.MaxHealth);
+        }
+
+        [Test]
+        public void Spearman_CounterPlusAFullCombo_DoesNotKill()
+        {
+            // User decision Q8c: the Spearman is meant to be harder (73 < 80).
+            var profile = Load<EnemyCombatProfile>(ENEMIES + "Enemy_Spearman.asset");
+            StrikeFrameData s = Strikes();
+            Assert.Less(s.Counter.Damage + s.Combo(0).Damage + s.Combo(1).Damage + s.Combo(2).Damage, profile.MaxHealth);
         }
     }
 }

@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 80163baa65da8f44e98a56bef475afb2, type: 3}
   m_Name: Enemy_SaberBandit
   m_EditorClassIdentifier: Sightless.Runtime::Sightless.Enemies.EnemyCombatProfile
-  maxHealth: 40
+  maxHealth: 70
   windows:
     perfectCutsCombo: 1
     midComboStaggerSeconds: 1
