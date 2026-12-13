@@ -35,6 +35,9 @@ namespace Sightless.Enemies
         [SerializeField] private AnimationClip[] clips = new AnimationClip[8];
         [Tooltip("Thrown attack (Dart Thrower): the strip releases on frame 0 at Tell 2, frame 1 at T. Off: frame 0 at T.")]
         [SerializeField] private bool releaseAtTell2;
+        [Tooltip("Play the Hurt clip after a damaging hit. Off for ordinary enemies (DEV-26 E: it hid the wind-up; they flush " +
+                 "red instead); kept for the boss later.")]
+        [SerializeField] private bool playsHurtClip;
         [Tooltip("Separate body (Animator with the same controller) left where the enemy died. Optional.")]
         [OptionalReference]
         [SerializeField] private Animator deathBody;
@@ -104,7 +107,7 @@ namespace Sightless.Enemies
 
         private void OnStruck(StrikeOutcome outcome)
         {
-            if (outcome.Damage > 0 && !outcome.Killed) _hurtAt = enemy.GameTime;
+            _hurtAt = EnemyAnimationModel.HurtStart(playsHurtClip, outcome, enemy.GameTime, _hurtAt);
         }
 
         private void OnDied(RhythmEnemy who)

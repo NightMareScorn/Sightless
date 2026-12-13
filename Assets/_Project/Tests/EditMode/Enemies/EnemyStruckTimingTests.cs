@@ -89,6 +89,41 @@ namespace Sightless.Tests.Enemies
             Assert.AreEqual(w.Saber.Health.Max - STRIKE_DAMAGE, w.Saber.Health.Current);
         }
 
+        // ---------- red flush instead of Hurt (spec E) ----------
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Strike_FlushesTheBodyRedForPointOneSecond(bool placeholder)
+        {
+            World w = Build();
+            SpriteRenderer body = Make("Body", -1.8f).AddComponent<SpriteRenderer>();
+            body.color = Color.white;
+            AssignBody(w.Saber, body, placeholder);
+            RunUntilPlanned(w);
+
+            Assert.IsTrue(w.Saber.TryReceiveStrike(StrikeKind.Combo, STRIKE_DAMAGE, STRIKE_DAMAGE, w.Clock.Now, out _));
+            Call(w.Saber, "LateUpdate");
+            Color red = EnemyFeedbackConfig.DefaultHurtFlashTint;
+            Assert.IsTrue(w.Saber.IsFlushingRed);
+            Assert.AreEqual(red.r, body.color.r, 1e-4f);
+            Assert.AreEqual(red.g, body.color.g, 1e-4f);
+            Assert.AreEqual(red.b, body.color.b, 1e-4f);
+
+            w.Clock.Now += 0.1 + 1e-6;
+            Call(w.Saber, "LateUpdate");
+            Assert.IsFalse(w.Saber.IsFlushingRed);
+            Assert.AreNotEqual(red, body.color, "back to its own colour");
+            if (!placeholder) Assert.AreEqual(Color.white, body.color);
+        }
+
+        private static void AssignBody(RhythmEnemy e, SpriteRenderer body, bool tint)
+        {
+            var so = new SerializedObject(e);
+            so.FindProperty("body").objectReferenceValue = body;
+            so.FindProperty("tintBody").boolValue = tint;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         // ---------- no new combo during an Opening or a Stagger (spec B) ----------
 
         [TestCase(VulnerabilityState.Opening)]

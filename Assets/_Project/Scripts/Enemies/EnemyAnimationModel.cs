@@ -69,7 +69,8 @@ namespace Sightless.Enemies
     /// <item><b>Attack</b>: a struck attack starts its first frame at T; a thrown one releases on frame 0 at Tell 2 and
     /// its strip is timed so frame 1 begins at T. The other frames run at the clip's own rate.</item>
     /// <item><b>Recovery</b> after the attack strip: its clip once, held for the rest of an Opening.</item>
-    /// <item><b>Stagger</b> from the Stagger's start, held to its end; <b>Hurt</b> once after a damaging Strike.</item>
+    /// <item><b>Stagger</b> from the Stagger's start, held to its end; <b>Hurt</b> once after a damaging Strike, only for an
+    /// enemy that plays it (<see cref="HurtStart"/>: not ordinary enemies, DEV-26).</item>
     /// <item>A clip longer than the code's window is sped up to fit; a shorter one holds its last frame.</item>
     /// </list>
     /// Priority: Hurt, Stagger, Attack, Tell, Recovery, Walk, Idle. Death is drawn by a separate body (the enemy object is
@@ -77,6 +78,14 @@ namespace Sightless.Enemies
     /// </summary>
     public static class EnemyAnimationModel
     {
+        /// <summary>
+        /// Start of the Hurt clip after a hit (DEV-26 E): only for an enemy that plays it (<paramref name="playsHurt"/>; the
+        /// boss later) and only for a hit that removed health and did not kill. Otherwise <paramref name="previous"/> is kept:
+        /// ordinary enemies never play Hurt, so nothing hides their wind-up (they flush red instead, <see cref="HurtFlash"/>).
+        /// </summary>
+        public static double HurtStart(bool playsHurt, in Sightless.Combat.StrikeOutcome outcome, double now, double previous) =>
+            playsHurt && outcome.Damage > 0 && !outcome.Killed ? now : previous;
+
         /// <summary>Seconds per attack frame: fitted so frame 1 begins at T when the strip starts before T.</summary>
         public static double AttackSecondsPerFrame(in AttackWindow w, in EnemyClipLengths clips)
         {

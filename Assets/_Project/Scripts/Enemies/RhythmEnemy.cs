@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Sightless.Audio;
 using Sightless.Combat;
+using Sightless.Core;
 using UnityEngine;
 
 namespace Sightless.Enemies
@@ -35,7 +36,8 @@ namespace Sightless.Enemies
     /// player stood at its Tell 1 (T2). Out of reach = Miss for both sides (no Hit, no window, no result sound).
     /// </para>
     /// Subclasses change what a Perfect or a Partial does (<see cref="OnPerfect"/>, <see cref="OnPartial"/>).
-    /// The visual is a placeholder tinted by phase; it shows white ("revealed") only while staggered (GDD 4.1).
+    /// The visual is a placeholder tinted by phase; it shows white ("revealed") only while staggered (GDD 4.1). Damage
+    /// flushes the body red for 0.1 s (<see cref="HurtFlash"/>, DEV-26), on the placeholder and on a real sprite.
     /// </summary>
     public abstract class RhythmEnemy : MonoBehaviour, IStrikeTarget, IAttackSource
     {
@@ -69,6 +71,10 @@ namespace Sightless.Enemies
         [Tooltip("Shown only while staggered: the enemy is revealed (GDD 4.1). Being struck never shows it.")]
         [SerializeField] private Color staggerColor = new Color32(0xf0, 0xf0, 0xf0, 0xff);
 
+        [Tooltip("Shared enemy feedback (DEV-26 E: the red flush when damaged). Empty = the built-in defaults.")]
+        [OptionalReference]
+        [SerializeField] private EnemyFeedbackConfig feedback;
+
         private struct AttackCues
         {
             public ScheduledCue Tell1;
@@ -93,6 +99,8 @@ namespace Sightless.Enemies
         private int _lastTell1 = -1;
         private int _lastTell2 = -1;
         private bool _started;
+        private HurtFlash _flash;
+        private bool _flashShown;
         private ScheduledCue _previewCue;
         private double _previewStart = double.NaN;
 
@@ -188,6 +196,7 @@ namespace Sightless.Enemies
         /// <summary>A hit landed: a killing hit leaves the fight first (V1), then the hit and the death are reported.</summary>
         private void Report(StrikeOutcome outcome, bool byStrike)
         {
+            _flash.OnDamaged(outcome, Now); // the red flush, never on a guarded Strike or the killing hit
             if (outcome.Killed) LeaveFight();
             combat.ReportStruck(this, outcome, byStrike);
             Struck?.Invoke(outcome);
@@ -198,7 +207,17 @@ namespace Sightless.Enemies
         {
             // Deterministic per instance; pitch variants only (GDD 3.2: ±3%).
             _rng = new System.Random(name.GetHashCode());
+            _flash = new HurtFlash(HurtFlashSeconds);
         }
+
+        /// <summary>Feedback config in use (may be null: defaults).</summary>
+        public EnemyFeedbackConfig Feedback => feedback;
+
+        private float HurtFlashSeconds => feedback != null ? feedback.HurtFlashSeconds : EnemyFeedbackConfig.DEFAULT_HURT_FLASH_SECONDS;
+        private Color HurtFlashTint => feedback != null ? feedback.HurtFlashTint : EnemyFeedbackConfig.DefaultHurtFlashTint;
+
+        /// <summary>True while the body flushes red after damage (DEV-26 E).</summary>
+        public bool IsFlushingRed => _flash != null && _flash.IsOnAt(Now);
 
         /// <summary>Default player half width when the player has no BoxCollider2D (u).</summary>
         private const float DEFAULT_PLAYER_HALF_WIDTH = 0.3f;
@@ -374,6 +393,7 @@ namespace Sightless.Enemies
         {
             _health.Reset(profile.MaxHealth);
             _vulnerability.Reset();
+            _flash.Reset();
             StartRhythm();
             _planner.DelayUntil(combat.CombosHeldUntil); // a room reset during the hold after a player respawn
         }
@@ -419,10 +439,21 @@ namespace Sightless.Enemies
             }
         }
 
+        /// <summary>
+        /// Body colour (DEV-26 E). A placeholder block (<c>tintBody</c>) shows its debug phase colour, replaced by the red
+        /// flush for a moment after damage; a real sprite keeps its own colour (white) and only gets the red multiplied on,
+        /// and is not touched otherwise. The Tell glint has its own renderer and is never tinted.
+        /// </summary>
         protected virtual void LateUpdate()
         {
-            if (!tintBody || body == null || combat == null || combat.Clock == null || _vulnerability == null) return;
-            body.color = BodyColor(Now);
+            if (body == null || combat == null || combat.Clock == null || _vulnerability == null) return;
+            double now = Now;
+            _flash.Seconds = HurtFlashSeconds; // live tuning
+            bool on = _flash.IsOnAt(now);
+            if (!tintBody && !on && !_flashShown) return;
+            Color baseColor = tintBody ? BodyColor(now) : Color.white;
+            body.color = HurtFlash.Compose(baseColor, HurtFlashTint, on, replace: tintBody);
+            _flashShown = on;
         }
 
         /// <summary>Placeholder colour: revealed while staggered, otherwise tinted by the attack phase (debug only).</summary>

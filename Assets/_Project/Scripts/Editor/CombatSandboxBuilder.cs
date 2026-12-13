@@ -49,6 +49,8 @@ namespace Sightless.EditorTools
         internal const string DARTS_ATTACK_PATH = DATA_DIR + "/Attack_Darts.asset";
         internal const string DARTS_RHYTHM_PATH = DATA_DIR + "/Rhythm_DartThrower.asset";
         internal const string DARTS_PROFILE_PATH = ENEMY_DIR + "/Enemy_DartThrower.asset";
+        /// <summary>Shared enemy feedback (DEV-26 red flush, DEV-27 Tell glint), created on first build.</summary>
+        internal const string FEEDBACK_CONFIG_PATH = ENEMY_DIR + "/EnemyFeedbackConfig.asset";
         private const int DARTS_HEALTH = 40;
         private const float DARTS_TELL2_OFFSET = 0.112f;     // loudest point of sfx_darts_tell2, measured (plan Q1)
         private const float TELL_VOLUME_DB = -4f;            // same level as Attack_Saber
@@ -863,6 +865,7 @@ namespace Sightless.EditorTools
             SetRef(enemy, "profile", kit.Profile);
             SetRef(enemy, "combat", director);
             SetRef(enemy, "body", sr);
+            SetRef(enemy, "feedback", GetOrCreate<EnemyFeedbackConfig>(FEEDBACK_CONFIG_PATH));
             var so = new SerializedObject(enemy);
             so.FindProperty("phaseOffsetSeconds").floatValue = kit.Phase;
             so.FindProperty("bodyHalfWidth").floatValue = ENEMY_SIZE.x * 0.5f;
