@@ -208,5 +208,23 @@ namespace Sightless.Tests.Enemies
                  i = text.IndexOf(what, i + what.Length, System.StringComparison.Ordinal)) n++;
             return n;
         }
+
+        // ---------- DEV-27 Tell glint placeholder ----------
+
+        internal const string GLINT_SPRITE = "Assets/_Project/Art/VFX/Combat/vfx_tell_glint.png";
+
+        [Test]
+        public void TellGlintSprite_IsANineByNineSingleSprite_PivotCentre_32Ppu()
+        {
+            var sprite = Load<Sprite>(GLINT_SPRITE);
+            var importer = (TextureImporter)AssetImporter.GetAtPath(GLINT_SPRITE);
+            Assert.AreEqual(SpriteImportMode.Single, importer.spriteImportMode);
+            Assert.AreEqual(32f, sprite.pixelsPerUnit, EPS);
+            Assert.AreEqual(9f, sprite.rect.width, EPS);
+            Assert.AreEqual(9f, sprite.rect.height, EPS);
+            Assert.AreEqual(4.5f, sprite.pivot.x, EPS);
+            Assert.AreEqual(4.5f, sprite.pivot.y, EPS);
+            Assert.AreEqual(FilterMode.Point, sprite.texture.filterMode);
+        }
     }
 }
