@@ -162,5 +162,51 @@ namespace Sightless.Tests.Enemies
             StrikeFrameData s = Strikes();
             Assert.Less(s.Counter.Damage + s.Combo(0).Damage + s.Combo(1).Damage + s.Combo(2).Damage, profile.MaxHealth);
         }
+
+        // ---------- the Prologue's Counter lesson Saber (DEV-26 Q8a) ----------
+
+        private const string LESSON = "Enemy_SaberBandit_PrologueLesson.asset";
+
+        [Test]
+        public void LessonSaber_GuardsOutsideWindows_OtherwiseAnOrdinarySaber()
+        {
+            var lesson = Load<EnemyCombatProfile>(ENEMIES + LESSON);
+            var saber = Load<EnemyCombatProfile>(ENEMIES + "Enemy_SaberBandit.asset");
+            Assert.IsTrue(lesson.Windows.GuardsOutsideWindows);
+            Assert.AreEqual(saber.MaxHealth, lesson.MaxHealth);
+            Assert.AreEqual(saber.Windows.PerfectCutsCombo, lesson.Windows.PerfectCutsCombo);
+            Assert.AreEqual(saber.Windows.MidComboStaggerSeconds, lesson.Windows.MidComboStaggerSeconds, EPS);
+            Assert.AreEqual(saber.Windows.LastHitStaggerSeconds, lesson.Windows.LastHitStaggerSeconds, EPS);
+            Assert.AreEqual(saber.Windows.OpeningSeconds, lesson.Windows.OpeningSeconds, EPS);
+        }
+
+        [Test]
+        public void LessonSaber_TwoPerfectsWithTheirCounters_Kill_OneStaggerDoesNot()
+        {
+            // One Stagger (1.0 s) holds at most the Counter and combo hits 1 and 2 (hit 3 becomes Active ~1.1 s after the
+            // press, outside it: guarded). Two Counters alone already kill.
+            var lesson = Load<EnemyCombatProfile>(ENEMIES + LESSON);
+            StrikeFrameData s = Strikes();
+            Assert.Less(s.Counter.Damage + s.Combo(0).Damage + s.Combo(1).Damage, lesson.MaxHealth);
+            Assert.GreaterOrEqual(2 * s.Counter.Damage, lesson.MaxHealth);
+        }
+
+        [Test]
+        public void PrologueScene_OnlyTheFirstSaberUsesTheLessonProfile()
+        {
+            string guid = AssetDatabase.AssetPathToGUID(ENEMIES + LESSON);
+            string ordinary = AssetDatabase.AssetPathToGUID(ENEMIES + "Enemy_SaberBandit.asset");
+            string scene = System.IO.File.ReadAllText("Assets/_Project/Scenes/Prologue.unity");
+            Assert.AreEqual(1, Count(scene, guid), "the beat 2-3 Saber");
+            Assert.AreEqual(2, Count(scene, ordinary), "the two beat 6 bandits");
+        }
+
+        private static int Count(string text, string what)
+        {
+            int n = 0;
+            for (int i = text.IndexOf(what, System.StringComparison.Ordinal); i >= 0;
+                 i = text.IndexOf(what, i + what.Length, System.StringComparison.Ordinal)) n++;
+            return n;
+        }
     }
 }

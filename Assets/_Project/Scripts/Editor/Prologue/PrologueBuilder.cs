@@ -39,6 +39,8 @@ namespace Sightless.EditorTools.Prologue
         private const string BOOTSTRAP_PATH = "Assets/_Project/Scenes/Bootstrap.unity";
         private const string SOLID_TILE_PATH = CourtyardRuleTileBuilder.SOLID_PATH;
         private const string ONE_WAY_TILE_PATH = CourtyardRuleTileBuilder.ONE_WAY_PATH;
+        /// <summary>The beat 2-3 Saber (the Counter lesson): Saber Bandit data that guards outside its windows (DEV-26 Q8a).</summary>
+        internal const string SABER_LESSON_PROFILE_PATH = "Assets/_Project/Data/Enemies/Enemy_SaberBandit_PrologueLesson.asset";
         /// <summary>Tilemap names under the Grid.</summary>
         internal const string GROUND = "Ground", ONE_WAY = "OneWay", DECOR = "Decor";
         // Ground 0, OneWay 1, Decor 2; then the flames 3, the fallen beam 4, the Elder and enemies 5, the Disciple 10.
@@ -326,12 +328,15 @@ namespace Sightless.EditorTools.Prologue
             var saberAttack = Need<AttackDefinition>(B.ATTACK_PATH);
             var saberRhythm = Need<EnemyRhythm>(B.RHYTHM_PATH);
             var saberProfile = Need<EnemyCombatProfile>(B.SABER_PROFILE_PATH);
+            // The beat 2-3 Saber teaches Perfect → Counter: it guards Strikes outside its windows like the boss, so the
+            // lesson cannot be skipped by striking at random (DEV-26 Q8a). The beat 6 bandits are ordinary Sabers.
+            var lessonProfile = Need<EnemyCombatProfile>(SABER_LESSON_PROFILE_PATH);
             var parent = new GameObject("Enemies").transform;
             Vector2 Feet(float x) => new Vector2(x, layout.groundFeetY);
             var kits = new (PrologueEnemy who, Vector2 at, B.EnemyKit kit)[]
             {
                 (PrologueEnemy.Saber, Feet(layout.saberEntryX), new B.EnemyKit(typeof(SaberBandit), "Saber Bandit", 0f, 0f,
-                    saberAttack, saberRhythm, saberProfile, false)),
+                    saberAttack, saberRhythm, lessonProfile, false)),
                 (PrologueEnemy.Spearman, Feet(layout.spearmanEntryX), new B.EnemyKit(typeof(Spearman), "Spearman", 0f, 0f,
                     Need<AttackDefinition>(B.SPEAR_ATTACK_PATH), Need<EnemyRhythm>(B.SPEAR_RHYTHM_PATH),
                     Need<EnemyCombatProfile>(B.SPEAR_PROFILE_PATH), false)),
