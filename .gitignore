@@ -122,3 +122,8 @@ project.local.yaml
 production/session-logs/
 production/session-state/
 .scratch/
+
+# Local working files, not committed (owner decision 12/12/2026)
+production/plans/
+production/qa/evidence/
+docs/testing/
