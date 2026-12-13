@@ -394,7 +394,14 @@ namespace Sightless.Enemies
             if (held) return;
             AnnounceTell1s(now);
             CaptureAimPoints(now);
-            if (_vulnerability.StateAt(now) == VulnerabilityState.Staggered || !CanStartCombo) return;
+            // No new combo in a Stagger or an Opening (GDD v2.2 2.5: strike there without being hit back). Its Tell 1 waits
+            // for the window to end instead of the whole combo being skipped.
+            if (_vulnerability.StateAt(now) != VulnerabilityState.Normal)
+            {
+                _planner.DelayUntil(now + _vulnerability.RemainingAt(now));
+                return;
+            }
+            if (!CanStartCombo) return;
             // After a player respawn no new Tell 1 for a while (DEV-08 spec D): not even planned until it could be in time.
             if (!combat.MayPlanCombo(now, rhythm.ScheduleAheadSeconds)) return;
 

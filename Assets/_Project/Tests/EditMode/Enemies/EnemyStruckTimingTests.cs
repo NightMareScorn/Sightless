@@ -89,6 +89,51 @@ namespace Sightless.Tests.Enemies
             Assert.AreEqual(w.Saber.Health.Max - STRIKE_DAMAGE, w.Saber.Health.Current);
         }
 
+        // ---------- no new combo during an Opening or a Stagger (spec B) ----------
+
+        [TestCase(VulnerabilityState.Opening)]
+        [TestCase(VulnerabilityState.Staggered)]
+        public void WindowOverTheNextTell1_PushesItJustPastTheWindow_WithoutSkippingTheCombo(VulnerabilityState window)
+        {
+            World w = Build();
+            RunUntilPlanned(w);
+            IncomingAttack first = LiveAttack(w.Saber, 0);
+            while (w.Saber.LiveAttackCount > 0) Frame(w); // the first combo plays out (unanswered)
+            double desiredTell1 = Planner(w.Saber).DesiredTell1;
+            Assert.Greater(desiredTell1, first.ActiveTime);
+            int tell1sBefore = w.Tell1s.Count;
+
+            // A window that opens before the next combo is planned and still runs at its Tell 1.
+            double open = desiredTell1 - 0.3;
+            while (w.Clock.Now < open) Frame(w);
+            double windowEnd = window == VulnerabilityState.Opening
+                ? Open(w.Saber, w.Clock.Now)
+                : Stagger(w.Saber, w.Clock.Now);
+            Assert.Greater(windowEnd, desiredTell1, "the window covers the Tell 1 the rhythm wanted");
+
+            while (w.Clock.Now < windowEnd + 2.0) Frame(w);
+
+            Assert.Greater(w.Tell1s.Count, tell1sBefore, "the combo still comes");
+            double next = w.Tell1s[tell1sBefore];
+            Assert.GreaterOrEqual(next, windowEnd - 1e-9, "no Tell 1 inside the window");
+            Assert.Less(next, windowEnd + 0.5, "right after the window, not a whole combo later");
+        }
+
+        private static double Open(RhythmEnemy e, double t)
+        {
+            Assert.IsTrue(e.Vulnerability.OnPartialOrDodge(t, isLastHit: true));
+            return e.Vulnerability.OpeningEnd;
+        }
+
+        private static double Stagger(RhythmEnemy e, double t)
+        {
+            e.Vulnerability.OnPerfect(t, isLastHit: true);
+            return e.Vulnerability.StaggerEnd;
+        }
+
+        private static ComboPlanner Planner(RhythmEnemy e) =>
+            (ComboPlanner)typeof(RhythmEnemy).GetField("_planner", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(e);
+
         // ---------- harness ----------
 
         private World Build()
