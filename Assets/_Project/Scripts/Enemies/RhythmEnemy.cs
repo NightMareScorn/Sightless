@@ -26,8 +26,8 @@ namespace Sightless.Enemies
     /// a combo is planned only once this enemy has the turn; with two or more enemies the turns, not the rhythm, say when.
     /// </para>
     /// <para>
-    /// An attack with a maximum range (Darts 10 u, T2) is not started while the player is farther away: the enemy
-    /// skips its turn.
+    /// An attack is started only when it could land (DEV-25 D, E; <see cref="PlayerInStartRange"/>): a Saber or Spear with
+    /// the player in its reach, Darts within 10 u in a straight line. Otherwise the enemy asks for no turn.
     /// </para>
     /// <para>
     /// Reach (GDD 2.3, 5.6; DEV-07 S3b): each attack is registered with a reach test the resolver asks once: at the
@@ -436,10 +436,10 @@ namespace Sightless.Enemies
 
             // Own rhythm, or attack turns (GDD 5.6, U1): with 2+ enemies the turns decide who attacks next.
             _planned.Clear();
-            bool withinRange = PlayerWithinRange;
+            bool withinRange = PlayerInStartRange;
             EnemyTurnStep step = EnemyTurns.Step(combat.AttackTurns, this, _planner, now, rhythm.ScheduleAheadSeconds,
                 withinRange, _planned);
-            if (step == EnemyTurnStep.OutOfRange) LogOutOfRange(); // too far to throw (T2): skips its turn
+            if (step == EnemyTurnStep.OutOfRange) LogOutOfRange(); // out of reach / too far to throw: asks for no turn
             else if (withinRange) _loggedOutOfRange = false;
             if (step == EnemyTurnStep.Planned)
             {
@@ -485,10 +485,37 @@ namespace Sightless.Enemies
         /// </summary>
         protected virtual bool CanStartCombo => true;
 
-        /// <summary>True when the player is within this attack's maximum range (no limit when it has none).</summary>
-        private bool PlayerWithinRange =>
-            combat == null || combat.Player == null
-            || AttackReach.WithinRange(transform.position.x, PlayerCenterX, attack.MaxRangeUnits);
+        /// <summary>
+        /// True when this enemy may start an attack on the player now (DEV-25 D, E; <see cref="AttackReach.CanStart"/>): a
+        /// blade or a spear only with the player in its reach, a thrown attack within its straight-line maximum range.
+        /// Otherwise it asks for no turn (<see cref="EnemyTurnStep.OutOfRange"/>).
+        /// </summary>
+        public bool PlayerInStartRange
+        {
+            get
+            {
+                if (combat == null || combat.Player == null || attack == null) return true;
+                var enemyCentre = new Vector2(transform.position.x, transform.position.y + bodyHeight * 0.5f);
+                return AttackReach.CanStart(attack.ReachShape, attack.ReachUnits, attack.MaxRangeUnits, enemyCentre,
+                    PlayerCenter, bodyHalfWidth, PlayerHalfWidth);
+            }
+        }
+
+        /// <summary>Default height of the player's body centre above its feet without a BoxCollider2D (u).</summary>
+        private const float DEFAULT_PLAYER_CENTRE_HEIGHT = 0.8f;
+
+        /// <summary>The player's body centre (its BoxCollider2D's centre), or this enemy's position when there is no player.</summary>
+        protected Vector2 PlayerCenter
+        {
+            get
+            {
+                Transform p = combat != null ? combat.Player : null;
+                if (p == null) return transform.position;
+                if (_playerBox == null) _playerBox = p.GetComponent<BoxCollider2D>();
+                Vector2 offset = _playerBox != null ? _playerBox.offset : new Vector2(0f, DEFAULT_PLAYER_CENTRE_HEIGHT);
+                return (Vector2)p.position + offset;
+            }
+        }
 
         /// <summary>Console line for each turn the attack turns give (V2: shows which turn of the block this is).</summary>
         private void LogTurn(double now)
@@ -506,7 +533,10 @@ namespace Sightless.Enemies
         {
             if (_loggedOutOfRange) return;
             _loggedOutOfRange = true;
-            Debug.Log($"[{GetType().Name}] {name}: player farther than {attack.MaxRangeUnits:0.#} u, skips its turn.", this);
+            string why = attack.ReachShape == AttackReachShape.AroundAimPoint
+                ? $"farther than {attack.MaxRangeUnits:0.#} u"
+                : $"out of its {attack.ReachUnits:0.#} u reach";
+            Debug.Log($"[{GetType().Name}] {name}: player {why}, no turn.", this);
         }
 
         /// <summary>

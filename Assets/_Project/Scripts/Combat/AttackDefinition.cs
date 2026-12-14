@@ -61,8 +61,9 @@ namespace Sightless.Combat
         [Tooltip("Front: reach in front of the enemy (u), plus both half bodies, |dx| centre to centre. Saber 2, Spear 3. " +
                  "Around Aim Point: spread ± around the aim point (u), plus the player's half body. Darts 1.5.")]
         [SerializeField, Min(0f)] private float reachUnits = 2f;
-        [Tooltip("Farthest the player may be (|dx| centre to centre, u) for the enemy to start this attack when its turn " +
-                 "comes; farther away it skips the turn. 0 = no limit. Darts 10 (GDD 5.6: throws from 6-10 u).")]
+        [Tooltip("Thrown attacks only (Around Aim Point): farthest the player may be, straight line body centre to body " +
+                 "centre, vertical included (u), for the enemy to start this attack; farther away it skips the turn. 0 = no " +
+                 "limit. Darts 10 (DEV-25 E). A Front attack starts only with the player in its reach (DEV-25 D).")]
         [SerializeField, Min(0f)] private float maxRangeUnits = 0f;
 
         [Header("Result sounds of this attack (GDD 3.5; empty = the shared Parry sounds)")]
@@ -100,7 +101,7 @@ namespace Sightless.Combat
         public AttackReachShape ReachShape => reachShape;
         /// <summary>Reach (Front) or spread around the aim point (u).</summary>
         public float ReachUnits => reachUnits;
-        /// <summary>Farthest player distance at which the attack starts (u); 0 = no limit.</summary>
+        /// <summary>Farthest straight-line player distance at which a thrown attack starts (u); 0 = no limit.</summary>
         public float MaxRangeUnits => maxRangeUnits;
         /// <summary>Perfect sounds of this attack; empty = the shared Parry sounds.</summary>
         public IReadOnlyList<AudioClip> PerfectResultClips => perfectResultClips;
