@@ -197,6 +197,46 @@ namespace Sightless.Tests.Prologue
         }
 
         [Test]
+        public void SaberRunsIn_ThenStandsStill_AndStartsAComboOnlyWithThePlayerInReach()
+        {
+            // Arrange (DEV-25 F): the beat 2 Saber has no EnemyAi; it runs in and arrives 1.5 u from the Disciple.
+            var saber = Make("Saber Bandit").AddComponent<SaberBandit>();
+            saber.transform.position = new Vector3(_director.Layout.saberEntryX, 1f, 0f);
+            Assign(saber, "attack", Load<AttackDefinition>("Attacks/Attack_Saber.asset"));
+            Assign(saber, "rhythm", Load<EnemyRhythm>("Attacks/Rhythm_SaberBandit.asset"));
+            Assign(saber, "profile", Load<EnemyCombatProfile>("Enemies/Enemy_SaberBandit.asset"));
+            Assign(saber, "combat", _combat);
+            var so = new SerializedObject(saber);
+            so.FindProperty("held").boolValue = true;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            Call(saber, "Awake");
+            Call(saber, "OnEnable");
+            Call(saber, "Start");
+            Assign(_director, "saber", saber);
+            Call(_director, "Awake");
+            _director.JumpTo(2);
+            _director.Step();
+            for (int i = 0; i < 60 * 5 && _director.EnteringEnemy.HasValue; i++) Frames(FRAME);
+            Assert.IsNull(_director.EnteringEnemy, "arrived");
+            Assert.IsNull(saber.GetComponent<EnemyAi>());
+            float arrivedX = saber.transform.position.x;
+            Assert.IsTrue(saber.PlayerInStartRange, "arrives inside its reach");
+
+            // Act: the Disciple backs off 8 u; time passes.
+            _player.transform.position = new Vector3(arrivedX - 8f, 1f, 0f);
+            for (int i = 0; i < 60 * 6; i++)
+            {
+                Frames(FRAME);
+                Call(saber, "Update");
+            }
+
+            // Assert: it stayed where it arrived, and planned nothing while the player was out of reach.
+            Assert.AreEqual(arrivedX, saber.transform.position.x, 1e-4f);
+            Assert.IsFalse(saber.PlayerInStartRange);
+            Assert.AreEqual(0, saber.LiveAttackCount);
+        }
+
+        [Test]
         public void SpearmanDue_DiscipleNearTheRightWall_WalksToSixtyEight_ControlsLockedMeanwhile()
         {
             Call(_director, "Start");
