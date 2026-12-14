@@ -32,6 +32,7 @@ namespace Sightless.Tests.Enemies
         private SaberBandit _saber;
         private Spearman _spear;
         private DartThrower _darts;
+        private EnemyRhythm _twoSlashes; // DEV-28: the real rhythm draws 1–3 hits; these tests need two
 
         [SetUp]
         public void SetUp()
@@ -46,6 +47,9 @@ namespace Sightless.Tests.Enemies
 
             _saber = MakeEnemy<SaberBandit>("Saber Bandit", SABER_X, "Attacks/Attack_Saber.asset",
                 "Attacks/Rhythm_SaberBandit.asset", "Enemies/Enemy_SaberBandit.asset");
+            _twoSlashes = TestRhythms.Pattern(Load<EnemyRhythm>("Attacks/Rhythm_SaberBandit.asset"), 0.5f, 2);
+            Assign(_saber, "rhythm", _twoSlashes);
+            Call(_saber, "Start"); // the rhythm again, with two slashes
             _spear = MakeEnemy<Spearman>("Spearman", SPEAR_X, "Attacks/Attack_Spear.asset",
                 "Attacks/Rhythm_Spearman.asset", "Enemies/Enemy_Spearman.asset");
         }
@@ -55,6 +59,7 @@ namespace Sightless.Tests.Enemies
         {
             foreach (GameObject go in _objects) Object.DestroyImmediate(go);
             _objects.Clear();
+            Object.DestroyImmediate(_twoSlashes);
         }
 
         [Test]

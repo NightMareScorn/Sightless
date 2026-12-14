@@ -142,5 +142,76 @@ namespace Sightless.Tests.Enemies
 
             Assert.AreEqual(T0 - LEAD, _saber.DesiredTell1, EPS);
         }
+
+        // ---------- DEV-28: a varying number of hits per combo ----------
+
+        [TestCase(0.5, 1)]
+        [TestCase(0.5, 3)]
+        [TestCase(0.6, 2)]
+        [TestCase(0.6, 3)]
+        public void VaryingCombo_HitsAreOneGapApart_OneTell1_LastHitIsTheLast(double gap, int hits)
+        {
+            // Arrange
+            var planner = new ComboPlanner(new HitCountPicker(hits, hits, null, 0), gap, INTERVAL, LEAD, AHEAD);
+            planner.Start(T0);
+
+            // Act
+            planner.TryPlanCombo(T0 - LEAD - AHEAD, _out);
+
+            // Assert
+            Assert.AreEqual(hits, _out.Count);
+            for (int i = 0; i < hits; i++)
+            {
+                Assert.AreEqual(T0 + i * gap, _out[i].ActiveTime, EPS);
+                Assert.AreEqual(i == 0, _out[i].PlaysTell1, "one Tell 1 for the whole combo");
+                Assert.AreEqual(i == hits - 1, _out[i].IsLastHit);
+                Assert.AreEqual(hits, _out[i].ComboHits);
+            }
+            Assert.AreEqual(T0 + (hits - 1) * gap + INTERVAL, planner.NextOpener, EPS);
+        }
+
+        [Test]
+        public void EachCombo_DrawsItsOwnHits_AndPlanComboAtReturnsItsRealLastT()
+        {
+            // Arrange: 1, 3, 2 hits.
+            var planner = new ComboPlanner(new HitCountPicker(1, 3, new[] { 1, 3, 2 }, 0), GAP, INTERVAL, LEAD, AHEAD);
+            planner.Start(T0);
+            var lasts = new List<double>();
+            var counts = new List<int>();
+
+            // Act
+            double tell1 = T0 - LEAD;
+            for (int c = 0; c < 3; c++)
+            {
+                _out.Clear();
+                counts.Add(planner.NextComboHits);
+                double last = planner.PlanComboAt(tell1, _out);
+                lasts.Add(last);
+                Assert.AreEqual(_out[_out.Count - 1].ActiveTime, last, EPS);
+                tell1 = planner.DesiredTell1;
+            }
+
+            // Assert
+            CollectionAssert.AreEqual(new[] { 1, 3, 2 }, counts);
+            Assert.AreEqual(T0, lasts[0], EPS);
+            Assert.AreEqual(T0 + INTERVAL + 2 * GAP, lasts[1], EPS);
+            Assert.AreEqual(lasts[1] + INTERVAL + GAP, lasts[2], EPS);
+        }
+
+        [Test]
+        public void SkippedCombo_MovesOnByItsOwnSpan()
+        {
+            // Arrange: the skipped combo has 3 hits, the one after it 1.
+            var planner = new ComboPlanner(new HitCountPicker(1, 3, new[] { 3, 1 }, 0), GAP, INTERVAL, LEAD, AHEAD);
+            planner.Start(T0);
+
+            // Act: a hitch past its Tell 1.
+            bool planned = planner.TryPlanCombo(T0 - LEAD + 0.05, _out);
+
+            // Assert
+            Assert.IsFalse(planned);
+            Assert.AreEqual(T0 + 2 * GAP + INTERVAL, planner.NextOpener, EPS);
+            Assert.AreEqual(1, planner.NextComboHits);
+        }
     }
 }

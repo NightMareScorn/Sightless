@@ -13,6 +13,9 @@ MonoBehaviour:
   m_Name: Rhythm_DartThrower
   m_EditorClassIdentifier: Sightless.Runtime::Sightless.Enemies.EnemyRhythm
   firstActiveDelaySeconds: 2
-  slashGapsSeconds: []
+  minHits: 1
+  maxHits: 3
+  hitPattern: []
+  hitGapSeconds: 0.6
   comboIntervalSeconds: 4
   scheduleAheadSeconds: 0.1

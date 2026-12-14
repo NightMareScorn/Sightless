@@ -124,10 +124,13 @@ namespace Sightless.Combat
         /// Is the player within reach now? Asked once: at the press that answers the attack (unless the press brings its
         /// own test), or at T when unanswered. Null = always (no Miss).
         /// </param>
+        /// <param name="comboHits">Hits of the combo this attack belongs to (DEV-28; data only).</param>
+        /// <param name="hitIndex">Position of this attack in its combo, 0 = the opener (data only).</param>
         public IncomingAttack RegisterAttack(AttackSpec spec, CombatSide side, double activeTime,
-            double leadTime = 0.0, object source = null, Func<bool> inReach = null)
+            double leadTime = 0.0, object source = null, Func<bool> inReach = null, int comboHits = 1, int hitIndex = 0)
         {
-            var attack = new IncomingAttack(_nextId++, spec, side, activeTime, leadTime, source, inReach);
+            var attack = new IncomingAttack(_nextId++, spec, side, activeTime, leadTime, source, inReach, comboHits,
+                hitIndex);
             _pending.Add(attack);
             return attack;
         }

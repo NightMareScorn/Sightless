@@ -261,8 +261,10 @@ namespace Sightless.Combat
     public sealed class IncomingAttack
     {
         internal IncomingAttack(int id, AttackSpec spec, CombatSide side, double activeTime, double leadTime, object source,
-            Func<bool> inReach)
+            Func<bool> inReach, int comboHits = 1, int hitIndex = 0)
         {
+            ComboHits = Math.Max(1, comboHits);
+            HitIndex = Math.Max(0, hitIndex);
             InReach = inReach;
             Id = id;
             Spec = spec;
@@ -284,6 +286,12 @@ namespace Sightless.Combat
         public double LeadTime { get; }
         /// <summary>Whoever registered the attack (the enemy). Used to route results back.</summary>
         public object Source { get; }
+        /// <summary>Number of hits of the combo this attack belongs to (DEV-28; 1 for a single attack).</summary>
+        public int ComboHits { get; }
+        /// <summary>Position of this attack in its combo, 0 = the opener (DEV-28).</summary>
+        public int HitIndex { get; }
+        /// <summary>True for the last hit of its combo (a single attack is its own last hit).</summary>
+        public bool IsLastHit => HitIndex >= ComboHits - 1;
         /// <summary>True once the attack has a judgement or was cancelled.</summary>
         public bool IsResolved { get; internal set; }
         /// <summary>True if it was cancelled (e.g. the enemy was staggered) rather than judged.</summary>

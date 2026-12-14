@@ -18,21 +18,26 @@ namespace Sightless.Enemies
         public readonly bool PlaysTell1;
         /// <summary>Seconds from the combo's Tell 1 to this hit's T (the lead the resolver uses for early presses).</summary>
         public readonly double LeadFromTell1;
+        /// <summary>Number of hits of the combo this hit belongs to (DEV-28: Tell 1 tells it).</summary>
+        public readonly int ComboHits;
 
         /// <summary>Creates a planned attack.</summary>
-        public PlannedAttack(double activeTime, int index, bool isLastHit, bool playsTell1, double leadFromTell1)
+        public PlannedAttack(double activeTime, int index, bool isLastHit, bool playsTell1, double leadFromTell1,
+            int comboHits = 1)
         {
             ActiveTime = activeTime;
             Index = index;
             IsLastHit = isLastHit;
             PlaysTell1 = playsTell1;
             LeadFromTell1 = leadFromTell1;
+            ComboHits = Math.Max(1, comboHits);
         }
     }
 
     /// <summary>
     /// When a standing enemy attacks (GDD 5.6), as plain C#: combos of one or more hits repeated on a fixed
-    /// interval. A whole combo is planned at once, <see cref="ScheduleAheadSeconds"/> before its Tell 1, so the
+    /// interval. DEV-28: the number of hits of each combo comes from a <see cref="HitCountPicker"/>, drawn when the combo
+    /// becomes the next one (<see cref="NextComboHits"/>), so skipping and turns use the span of the combo actually coming. A whole combo is planned at once, <see cref="ScheduleAheadSeconds"/> before its Tell 1, so the
     /// tells can be handed to PlayScheduled. A combo whose Tell 1 is already in the past (hitch, pause, a
     /// Stagger) is skipped whole: a hit is never played without the Tell 1 that announces it.
     /// </summary>
@@ -40,10 +45,13 @@ namespace Sightless.Enemies
     {
         private const double EPSILON = 1e-9;
 
-        private readonly double[] _gaps;
+        private readonly double[] _gaps;      // fixed gaps (the fixed-count constructor), or null
+        private readonly HitCountPicker _picker;
+        private readonly double _hitGap;
         private double _nextOpener = double.NaN;
+        private int _nextHits;
 
-        /// <summary>Creates a planner.</summary>
+        /// <summary>Creates a planner whose combos always have the same hits.</summary>
         /// <param name="gapsSeconds">Gaps between consecutive hits of a combo (empty = single attack).</param>
         /// <param name="comboIntervalSeconds">Last hit of a combo to the opener of the next (s).</param>
         /// <param name="leadSeconds">Tell 1 to the opener's T (s).</param>
@@ -53,13 +61,40 @@ namespace Sightless.Enemies
         {
             _gaps = new double[gapsSeconds?.Count ?? 0];
             for (int i = 0; i < _gaps.Length; i++) _gaps[i] = gapsSeconds[i];
+            _picker = HitCountPicker.Fixed(_gaps.Length + 1);
+            _nextHits = _gaps.Length + 1;
             ComboIntervalSeconds = comboIntervalSeconds;
             LeadSeconds = leadSeconds;
             ScheduleAheadSeconds = scheduleAheadSeconds;
         }
 
-        /// <summary>Hits per combo.</summary>
-        public int HitsPerCombo => _gaps.Length + 1;
+        /// <summary>Creates a planner whose combos draw their hits from <paramref name="picker"/> (DEV-28).</summary>
+        /// <param name="picker">Hits per combo.</param>
+        /// <param name="hitGapSeconds">T to T between the hits of one combo (s).</param>
+        /// <param name="comboIntervalSeconds">Last hit of a combo to the opener of the next (s).</param>
+        /// <param name="leadSeconds">Tell 1 to the opener's T (s).</param>
+        /// <param name="scheduleAheadSeconds">How far ahead of Tell 1 a combo is planned (s).</param>
+        public ComboPlanner(HitCountPicker picker, double hitGapSeconds, double comboIntervalSeconds, double leadSeconds,
+            double scheduleAheadSeconds)
+        {
+            _picker = picker ?? throw new ArgumentNullException(nameof(picker));
+            _hitGap = hitGapSeconds;
+            _nextHits = _picker.Next();
+            ComboIntervalSeconds = comboIntervalSeconds;
+            LeadSeconds = leadSeconds;
+            ScheduleAheadSeconds = scheduleAheadSeconds;
+        }
+
+        /// <summary>Hits of the next combo (drawn when it became the next one).</summary>
+        public int NextComboHits => _nextHits;
+
+        /// <summary>Hits of the next combo (kept for the fixed-count callers).</summary>
+        public int HitsPerCombo => _nextHits;
+
+        /// <summary>T to T between hit <paramref name="index"/> − 1 and hit <paramref name="index"/> (index ≥ 1).</summary>
+        private double GapBefore(int index) => _gaps != null ? _gaps[index - 1] : _hitGap;
+
+        private void DrawNext() => _nextHits = _picker.Next();
         /// <summary>See constructor.</summary>
         public double ComboIntervalSeconds { get; set; }
         /// <summary>See constructor.</summary>
@@ -70,13 +105,13 @@ namespace Sightless.Enemies
         /// <summary>T of the next combo's opener (NaN before <see cref="Start"/>).</summary>
         public double NextOpener => _nextOpener;
 
-        /// <summary>Seconds from the opener's T to the last hit's T.</summary>
+        /// <summary>Seconds from the opener's T to the last hit's T, for the next combo.</summary>
         public double ComboSpanSeconds
         {
             get
             {
                 double span = 0.0;
-                foreach (double g in _gaps) span += g;
+                for (int i = 1; i < _nextHits; i++) span += GapBefore(i);
                 return span;
             }
         }
@@ -94,17 +129,15 @@ namespace Sightless.Enemies
             if (double.IsNaN(_nextOpener)) return false;
 
             // Never schedule a tell in the past: skip whole combos whose Tell 1 is already due.
-            while (_nextOpener - LeadSeconds < now - EPSILON) _nextOpener += ComboSpanSeconds + ComboIntervalSeconds;
+            while (_nextOpener - LeadSeconds < now - EPSILON)
+            {
+                _nextOpener += ComboSpanSeconds + ComboIntervalSeconds;
+                DrawNext();
+            }
 
             if (_nextOpener - LeadSeconds - ScheduleAheadSeconds > now + EPSILON) return false;
 
-            double t = _nextOpener;
-            for (int i = 0; i < HitsPerCombo; i++)
-            {
-                if (i > 0) t += _gaps[i - 1];
-                output?.Add(new PlannedAttack(t, i, i == HitsPerCombo - 1, i == 0, LeadSeconds + (t - _nextOpener)));
-            }
-            _nextOpener = t + ComboIntervalSeconds;
+            _nextOpener = Plan(_nextOpener, output) + ComboIntervalSeconds;
             return true;
         }
 
@@ -124,14 +157,22 @@ namespace Sightless.Enemies
         /// </summary>
         public double PlanComboAt(double tell1, List<PlannedAttack> output)
         {
-            double opener = tell1 + LeadSeconds;
+            double last = Plan(tell1 + LeadSeconds, output);
+            _nextOpener = last + ComboIntervalSeconds;
+            return last;
+        }
+
+        /// <summary>Adds the hits of the next combo opening at <paramref name="opener"/>, draws the one after; returns the last T.</summary>
+        private double Plan(double opener, List<PlannedAttack> output)
+        {
+            int hits = _nextHits;
             double t = opener;
-            for (int i = 0; i < HitsPerCombo; i++)
+            for (int i = 0; i < hits; i++)
             {
-                if (i > 0) t += _gaps[i - 1];
-                output?.Add(new PlannedAttack(t, i, i == HitsPerCombo - 1, i == 0, LeadSeconds + (t - opener)));
+                if (i > 0) t += GapBefore(i);
+                output?.Add(new PlannedAttack(t, i, i == hits - 1, i == 0, LeadSeconds + (t - opener), hits));
             }
-            _nextOpener = t + ComboIntervalSeconds;
+            DrawNext();
             return t;
         }
 

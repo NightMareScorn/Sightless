@@ -125,6 +125,8 @@ namespace Sightless.Enemies
         public AttackDefinition Attack => attack;
         /// <summary>Health and damage windows.</summary>
         public EnemyCombatProfile Profile => profile;
+        /// <summary>When this enemy attacks and how many hits each combo has (DEV-28).</summary>
+        public EnemyRhythm Rhythm => rhythm;
         /// <summary>Health (valid after Start).</summary>
         public EnemyHealth Health => _health;
         /// <summary>Damage windows (valid after Start).</summary>
@@ -433,8 +435,9 @@ namespace Sightless.Enemies
 
         private void StartRhythm()
         {
-            _planner = new ComboPlanner(rhythm.GapsSeconds(), rhythm.ComboIntervalSeconds, LeadTimeSeconds,
-                rhythm.ScheduleAheadSeconds);
+            // Hits per combo (DEV-28): seeded with the name, so the same enemy plays the same sequence on every run.
+            _planner = new ComboPlanner(rhythm.CreatePicker(HitCountPicker.StableSeed(name)), rhythm.HitGapSeconds,
+                rhythm.ComboIntervalSeconds, LeadTimeSeconds, rhythm.ScheduleAheadSeconds);
             _planner.Start(Now + rhythm.FirstActiveDelaySeconds + phaseOffsetSeconds);
         }
 
@@ -629,12 +632,16 @@ namespace Sightless.Enemies
                 double tell1Start = cues.Tell1.IsValid ? cues.Tell1.StartTime : p.ActiveTime - lead;
                 cues.Tell1Key = _tell1s.Add(tell1Start, new Tell1Info(this, attack.ToSpec(), side, tell1Start));
             }
-            double glint = p.ActiveTime - GlintLeadSeconds;
-            cues.GlintKey = _glints.Add(glint, new AttackGlintInfo(this, attack.ToSpec(), side, glint, p.ActiveTime, p.IsLastHit));
+            if (p.Index == 0) // DEV-28: the eye says when the combo starts, only on its first hit
+            {
+                double glint = p.ActiveTime - GlintLeadSeconds;
+                cues.GlintKey = _glints.Add(glint,
+                    new AttackGlintInfo(this, attack.ToSpec(), side, glint, p.ActiveTime, p.IsLastHit));
+            }
             int facing = -(int)side; // toward the player, fixed for this attack
             IncomingAttack registered = null;
             registered = combat.Resolver.RegisterAttack(attack.ToSpec(), side, p.ActiveTime, p.LeadFromTell1, this,
-                () => IsInReachAt(registered, PlayerCenterX));
+                () => IsInReachAt(registered, PlayerCenterX), p.ComboHits, p.Index);
             _attackFacing[registered] = facing;
             _live.Add(registered, cues);
         }

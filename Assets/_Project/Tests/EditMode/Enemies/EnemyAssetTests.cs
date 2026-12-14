@@ -115,18 +115,17 @@ namespace Sightless.Tests.Enemies
             Assert.AreEqual(0, saber.PartialResultClips.Count);
         }
 
-        [Test]
-        public void SaberRhythm_IsTwoSlashesHalfASecondApart()
+        // DEV-28 (GDD 3.2, 5.6): Saber 1–3 slashes 0.5 s apart, Spearman 1–2 thrusts 0.6 s, Dart Thrower 1–3 throws 0.6 s.
+        [TestCase("Rhythm_SaberBandit.asset", 1, 3, 0.5f)]
+        [TestCase("Rhythm_Spearman.asset", 1, 2, 0.6f)]
+        [TestCase("Rhythm_DartThrower.asset", 1, 3, 0.6f)]
+        public void Rhythm_HasItsRangeOfHits_AndItsGap(string asset, int min, int max, float gap)
         {
-            var rhythm = Load<EnemyRhythm>(ATTACKS + "Rhythm_SaberBandit.asset");
-            Assert.AreEqual(2, rhythm.SlashesPerCombo);
-            Assert.AreEqual(0.5f, rhythm.GapAfter(0), EPS);
-        }
-
-        [Test]
-        public void SpearRhythm_IsASingleThrust()
-        {
-            Assert.AreEqual(1, Load<EnemyRhythm>(ATTACKS + "Rhythm_Spearman.asset").SlashesPerCombo);
+            var rhythm = Load<EnemyRhythm>(ATTACKS + asset);
+            Assert.AreEqual(min, rhythm.MinHits);
+            Assert.AreEqual(max, rhythm.MaxHits);
+            Assert.AreEqual(gap, rhythm.HitGapSeconds, EPS);
+            Assert.IsEmpty(rhythm.HitPattern, "random, not a fixed pattern");
         }
 
         // ---------- GDD v2.2 5.6 checks with the real data ----------

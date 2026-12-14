@@ -138,7 +138,7 @@ namespace Sightless.EditorTools
             FillClips(spear, "tell2Clips", "sfx_spear_tell2_a.wav", "sfx_spear_tell2_b.wav");
             FillClips(spear, "perfectResultClips", "sfx_dodge_spear.wav");
             FillClips(spear, "partialResultClips", "sfx_dodge_spear.wav");
-            EnemyRhythm spearRhythm = GetOrCreateRhythm(SPEAR_RHYTHM_PATH, ENEMY_INTERVAL);
+            EnemyRhythm spearRhythm = GetOrCreateRhythm(SPEAR_RHYTHM_PATH, ENEMY_INTERVAL, 1, 2, 0.6f);
             EnemyCombatProfile spearProfile = GetOrCreateProfile(SPEAR_PROFILE_PATH, SPEAR_HEALTH);
 
             // Dart Thrower (GDD 2.3, 3.2, 3.5): Strike facing it; no pitch variation (pitch is information).
@@ -148,7 +148,7 @@ namespace Sightless.EditorTools
             FillClips(darts, "tell2Clips", "sfx_darts_tell2.wav");
             FillClips(darts, "perfectResultClips", "sfx_darts_cut_b.wav");
             FillClips(darts, "partialResultClips", "sfx_darts_cut_a.wav");
-            EnemyRhythm dartsRhythm = GetOrCreateRhythm(DARTS_RHYTHM_PATH, ENEMY_INTERVAL);
+            EnemyRhythm dartsRhythm = GetOrCreateRhythm(DARTS_RHYTHM_PATH, ENEMY_INTERVAL, 1, 3, 0.6f);
             EnemyCombatProfile dartsProfile = GetOrCreateProfile(DARTS_PROFILE_PATH, DARTS_HEALTH);
             FillClip(dartsProfile, "reflectedDarts.returnClip", $"{SFX_DIR}/sfx_darts_return.wav");
 
@@ -986,14 +986,20 @@ namespace Sightless.EditorTools
             return attack;
         }
 
-        /// <summary>Loads a rhythm, or creates a single-attack rhythm repeating every <paramref name="interval"/> s.</summary>
-        private static EnemyRhythm GetOrCreateRhythm(string path, float interval)
+        /// <summary>
+        /// Loads a rhythm, or creates one repeating every <paramref name="interval"/> s with <paramref name="minHits"/>–
+        /// <paramref name="maxHits"/> hits <paramref name="hitGap"/> s apart (DEV-28).
+        /// </summary>
+        private static EnemyRhythm GetOrCreateRhythm(string path, float interval, int minHits, int maxHits, float hitGap)
         {
             var existing = AssetDatabase.LoadAssetAtPath<EnemyRhythm>(path);
             if (existing != null) return existing;
             EnemyRhythm rhythm = GetOrCreate<EnemyRhythm>(path);
             var so = new SerializedObject(rhythm);
             so.FindProperty("comboIntervalSeconds").floatValue = interval;
+            so.FindProperty("minHits").intValue = minHits;
+            so.FindProperty("maxHits").intValue = maxHits;
+            so.FindProperty("hitGapSeconds").floatValue = hitGap;
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(rhythm);
             return rhythm;

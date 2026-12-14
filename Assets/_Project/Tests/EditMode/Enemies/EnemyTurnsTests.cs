@@ -226,5 +226,29 @@ namespace Sightless.Tests.Enemies
             Assert.AreSame(saber, next.Who, "the block said Saber Saber: its second turn is not lost");
             Assert.AreEqual(saber.StaggerEnd + GAP, next.Tell1, FRAME + EPS, "Tell 1 = end of the Stagger + the gap");
         }
+
+        [TestCase(1)]
+        [TestCase(3)]
+        public void Turn_IsHeldUntilTheTOfTheLastHitActuallyPlanned(int hits)
+        {
+            // Arrange: DEV-28, a Saber whose next combo has <hits> slashes 0.5 s apart.
+            var turns = new AttackTokenScheduler(GAP, JITTER, SEED);
+            var saber = new Fighter
+            {
+                Name = "Saber",
+                Planner = new ComboPlanner(new HitCountPicker(hits, hits, null, 0), 0.5, INTERVAL, LEAD, AHEAD),
+            };
+            saber.Planner.Start(FIRST_T);
+
+            // Act
+            List<Combo> combos = Run(turns, new[] { saber }, 0.0, FIRST_T);
+
+            // Assert
+            Assert.AreEqual(1, combos.Count);
+            double lastT = combos[0].LastT;
+            Assert.AreEqual(combos[0].Tell1 + LEAD + (hits - 1) * 0.5, lastT, EPS);
+            Assert.IsTrue(turns.IsHolding(saber, lastT - EPS), "held until its last hit");
+            Assert.IsFalse(turns.IsHolding(saber, lastT + EPS));
+        }
     }
 }
