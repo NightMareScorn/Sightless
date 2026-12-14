@@ -13,8 +13,9 @@ namespace Sightless.Enemies
     /// with PlayScheduled (GDD 3.1, tech doc §2.1), panned and attenuated by its offset from the player
     /// (GDD 3.3), and registers each hit with the <see cref="CombatResolver"/>.
     /// <para>
-    /// Answers (GDD 2.5, GD-09): Perfect → Stagger (1.0 s) and the rest of the combo is dropped, the first Strike
-    /// into it is a Counter; Partial or a successful dodge of the last hit → Opening (0.6 s); Hit → nothing
+    /// Answers (GDD 2.4, 2.5, GD-09, DEV-28): Perfect on the last hit → Stagger (1.0 s), the first Strike into it is a
+    /// Counter; Perfect on an earlier hit → blocked only (the "keng"), no Stagger, the combo goes on; Partial or a successful
+    /// dodge of the last hit → Opening (0.6 s); Hit → nothing
     /// opens (the damage to the player is raised by <see cref="CombatDirector.PlayerHit"/>, DEV-08). A Strike outside a window
     /// deals normal damage (GDD v2.2; guarded only when the profile says so, the boss rule) and never interrupts, slows or
     /// reschedules anything: not the attack coming, not the next combo, not the turns. At 0 health the enemy dies inside that damage call (DEV-07 V1): it cancels its pending attacks and
@@ -735,6 +736,12 @@ namespace Sightless.Enemies
         {
             if (!IsAlive) return;
             PerfectReaction reaction = _vulnerability.OnPerfect(t, isLastHit);
+            if (!reaction.Staggers)
+            {
+                // DEV-28: a Perfect before the last hit only blocks; no Stagger sound, the turn is kept, the combo goes on.
+                Debug.Log($"[{GetType().Name}] {name}: Perfect on a hit before the last, blocked, the combo goes on.", this);
+                return;
+            }
             bool interrupted = (reaction.CutsCombo || isLastHit) && CancelLive();
             _planner.OnStagger(t + reaction.StaggerSeconds, interrupted);
             AttackTokenScheduler turns = combat.AttackTurns;

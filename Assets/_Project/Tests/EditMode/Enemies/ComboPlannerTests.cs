@@ -86,11 +86,12 @@ namespace Sightless.Tests.Enemies
         }
 
         [Test]
-        public void SaberPerfectOnTheFirstSlash_DropsTheSecond_AndRestsOneIntervalAfterTheStagger()
+        public void BossPerfectThatCutsTheCombo_RestsOneIntervalAfterTheStagger()
         {
-            // Arrange: the combo is planned, the first slash gets a Perfect at T0.
+            // Arrange: the combo is planned, the first slash gets a Perfect at T0 from an enemy whose Perfect cuts the
+            // combo (no ordinary enemy any more since DEV-28; the planner still supports it).
             _saber.TryPlanCombo(T0 - LEAD - AHEAD, _out);
-            var vulnerability = new EnemyVulnerability(DamageWindowSettings.GddDefault);
+            var vulnerability = new EnemyVulnerability(new DamageWindowSettings(true, 1.0f, 1.0f, 0.6f));
 
             // Act
             PerfectReaction reaction = vulnerability.OnPerfect(T0, isLastHit: _out[0].IsLastHit);

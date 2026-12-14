@@ -63,18 +63,53 @@ namespace Sightless.Tests.Enemies
         }
 
         [Test]
-        public void PerfectOnHit1OfTheSabersFirstOfTwoTurns_NextTurnIsStillTheSabers_AfterTheStagger() =>
-            PerfectOnHit1OfTheSabersDoubleTurn_KeepsItsSecondTurn();
+        public void PerfectOnTheLastHitOfTheSabersFirstOfTwoTurns_NextTurnIsStillTheSabers_AfterTheStagger() =>
+            PerfectOnTheLastHitOfTheSabersDoubleTurn_KeepsItsSecondTurn();
 
         [Test]
-        public void ThreeEnemies_PerfectOnHit1OfTheSabersFirstOfTwoTurns_NextTurnIsStillTheSabers()
+        public void ThreeEnemies_PerfectOnTheLastHitOfTheSabersFirstOfTwoTurns_NextTurnIsStillTheSabers()
         {
             _darts = MakeEnemy<DartThrower>("Dart Thrower", DARTS_X, "Attacks/Attack_Darts.asset",
                 "Attacks/Rhythm_DartThrower.asset", "Enemies/Enemy_DartThrower.asset");
-            PerfectOnHit1OfTheSabersDoubleTurn_KeepsItsSecondTurn();
+            PerfectOnTheLastHitOfTheSabersDoubleTurn_KeepsItsSecondTurn();
         }
 
-        private void PerfectOnHit1OfTheSabersDoubleTurn_KeepsItsSecondTurn()
+        [Test]
+        public void PerfectOnHit1_OnlyBlocks_Hit2Comes_PerfectOnHit2Staggers_AndTheCounterDeals35()
+        {
+            // Arrange: DEV-28 (GDD 2.4, 2.5), a two-slash combo.
+            for (int i = 0; i < 60 * 120 && _saber.LiveAttackCount == 0; i++) Frame();
+            Assert.AreEqual(2, _saber.LiveAttackCount);
+            double hit1 = LiveAttack(_saber, 0).ActiveTime, hit2 = LiveAttack(_saber, 1).ActiveTime;
+            int staggers = 0;
+            _director.EnemyStaggered += _ => staggers++;
+            while (_clock.Now + FRAME < hit1) Frame();
+
+            // Act 1: Perfect on hit 1.
+            _clock.Now = hit1;
+            JudgementRecord first = _director.Resolver.Submit(CombatResponse.Parry, CombatSide.Left, hit1);
+
+            // Assert 1: blocked only.
+            Assert.AreEqual(CombatResult.Perfect, first.Result);
+            Assert.IsFalse(_saber.IsStaggered);
+            Assert.AreEqual(0, staggers, "no Stagger sound, no Stagger event");
+            Assert.AreEqual(1, _saber.LiveAttackCount, "the combo goes on");
+            Assert.AreSame(_saber, _director.AttackTurns.Holder, "the turn is kept");
+
+            // Act 2: Perfect on hit 2, then the Counter.
+            while (_clock.Now + FRAME < hit2) Frame();
+            _clock.Now = hit2;
+            JudgementRecord second = _director.Resolver.Submit(CombatResponse.Parry, CombatSide.Left, hit2);
+            Assert.IsTrue(_saber.TryReceiveStrike(StrikeKind.Counter, 35, 10, hit2 + 0.3, out StrikeOutcome counter));
+
+            // Assert 2
+            Assert.AreEqual(CombatResult.Perfect, second.Result);
+            Assert.AreEqual(1, staggers);
+            Assert.IsTrue(counter.WasCounter);
+            Assert.AreEqual(35, counter.Damage);
+        }
+
+        private void PerfectOnTheLastHitOfTheSabersDoubleTurn_KeepsItsSecondTurn()
         {
             // Arrange: frames until the Saber plans the first of its two turns in a block.
             AttackTokenScheduler turns = _director.AttackTurns;
@@ -88,10 +123,14 @@ namespace Sightless.Tests.Enemies
             }
             Assert.IsTrue(found, "the Saber never starts a double turn");
             Assert.AreEqual(2, _saber.LiveAttackCount, "a two-slash combo");
-            double hit1 = LiveAttack(_saber, 0).ActiveTime;
+            double first = LiveAttack(_saber, 0).ActiveTime;
+            double hit1 = LiveAttack(_saber, 1).ActiveTime; // the last hit (DEV-28: only it staggers)
+            while (_clock.Now + FRAME < first) Frame();
+            _clock.Now = first;
+            _director.Resolver.Submit(CombatResponse.Parry, CombatSide.Left, first); // blocked, the combo goes on
             while (_clock.Now + FRAME < hit1) Frame();
 
-            // Act: Parry Perfect on hit 1, facing the Saber.
+            // Act: Parry Perfect on the last hit, facing the Saber.
             _clock.Now = hit1;
             JudgementRecord r = _director.Resolver.Submit(CombatResponse.Parry, CombatSide.Left, hit1);
             Assert.AreEqual(CombatResult.Perfect, r.Result, r.ToString());

@@ -43,8 +43,9 @@ namespace Sightless.Tests.Enemies
             var profile = Load<EnemyCombatProfile>(ENEMIES + file);
             Assert.AreEqual(health, profile.MaxHealth);
             Assert.IsFalse(profile.Windows.GuardsOutsideWindows);
-            Assert.IsTrue(profile.Windows.PerfectCutsCombo);
-            Assert.AreEqual(1f, profile.Windows.MidComboStaggerSeconds, EPS);
+            // DEV-28: a Perfect before the last hit only blocks (no Stagger, the combo goes on).
+            Assert.IsFalse(profile.Windows.PerfectCutsCombo);
+            Assert.AreEqual(0f, profile.Windows.MidComboStaggerSeconds, EPS);
             Assert.AreEqual(1f, profile.Windows.LastHitStaggerSeconds, EPS);
             Assert.AreEqual(0.6f, profile.Windows.OpeningSeconds, EPS);
         }
