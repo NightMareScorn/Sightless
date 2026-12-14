@@ -3,14 +3,19 @@ using UnityEngine;
 
 namespace Sightless.Combat
 {
-    /// <summary>The three player responses to an enemy attack (GDD 2.3).</summary>
+    /// <summary>
+    /// The three player responses to an enemy attack (GDD 2.3, DEV-28: only the Parry answers an ordinary attack).
+    /// </summary>
     public enum CombatResponse
     {
-        /// <summary>Correct against Saber, facing the attacker.</summary>
+        /// <summary>Correct against every ordinary attack (Saber, Spear, Darts), facing the attacker.</summary>
         Parry = 0,
-        /// <summary>Correct against Spear (unblockable).</summary>
+        /// <summary>
+        /// Correct only against a dangerous attack (the boss, DEV-15). Against an ordinary attack it is not judged: rolling
+        /// out of reach makes it miss, still in reach at T it lands.
+        /// </summary>
         Dodge = 1,
-        /// <summary>Correct against Darts, facing the thrower.</summary>
+        /// <summary>The player's own swing (DEV-26 damage); never the answer to an attack.</summary>
         Strike = 2,
     }
 

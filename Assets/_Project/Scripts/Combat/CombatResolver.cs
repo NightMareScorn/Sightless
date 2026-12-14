@@ -12,6 +12,10 @@ namespace Sightless.Combat
     /// Rules implemented:
     /// <list type="bullet">
     /// <item>Δ = t_active - (t_input - t_audio_offset); positive = early.</item>
+    /// <item>DEV-28 (only Parry answers an ordinary attack): a press is judged only against the attacks it
+    /// <see cref="Judges"/>. A Dodge or a Strike against a Parry attack is not judged at all: no Hit, no lockout, no
+    /// anti-mash; the press is a Whiff with no attack and the attack keeps coming (a later Parry still answers it). The
+    /// Dodge is judged against a dangerous attack (correct response Dodge, the boss), where a Parry is a Hit.</item>
     /// <item>A press is matched against pending attacks whose Δ lies in [-late, window + partial].
     /// Among those, an attack the press answers correctly (right response AND right side, unless the
     /// attack does not require facing, e.g. the Spear) wins;
@@ -33,7 +37,7 @@ namespace Sightless.Combat
     /// answers it is checked <b>at the press</b> (the caller may pass a reach test of its own, e.g. the Dodge with the
     /// position predicted at T), so the result and its sound come at once. An attack nobody answered is checked when
     /// it lands (first Tick at or after T). Out of reach → <see cref="CombatResult.Miss"/> for both sides.</item>
-    /// <item>Anti-mash (GDD 2.4): a Parry pressed less than MashInterval after the previous Parry
+    /// <item>Anti-mash (GDD 2.4): only the Parry. A Parry pressed less than MashInterval after the previous Parry
     /// gets its Perfect window scaled by MashPerfectScale. The first press after an early-press
     /// lockout ends is exempt; presses without a lockout keep the rule.</item>
     /// </list>
@@ -186,9 +190,9 @@ namespace Sightless.Combat
             bool firstAfterLockout = _awaitingFirstAfterLockout[(int)response];
             _awaitingFirstAfterLockout[(int)response] = false;
 
-            // Anti-mash (GDD 2.4) for Parry and Strike (DEV-07 U3): pressed again within the mash interval, the Perfect
-            // window is halved. It only matters when the press answers an attack (Strike: the Darts); a combo Strike
-            // that answers nothing stays a Whiff, its combo untouched. The Dodge has its own rule (S2: no press while it cannot start).
+            // Anti-mash (GDD 2.4, DEV-28): a Parry pressed again within the mash interval gets its Perfect window halved.
+            // Only the Parry: Dodge and Strike answer no ordinary attack (the Dodge has its own rule, S2: no press while it
+            // cannot start).
             bool mashed = false;
             if (IsMashChecked(response))
             {
@@ -200,7 +204,8 @@ namespace Sightless.Combat
             // 1. Attacks this press is too late for have connected.
             _scratch.Clear();
             foreach (IncomingAttack a in _pending)
-                if (TimingJudge.Classify(Delta(a, pressTime), w) == TimingBand.TooLate) _scratch.Add(a);
+                if (Judges(response, a.Spec) && TimingJudge.Classify(Delta(a, pressTime), w) == TimingBand.TooLate)
+                    _scratch.Add(a);
             foreach (IncomingAttack a in _scratch)
             {
                 if (a.IsResolved) continue; // a handler may have cancelled it
@@ -215,6 +220,7 @@ namespace Sightless.Combat
             for (int i = 0; i < _pending.Count; i++)
             {
                 IncomingAttack a = _pending[i];
+                if (!Judges(response, a.Spec)) continue; // DEV-28: a Dodge or Strike leaves a Parry attack alone
                 double d = Delta(a, pressTime);
                 if (TimingJudge.Classify(d, w) == TimingBand.TooEarly)
                 {
@@ -273,9 +279,18 @@ namespace Sightless.Combat
             return record;
         }
 
-        /// <summary>True for the responses with anti-mash: Parry and Strike (GDD 2.4, DEV-07 U3).</summary>
-        public static bool IsMashChecked(CombatResponse response) =>
-            response == CombatResponse.Parry || response == CombatResponse.Strike;
+        /// <summary>True for the responses with anti-mash: the Parry only (GDD 2.4, DEV-28).</summary>
+        public static bool IsMashChecked(CombatResponse response) => response == CombatResponse.Parry;
+
+        /// <summary>
+        /// True when a press of <paramref name="response"/> is judged against an attack of <paramref name="spec"/> (DEV-28):
+        /// its correct response, or a Parry against a dangerous attack (correct response Dodge: the Parry is a Hit,
+        /// WrongResponse). A Dodge or a Strike against a Parry attack, and a Strike against a dangerous one, are not judged:
+        /// the attack keeps coming, to a later Parry or to T (out of reach then = Miss, else Hit).
+        /// </summary>
+        public static bool Judges(CombatResponse response, in AttackSpec spec) =>
+            response == spec.CorrectResponse
+            || (response == CombatResponse.Parry && spec.CorrectResponse == CombatResponse.Dodge);
 
         /// <summary>
         /// Resolves attacks that went unanswered. Call once per frame, after input has been delivered.

@@ -147,13 +147,13 @@ namespace Sightless.Tests.Combat
             // Arrange
             Register(SABER);
 
-            // Act: a roll into the Saber
-            Press(CombatResponse.Dodge, CombatSide.Left, T - 0.05);
+            // Act: a Parry facing away from the Saber
+            Press(CombatResponse.Parry, CombatSide.Right, T - 0.05);
 
             // Assert
             Assert.AreEqual(1, _judged.Count);
             Assert.AreEqual(CombatResult.Hit, _judged[0].Result);
-            Assert.AreEqual(HitReason.WrongResponse, _judged[0].Reason);
+            Assert.AreEqual(HitReason.WrongSide, _judged[0].Reason);
         }
 
         [Test]
