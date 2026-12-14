@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using Sightless.Combat;
 using Sightless.Enemies;
+using UnityEngine;
 
 namespace Sightless.Tests.Combat
 {
@@ -19,6 +20,7 @@ namespace Sightless.Tests.Combat
         private const float SABER_REACH = 2f;
         private const float SPEAR_REACH = 3f;
         private const float DARTS_SPREAD = 1.5f;
+        private const float DARTS_RANGE = 10f;
         private const float ROLL = 4f;
 
         private static readonly AttackSpec SABER = new AttackSpec("Saber", CombatResponse.Parry, DAMAGE);
@@ -287,16 +289,63 @@ namespace Sightless.Tests.Combat
             const float thrower = -8f;
 
             // Act
-            bool result = AttackReach.WithinRange(thrower, thrower + distance, 10f);
+            bool result = AttackReach.CanStart(AttackReachShape.AroundAimPoint, DARTS_SPREAD, DARTS_RANGE,
+                new Vector2(thrower, 0.9f), new Vector2(thrower + distance, 0.9f), ENEMY_HALF, PLAYER_HALF);
 
             // Assert
             Assert.AreEqual(throws, result);
         }
 
         [Test]
-        public void NoMaxRange_AlwaysAttacks()
+        public void Darts_NoMaxRange_AlwaysThrows()
         {
-            Assert.IsTrue(AttackReach.WithinRange(0f, 100f, 0f));
+            Assert.IsTrue(AttackReach.CanStart(AttackReachShape.AroundAimPoint, DARTS_SPREAD, 0f, Vector2.zero,
+                new Vector2(100f, 0f), ENEMY_HALF, PLAYER_HALF));
+        }
+
+        // ---------- may the attack start (DEV-25 D, E) ----------
+
+        [TestCase(2.7f, true)]   // 2 + 0.4 + 0.3
+        [TestCase(-2.7f, true)]  // either side: it turns to the player when it plans
+        [TestCase(2.8f, false)]
+        [TestCase(8f, false)]
+        public void Saber_StartsOnlyWithThePlayerInItsReach(float dx, bool starts)
+        {
+            bool result = AttackReach.CanStart(AttackReachShape.Front, SABER_REACH, 0f, new Vector2(0f, 0.9f),
+                new Vector2(dx, 0.8f), ENEMY_HALF, PLAYER_HALF);
+
+            Assert.AreEqual(starts, result);
+        }
+
+        [TestCase(3.7f, true)]   // 3 + 0.4 + 0.3
+        [TestCase(3.8f, false)]
+        public void Spear_StartsOnlyWithThePlayerInItsReach(float dx, bool starts)
+        {
+            bool result = AttackReach.CanStart(AttackReachShape.Front, SPEAR_REACH, 0f, new Vector2(0f, 0.9f),
+                new Vector2(dx, 0.8f), ENEMY_HALF, PLAYER_HALF);
+
+            Assert.AreEqual(starts, result);
+        }
+
+        [Test]
+        public void Front_MaxRangeIsIgnored_TheReachDecides()
+        {
+            Assert.IsFalse(AttackReach.CanStart(AttackReachShape.Front, SABER_REACH, 10f, Vector2.zero, new Vector2(5f, 0f),
+                ENEMY_HALF, PLAYER_HALF));
+        }
+
+        [TestCase(7f, 6f, true)]    // straight line 9.2 u: a Dart on a ledge throws down onto the floor below
+        [TestCase(9f, 6f, false)]   // 10.8 u, though |dx| is only 9
+        [TestCase(0f, 10f, true)]   // straight below, 10 u
+        [TestCase(0f, 10.1f, false)]
+        public void Darts_MeasureTheStraightLineDistance_VerticalIncluded(float dx, float dy, bool throws)
+        {
+            var thrower = new Vector2(0f, 6.9f);
+
+            bool result = AttackReach.CanStart(AttackReachShape.AroundAimPoint, DARTS_SPREAD, DARTS_RANGE, thrower,
+                thrower + new Vector2(dx, -dy), ENEMY_HALF, PLAYER_HALF);
+
+            Assert.AreEqual(throws, result);
         }
 
         [Test]

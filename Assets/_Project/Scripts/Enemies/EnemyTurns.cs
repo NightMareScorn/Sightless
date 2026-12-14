@@ -33,7 +33,8 @@ namespace Sightless.Enemies
         /// <param name="planner">Its rhythm.</param>
         /// <param name="now">Game-clock now (s).</param>
         /// <param name="scheduleAhead">Planning lookahead before Tell 1 (s).</param>
-        /// <param name="playerWithinRange">False when the player is beyond the attack's maximum range.</param>
+        /// <param name="playerWithinRange">False when the enemy may not start its attack now (player out of reach, beyond a
+        /// thrown attack's range, or the enemy's AI says no; DEV-25).</param>
         /// <param name="output">Receives the hits of a planned combo.</param>
         public static EnemyTurnStep Step(AttackTokenScheduler turns, object enemy, ComboPlanner planner, double now,
             double scheduleAhead, bool playerWithinRange, List<PlannedAttack> output)

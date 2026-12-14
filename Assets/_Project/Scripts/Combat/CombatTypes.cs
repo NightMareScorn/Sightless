@@ -122,12 +122,27 @@ namespace Sightless.Combat
         public static double AimTime(double activeTime, double leadFromTell1) => activeTime - leadFromTell1;
 
         /// <summary>
-        /// True when an enemy with a maximum range (<paramref name="maxRange"/> u, |dx| centre to centre; 0 = no limit)
-        /// may start an attack on a player at <paramref name="playerX"/>. Dart Thrower: 10 u (GDD 2.3, 5.6, T2); farther
-        /// away it skips its turn.
+        /// True when an enemy may start (plan) an attack on the player now (DEV-25 D, E); otherwise it asks for no turn.
+        /// <list type="bullet">
+        /// <item><see cref="AttackReachShape.Front"/> (Saber, Spear): the player is in the reach the attack is judged with,
+        /// the enemy facing the player (as <c>PlanAttack</c> fixes it): <see cref="InFront"/> with
+        /// <paramref name="reach"/> and both half bodies. <paramref name="maxRange"/> is not used.</item>
+        /// <item><see cref="AttackReachShape.AroundAimPoint"/> (Darts): the straight-line distance, body centre to body
+        /// centre, vertical included, is at most <paramref name="maxRange"/> (0 = no limit). Darts 10 u, also onto another
+        /// floor (a ledge, a roof).</item>
+        /// </list>
         /// </summary>
-        public static bool WithinRange(float enemyX, float playerX, float maxRange) =>
-            maxRange <= 0f || Mathf.Abs(playerX - enemyX) <= maxRange + EPSILON;
+        /// <example><code>
+        /// bool start = AttackReach.CanStart(AttackReachShape.Front, 2f, 0f, new Vector2(0f, 0.9f), new Vector2(2.5f, 0.9f), 0.4f, 0.3f); // true
+        /// </code></example>
+        public static bool CanStart(AttackReachShape shape, float reach, float maxRange, Vector2 enemyCentre,
+            Vector2 playerCentre, float enemyHalfWidth, float playerHalfWidth)
+        {
+            if (shape == AttackReachShape.AroundAimPoint)
+                return maxRange <= 0f || Vector2.Distance(enemyCentre, playerCentre) <= maxRange + EPSILON;
+            int towardPlayer = playerCentre.x < enemyCentre.x ? -1 : 1;
+            return InFront(enemyCentre.x, towardPlayer, playerCentre.x, reach, enemyHalfWidth, playerHalfWidth);
+        }
 
         /// <summary>
         /// The numbers behind <see cref="IsInReach"/> for the debug readout (DEV-07 U2). Front: the gap between the two
