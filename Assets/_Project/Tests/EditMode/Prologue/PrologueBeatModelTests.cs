@@ -215,8 +215,8 @@ namespace Sightless.Tests.Prologue
         // ---------- 3. preview and combo hold around TEACH ----------
 
         [TestCase(2, PrologueEnemy.Saber, PrologueBeatModel.KEY_TEACH_SABER, HintAction.Parry)]
-        [TestCase(4, PrologueEnemy.Spearman, PrologueBeatModel.KEY_TEACH_SPEAR, HintAction.Dodge)]
-        [TestCase(5, PrologueEnemy.DartThrower, PrologueBeatModel.KEY_TEACH_DARTS, HintAction.Strike)]
+        [TestCase(4, PrologueEnemy.Spearman, PrologueBeatModel.KEY_TEACH_SPEAR, HintAction.Parry)] // DEV-28
+        [TestCase(5, PrologueEnemy.DartThrower, PrologueBeatModel.KEY_TEACH_DARTS, HintAction.Parry)]
         public void TeachArena_PreviewAndHoldBeforeTeach_ReleaseAfter(int beat, PrologueEnemy enemy, string key, HintAction hint)
         {
             _m.JumpTo(beat);
@@ -402,6 +402,24 @@ namespace Sightless.Tests.Prologue
 
             Assert.IsFalse(HasCall(Take(), "P3-02"));
             Assert.IsFalse(_m.HasSaid("P3-02"));
+        }
+
+        [Test]
+        public void P404_NotForAnotherEnemysStagger_NorOutsideBeat4()
+        {
+            // Arrange
+            _m.JumpTo(4);
+            Take();
+
+            // Act
+            _m.OnStaggered(PrologueEnemy.BanditLeft);
+
+            // Assert
+            Assert.IsFalse(HasCall(Take(), "P4-04"));
+            _m.JumpTo(6);
+            Take();
+            _m.OnStaggered(PrologueEnemy.Spearman);
+            Assert.IsFalse(HasCall(Take(), "P4-04"));
         }
 
         [Test]

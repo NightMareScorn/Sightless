@@ -238,7 +238,7 @@ namespace Sightless.Prologue
                     break;
                 case 5:
                     if (!_engaged && x >= Layout.LockX(PrologueArena.C))
-                        EngageTeachArena(PrologueArena.C, PrologueEnemy.DartThrower, HintAction.Strike, KEY_TEACH_DARTS,
+                        EngageTeachArena(PrologueArena.C, PrologueEnemy.DartThrower, HintAction.Parry, KEY_TEACH_DARTS,
                             "P5-01", "P5-02");
                     break;
                 case 6:
@@ -359,7 +359,7 @@ namespace Sightless.Prologue
                 return;
             }
             if (enemy == PrologueEnemy.Saber) Teach(enemy, HintAction.Parry, KEY_TEACH_SABER, "P2-01", "P2-02");
-            else Teach(enemy, HintAction.Dodge, KEY_TEACH_SPEAR, "P4-01", "P4-02");
+            else Teach(enemy, HintAction.Parry, KEY_TEACH_SPEAR, "P4-01", "P4-02"); // DEV-28: every weapon is met with Parry
         }
 
         /// <summary>The Disciple's own walk (<see cref="PrologueCommandKind.DiscipleMove"/>) reached its x.</summary>

@@ -41,6 +41,14 @@ namespace Sightless.EditorTools.Prologue
         private const string ONE_WAY_TILE_PATH = CourtyardRuleTileBuilder.ONE_WAY_PATH;
         /// <summary>The beat 2-3 Saber (the Counter lesson): Saber Bandit data that guards outside its windows (DEV-26 Q8a).</summary>
         internal const string SABER_LESSON_PROFILE_PATH = "Assets/_Project/Data/Enemies/Enemy_SaberBandit_PrologueLesson.asset";
+        /// <summary>
+        /// The Prologue's own hits per combo (DEV-28 spec G), copies of the ordinary rhythms with only the hits changed:
+        /// beats 2-3 Saber always 1, beat 4 Spearman 1, 2, 1, 2…, beat 5 Dart Thrower always 1, beat 6 bandits 1-2.
+        /// </summary>
+        internal const string PROLOGUE_SABER_RHYTHM_PATH = "Assets/_Project/Data/Attacks/Rhythm_Prologue_Saber.asset";
+        internal const string PROLOGUE_SPEAR_RHYTHM_PATH = "Assets/_Project/Data/Attacks/Rhythm_Prologue_Spearman.asset";
+        internal const string PROLOGUE_DARTS_RHYTHM_PATH = "Assets/_Project/Data/Attacks/Rhythm_Prologue_DartThrower.asset";
+        internal const string PROLOGUE_BANDITS_RHYTHM_PATH = "Assets/_Project/Data/Attacks/Rhythm_Prologue_Bandits.asset";
         /// <summary>Tilemap names under the Grid.</summary>
         internal const string GROUND = "Ground", ONE_WAY = "OneWay", DECOR = "Decor";
         // Ground 0, OneWay 1, Decor 2; then the flames 3, the fallen beam 4, the Elder and enemies 5, the Disciple 10.
@@ -326,7 +334,8 @@ namespace Sightless.EditorTools.Prologue
             CombatDirector director, Sprite block, Material unlit)
         {
             var saberAttack = Need<AttackDefinition>(B.ATTACK_PATH);
-            var saberRhythm = Need<EnemyRhythm>(B.RHYTHM_PATH);
+            var saberRhythm = PrologueRhythm(PROLOGUE_SABER_RHYTHM_PATH, B.RHYTHM_PATH, 1, 1);
+            var banditsRhythm = PrologueRhythm(PROLOGUE_BANDITS_RHYTHM_PATH, B.RHYTHM_PATH, 1, 2);
             var saberProfile = Need<EnemyCombatProfile>(B.SABER_PROFILE_PATH);
             // The beat 2-3 Saber teaches Perfect → Counter: it guards Strikes outside its windows like the boss, so the
             // lesson cannot be skipped by striking at random (DEV-26 Q8a). The beat 6 bandits are ordinary Sabers.
@@ -338,15 +347,17 @@ namespace Sightless.EditorTools.Prologue
                 (PrologueEnemy.Saber, Feet(layout.saberEntryX), new B.EnemyKit(typeof(SaberBandit), "Saber Bandit", 0f, 0f,
                     saberAttack, saberRhythm, lessonProfile, false)),
                 (PrologueEnemy.Spearman, Feet(layout.spearmanEntryX), new B.EnemyKit(typeof(Spearman), "Spearman", 0f, 0f,
-                    Need<AttackDefinition>(B.SPEAR_ATTACK_PATH), Need<EnemyRhythm>(B.SPEAR_RHYTHM_PATH),
+                    Need<AttackDefinition>(B.SPEAR_ATTACK_PATH),
+                    PrologueRhythm(PROLOGUE_SPEAR_RHYTHM_PATH, B.SPEAR_RHYTHM_PATH, 1, 2, 1, 2),
                     Need<EnemyCombatProfile>(B.SPEAR_PROFILE_PATH), false)),
                 (PrologueEnemy.DartThrower, Marker(map, 'D'), new B.EnemyKit(typeof(DartThrower), "Dart Thrower", 0f, 0f,
-                    Need<AttackDefinition>(B.DARTS_ATTACK_PATH), Need<EnemyRhythm>(B.DARTS_RHYTHM_PATH),
+                    Need<AttackDefinition>(B.DARTS_ATTACK_PATH),
+                    PrologueRhythm(PROLOGUE_DARTS_RHYTHM_PATH, B.DARTS_RHYTHM_PATH, 1, 1),
                     Need<EnemyCombatProfile>(B.DARTS_PROFILE_PATH), true)),
                 (PrologueEnemy.BanditLeft, Marker(map, 'L'), new B.EnemyKit(typeof(SaberBandit), "Saber Bandit L", 0f, 0f,
-                    saberAttack, saberRhythm, saberProfile, false)),
+                    saberAttack, banditsRhythm, saberProfile, false)),
                 (PrologueEnemy.BanditRight, Marker(map, 'R'), new B.EnemyKit(typeof(SaberBandit), "Saber Bandit R", 0f, 0f,
-                    saberAttack, saberRhythm, saberProfile, false)),
+                    saberAttack, banditsRhythm, saberProfile, false)),
             };
             var result = new Dictionary<PrologueEnemy, RhythmEnemy>();
             foreach (var (who, at, kit) in kits)
@@ -362,6 +373,28 @@ namespace Sightless.EditorTools.Prologue
                 result[who] = enemy;
             }
             return result;
+        }
+
+        /// <summary>
+        /// A Prologue rhythm (DEV-28 spec G): loads it, or creates it as a copy of <paramref name="templatePath"/> (same
+        /// delays and gap) with hits <paramref name="minHits"/>-<paramref name="maxHits"/> or the fixed
+        /// <paramref name="pattern"/>. The asset is the source of truth afterwards.
+        /// </summary>
+        private static EnemyRhythm PrologueRhythm(string path, string templatePath, int minHits, int maxHits,
+            params int[] pattern)
+        {
+            var existing = AssetDatabase.LoadAssetAtPath<EnemyRhythm>(path);
+            if (existing != null) return existing;
+            EnemyRhythm rhythm = UnityEngine.Object.Instantiate(Need<EnemyRhythm>(templatePath));
+            var so = new SerializedObject(rhythm);
+            so.FindProperty("minHits").intValue = minHits;
+            so.FindProperty("maxHits").intValue = maxHits;
+            SerializedProperty p = so.FindProperty("hitPattern");
+            p.arraySize = pattern.Length;
+            for (int i = 0; i < pattern.Length; i++) p.GetArrayElementAtIndex(i).intValue = pattern[i];
+            so.ApplyModifiedPropertiesWithoutUndo();
+            AssetDatabase.CreateAsset(rhythm, path);
+            return rhythm;
         }
 
         /// <summary>
