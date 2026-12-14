@@ -236,8 +236,8 @@ namespace Sightless.Combat
         /// <summary>Damage dealt to the player when the attack connects (GDD 2.6: normal attack 20).</summary>
         public readonly int Damage;
         /// <summary>
-        /// True when the response must face the attacker (GDD 2.3). False for the Spear: a Dodge works
-        /// facing either way (DEV-07 spec D).
+        /// True when the response must face the attacker (GDD 2.3). DEV-28: true for every ordinary attack, all answered
+        /// by a Parry facing the attacker.
         /// </summary>
         public readonly bool RequiresFacing;
 

@@ -24,8 +24,8 @@ namespace Sightless.Dialogue
     /// When a key icon shows next to a line (GDD 5.2, 2.9; DEV-06 spec E; Q5–Q7). Pure; the glue feeds it hits, right
     /// answers, movement and actions, and the time.
     /// <list type="bullet">
-    /// <item><c>Parry / Dodge / Strike : hitsN</c>: once armed (<see cref="ArmHits"/>), each real hit by the matching
-    /// weapon counts (Saber → Parry, Spear → Dodge, Darts → Strike). From the Nth hit on, every showing of that CALL has the
+    /// <item><c>Parry / Dodge / Strike : hitsN</c>: once armed (<see cref="ArmHits"/>), each real hit answered by that
+    /// response counts (DEV-28: every ordinary weapon → Parry; Dodge for a boss's dangerous attack). From the Nth hit on, every showing of that CALL has the
     /// icon, until the first right answer (Perfect or Partial with the matching response) made while the icon is on (Q7);
     /// then never again until <see cref="ResetAll"/> or the next <see cref="ArmHits"/>.</item>
     /// <item><c>Jump / Tap : idleN</c>: N s without moving or jumping since the line appeared → show it again with the icon,

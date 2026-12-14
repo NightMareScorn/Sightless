@@ -68,7 +68,7 @@ namespace Sightless.Enemies
     }
 
     /// <summary>
-    /// The darts a Perfect Strike sends back at a Dart Thrower (DEV-07 spec E; later also the Huntress).
+    /// The darts a Perfect Parry sends back (DEV-28) at a Dart Thrower (DEV-07 spec E; later also the Huntress).
     /// Only enemies that throw darts read it.
     /// </summary>
     [Serializable]

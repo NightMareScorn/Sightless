@@ -28,7 +28,8 @@ namespace Sightless.Combat
         [Tooltip("Name shown in logs, the replay hint and telemetry (\"Saber\", \"Spear\", ...).")]
         [SerializeField] private string attackName = "Saber";
 
-        [Tooltip("The only response that blocks this attack. GDD 2.3: Saber = Parry, Spear = Dodge, Darts = Strike.")]
+        [Tooltip("The only response that blocks this attack. DEV-28: Parry for every ordinary attack (Saber, Spear, Darts); " +
+                 "Dodge only for a boss's dangerous attack.")]
         [SerializeField] private CombatResponse correctResponse = CombatResponse.Parry;
 
         [Header("Sound schedule (GDD 3.1)")]
@@ -66,7 +67,7 @@ namespace Sightless.Combat
         [Tooltip("Damage to the player when it connects. GDD 2.6: normal attack 20, boss heavy 40.")]
         [SerializeField, Min(0)] private int damage = 20;
 
-        [Tooltip("The response must face the attacker (GDD 2.3). Spear: false, a Dodge works facing either way.")]
+        [Tooltip("The response must face the attacker (GDD 2.3). DEV-28: true for every ordinary attack (a Parry faces it).")]
         [SerializeField] private bool requiresFacing = true;
 
         [Header("Reach (GDD 2.3, 5.6)")]

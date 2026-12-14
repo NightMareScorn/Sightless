@@ -15,7 +15,7 @@ namespace Sightless.Prologue
     /// the <see cref="PrologueCommand"/>s it answers with. It decides nothing itself.
     /// <list type="bullet">
     /// <item>In: the Disciple's feet, <see cref="CombatDirector"/> events (Tell 1, Stagger, Counter, death, hit, early press,
-    /// reflected darts), the Spearman's pull through, <see cref="PlayerHealth"/> events (health, drink, death, respawn) and the
+    /// reflected darts), <see cref="PlayerHealth"/> events (health, drink, death, respawn) and the
     /// end of the box sequences it started.</item>
     /// <item>Out: dialogue, walls, the camera hold, the Elder, the enemies (held, shown, reset, Tell 1 preview), the combo
     /// hold, the weapon CALLs, health / Tea, sounds, the beat 8 scene and the end screen.</item>

@@ -122,7 +122,8 @@ namespace Sightless.Player
         public void PressDodge() => _dodgePressed = true;
 
         /// <summary>
-        /// Perfect Dodge against the Spear (DEV-07; GDD 5.6, S3): when the roll points at the enemy at
+        /// A roll pulled through an enemy (DEV-07; GDD 5.6, S3; since DEV-28 no ordinary enemy asks for it, kept for
+        /// bosses, user decision Q5): when the roll points at the enemy at
         /// <paramref name="enemyX"/> and it is within <paramref name="maxPullDistance"/>, the roll goes far enough to
         /// come out behind it, in the usual roll time. Rolling away, standing farther, or in the air: unchanged.
         /// </summary>

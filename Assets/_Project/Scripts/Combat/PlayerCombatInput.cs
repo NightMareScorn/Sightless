@@ -68,8 +68,8 @@ namespace Sightless.Combat
         private ReachReport _dodgeReach;
 
         /// <summary>
-        /// GDD 2.3, DEV-07 T7: a Dodge is judged at the press against where the roll will be when the attack lands
-        /// (a roll pulled through the Spearman counts as in reach: the Spearman answers that itself).
+        /// GDD 2.3, DEV-07 T7: a Dodge is judged at the press against where the roll will be when the attack lands (DEV-28:
+        /// rolling out of reach makes an ordinary attack miss; a roll still in reach takes the hit).
         /// </summary>
         private bool DodgeReach(IncomingAttack attack)
         {
