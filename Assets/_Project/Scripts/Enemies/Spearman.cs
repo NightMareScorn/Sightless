@@ -76,7 +76,11 @@ namespace Sightless.Enemies
         {
             base.LateUpdate();
             if (Vulnerability == null) return;
-            if (!IsStaggered && Combat != null && Combat.Player != null)
+            if (!IsStaggered && FacingOverride != 0 && LiveAttackCount == 0)
+            {
+                _facing = FacingOverride; // its AI's way (DEV-25: the way it walks on patrol)
+            }
+            else if (!IsStaggered && Combat != null && Combat.Player != null)
             {
                 float dx = Combat.Player.position.x - transform.position.x;
                 if (Mathf.Abs(dx) > 0.01f) _facing = dx < 0f ? -1 : 1;

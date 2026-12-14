@@ -106,11 +106,18 @@ namespace Sightless.Enemies
         private bool _flashShown;
         private ScheduledCue _previewCue;
         private double _previewStart = double.NaN;
+        private IEnemyAttackGate _gate;
+        private double _lastPlannedActiveTime = double.NegativeInfinity;
 
         /// <summary>An attack from this enemy was answered (Perfect or Partial).</summary>
         public event Action<JudgementRecord> Blocked;
         /// <summary>This enemy reached 0 health.</summary>
         public event Action<RhythmEnemy> Died;
+        /// <summary>
+        /// <see cref="ResetToStart"/> put this enemy back where it started (room reset, the Prologue's beat reset). Raised
+        /// after the move (and after it is switched on again when it was dead). DEV-25: the AI starts over.
+        /// </summary>
+        public event Action<RhythmEnemy> WasReset;
         /// <summary>A Strike or direct damage landed on this enemy (raised before <see cref="Died"/> on a killing hit).</summary>
         public event Action<StrikeOutcome> Struck;
 
@@ -144,9 +151,22 @@ namespace Sightless.Enemies
             get
             {
                 if (_live.Count > 0 && _attackFacing.TryGetValue(_live.AttackAt(0), out int f)) return f;
+                if (FacingOverride != 0) return FacingOverride;
                 return PlayerCenterX < transform.position.x ? -1 : 1;
             }
         }
+
+        /// <summary>
+        /// The way to face when no attack is coming (1 right, −1 left), set every frame by the enemy's AI (DEV-25: the way it
+        /// walks on patrol); 0 = toward the player. An attack coming, and the Spearman's Stagger, still decide first.
+        /// </summary>
+        public int FacingOverride { get; set; }
+
+        /// <summary>
+        /// T of the last hit of the last combo planned (game clock; −∞ when none, or when the attacks were cancelled). The
+        /// last hit actually planned, whatever the number of hits (DEV-25 Q4, DEV-28).
+        /// </summary>
+        public double LastPlannedActiveTime => _lastPlannedActiveTime;
 
         /// <summary>Tell 1 → T of the opener in use (s): the override when set, else the attack asset's.</summary>
         public float LeadTimeSeconds => leadTimeOverrideSeconds > 0f ? leadTimeOverrideSeconds
@@ -213,6 +233,7 @@ namespace Sightless.Enemies
             // Deterministic per instance; pitch variants only (GDD 3.2: ±3%).
             _rng = new System.Random(name.GetHashCode());
             _flash = new HurtFlash(HurtFlashSeconds);
+            _gate = GetComponent<IEnemyAttackGate>();
         }
 
         /// <summary>Feedback config in use (may be null: defaults).</summary>
@@ -243,7 +264,7 @@ namespace Sightless.Enemies
         }
 
         /// <summary>Half the player's body width (u).</summary>
-        protected float PlayerHalfWidth
+        public float PlayerHalfWidth
         {
             get
             {
@@ -336,13 +357,17 @@ namespace Sightless.Enemies
             if (!gameObject.activeSelf)
             {
                 gameObject.SetActive(true); // OnEnable → Respawn
+                WasReset?.Invoke(this);
                 return;
             }
-            if (!_started || combat == null) return;
-            CancelTell1Preview();
-            LeaveFight();
-            if (!held) combat.Register(this);
-            Respawn();
+            if (_started && combat != null)
+            {
+                CancelTell1Preview();
+                LeaveFight();
+                if (!held) combat.Register(this);
+                Respawn();
+            }
+            WasReset?.Invoke(this);
         }
 
         /// <summary>
@@ -436,14 +461,19 @@ namespace Sightless.Enemies
 
             // Own rhythm, or attack turns (GDD 5.6, U1): with 2+ enemies the turns decide who attacks next.
             _planned.Clear();
-            bool withinRange = PlayerInStartRange;
+            // In reach (DEV-25 D, E), and the AI is after the player (a patrolling enemy never attacks).
+            bool withinRange = PlayerInStartRange && (_gate == null || _gate.MayStartAttack);
             EnemyTurnStep step = EnemyTurns.Step(combat.AttackTurns, this, _planner, now, rhythm.ScheduleAheadSeconds,
                 withinRange, _planned);
             if (step == EnemyTurnStep.OutOfRange) LogOutOfRange(); // out of reach / too far to throw: asks for no turn
             else if (withinRange) _loggedOutOfRange = false;
             if (step == EnemyTurnStep.Planned)
             {
-                foreach (PlannedAttack p in _planned) PlanAttack(p);
+                foreach (PlannedAttack p in _planned)
+                {
+                    PlanAttack(p);
+                    if (p.ActiveTime > _lastPlannedActiveTime) _lastPlannedActiveTime = p.ActiveTime;
+                }
                 LogTurn(now);
             }
         }
@@ -505,7 +535,7 @@ namespace Sightless.Enemies
         private const float DEFAULT_PLAYER_CENTRE_HEIGHT = 0.8f;
 
         /// <summary>The player's body centre (its BoxCollider2D's centre), or this enemy's position when there is no player.</summary>
-        protected Vector2 PlayerCenter
+        public Vector2 PlayerCenter
         {
             get
             {
@@ -721,6 +751,7 @@ namespace Sightless.Enemies
             AnnounceGlints(Now);
             _aimX.Clear();
             _attackFacing.Clear();
+            _lastPlannedActiveTime = double.NegativeInfinity; // nothing of it lands any more
             return _live.CancelAll((a, cues) =>
             {
                 if (scheduler != null)

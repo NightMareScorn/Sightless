@@ -125,6 +125,11 @@ namespace Sightless.Player
 
         /// <summary>Removes a source added with <see cref="AddControlLock"/>.</summary>
         public void RemoveControlLock(Func<bool> source) => _controlLocks.Remove(source);
+        /// <summary>
+        /// True while playing: not dying and not being moved back to SafeGround (DEV-25 Q6: patrolling enemies stand still
+        /// otherwise). True before the first frame too.
+        /// </summary>
+        public bool IsPlaying => _life == null || _life.IsAlive;
         /// <summary>True while dying, returning, or in the i-frames after a respawn / return (not the Counter's).</summary>
         public bool IsInvulnerable => _life != null && _life.IsInvulnerable(Now);
         /// <summary>True while health is at or under the low threshold (heartbeat, Danger bar) and the player is alive.</summary>
