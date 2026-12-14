@@ -7,10 +7,10 @@ using UnityEngine;
 namespace Sightless.Dialogue
 {
     /// <summary>
-    /// The words the variables of a line are made of (DEV-06 spec A): per weapon its <c>{weapon}</c> name and its
-    /// <c>{cue}</c> phrase, and the <c>{side}</c> words. Kept in the <c>DialogueDatabase</c> asset, so no text is in
-    /// code. Weapons are matched by the response that answers them (Parry = Saber, Dodge = Spear, Strike = Darts), never by
-    /// name.
+    /// The words the variables of a line are made of (DEV-06 spec A): per weapon its <c>{weapon}</c> name, its <c>{cue}</c>
+    /// phrase and its <c>{hits}</c> words, and the <c>{side}</c> words. Kept in the <c>DialogueDatabase</c> asset, so no
+    /// text is in code. Weapons are matched by the attack's name (<see cref="AttackSpec.Name"/>, e.g. "Spear"): since DEV-28
+    /// every ordinary attack is answered by Parry, so the response no longer tells them apart.
     /// </summary>
     [Serializable]
     public sealed class DialogueVocabulary
@@ -19,12 +19,20 @@ namespace Sightless.Dialogue
         [Serializable]
         public struct WeaponWords
         {
-            /// <summary>The response that answers this weapon.</summary>
-            public CombatResponse response;
+            /// <summary>The attack this weapon is (its <see cref="AttackSpec.Name"/>, e.g. "Saber").</summary>
+            public string attackName;
             /// <summary><c>{weapon}</c>, e.g. "Saber".</summary>
             public string weapon;
             /// <summary><c>{cue}</c>, e.g. "blade leaving the sheath".</summary>
             public string cue;
+            /// <summary><c>{hits}</c> per number of hits, from 1 (DEV-28), e.g. "one slash", "two slashes".</summary>
+            public string[] hitsWords;
+
+            /// <summary>The <c>{hits}</c> words for <paramref name="hits"/> hits, or null when there are none.</summary>
+            public string HitsWord(int hits) =>
+                hitsWords != null && hits >= 1 && hits <= hitsWords.Length && !string.IsNullOrEmpty(hitsWords[hits - 1])
+                    ? hitsWords[hits - 1]
+                    : null;
         }
 
         [SerializeField] private List<WeaponWords> weapons = new List<WeaponWords>();
@@ -38,12 +46,12 @@ namespace Sightless.Dialogue
         /// <summary><c>{side}</c> for an attack from the right.</summary>
         public string Right { get => right; set => right = value ?? string.Empty; }
 
-        /// <summary>The words for the weapon answered by <paramref name="response"/>; false when there are none.</summary>
-        public bool TryGetWeapon(CombatResponse response, out WeaponWords words)
+        /// <summary>The words for the attack named <paramref name="attackName"/>; false when there are none.</summary>
+        public bool TryGetWeapon(string attackName, out WeaponWords words)
         {
             foreach (WeaponWords w in weapons)
             {
-                if (w.response != response) continue;
+                if (string.IsNullOrEmpty(attackName) || w.attackName != attackName) continue;
                 words = w;
                 return true;
             }
@@ -67,6 +75,8 @@ namespace Sightless.Dialogue
         public const string SIDE = "side";
         /// <summary>The weapon's sound, in words.</summary>
         public const string CUE = "cue";
+        /// <summary>How many hits the combo had, in words (DEV-28), e.g. "two thrusts".</summary>
+        public const string HITS = "hits";
 
         /// <summary>
         /// <paramref name="template"/> with every <c>{name}</c> found in <paramref name="values"/> replaced. Names not in
@@ -116,19 +126,21 @@ namespace Sightless.Dialogue
         }
 
         /// <summary>
-        /// The variables for an attack: <c>{weapon}</c> and <c>{cue}</c> of the weapon answered by
-        /// <paramref name="response"/>, <c>{side}</c> for <paramref name="side"/>. A weapon without words is left out (and
-        /// reported when a line needs it).
+        /// The variables for an attack: <c>{weapon}</c>, <c>{cue}</c> and <c>{hits}</c> (for a combo of
+        /// <paramref name="hits"/> hits) of the attack named <paramref name="attackName"/>, <c>{side}</c> for
+        /// <paramref name="side"/>. A word the vocabulary lacks is left out (and reported when a line needs it).
         /// </summary>
-        public static Dictionary<string, string> ForAttack(CombatResponse response, CombatSide side,
+        public static Dictionary<string, string> ForAttack(string attackName, CombatSide side, int hits,
             DialogueVocabulary vocabulary)
         {
             var values = new Dictionary<string, string>();
             if (vocabulary == null) return values;
-            if (vocabulary.TryGetWeapon(response, out DialogueVocabulary.WeaponWords w))
+            if (vocabulary.TryGetWeapon(attackName, out DialogueVocabulary.WeaponWords w))
             {
                 if (!string.IsNullOrEmpty(w.weapon)) values[WEAPON] = w.weapon;
                 if (!string.IsNullOrEmpty(w.cue)) values[CUE] = w.cue;
+                string hitsWord = w.HitsWord(hits);
+                if (hitsWord != null) values[HITS] = hitsWord;
             }
             string sideWord = vocabulary.SideWord(side);
             if (!string.IsNullOrEmpty(sideWord)) values[SIDE] = sideWord;

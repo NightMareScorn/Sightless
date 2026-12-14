@@ -206,15 +206,17 @@ namespace Sightless.Tests.Dialogue
         }
 
         [Test]
-        public void Callouts_PickTheCallByResponse()
+        public void Callouts_PickTheCallByAttack_NotByResponse()
         {
+            // DEV-28: all three are answered by Parry, so only the attack's name tells them apart.
             var callouts = _runner.gameObject.AddComponent<CombatCallouts>();
             Assign(callouts, "runner", _runner);
-            Assert.AreEqual("P2-03", callouts.IdFor(CombatResponse.Parry));
-            Assert.AreEqual("P4-03", callouts.IdFor(CombatResponse.Dodge));
-            Assert.AreEqual("P5-03", callouts.IdFor(CombatResponse.Strike));
+            Assert.AreEqual("P2-03", callouts.IdFor("Saber"));
+            Assert.AreEqual("P4-03", callouts.IdFor("Spear"));
+            Assert.AreEqual("P5-03", callouts.IdFor("Darts"));
+            Assert.IsNull(callouts.IdFor("Flute"));
 
-            callouts.OnTell1(new Tell1Info(null, new AttackSpec("Spear", CombatResponse.Dodge, 20), CombatSide.Right, 1.0));
+            callouts.OnTell1(new Tell1Info(null, new AttackSpec("Spear", CombatResponse.Parry, 20), CombatSide.Right, 1.0));
 
             Assert.AreEqual("Spear!", _runner.Call.Current.Text);
             Assert.AreEqual("P4-03", callouts.LastLineId);

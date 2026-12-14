@@ -12,13 +12,13 @@ P2-05,ELDER,CALL,Too early. Wait for the swing.,no,,,Lần vung hụt (bấm s�
 P3-01,ELDER,CALL,"Now, while he staggers!",no,,,Ngay khi Perfect làm địch Stagger,Mỗi Stagger ở nhịp 2–3
 P3-02,ELDER,CALL,Strike while he reels!,no,,,Stagger hết mà chưa có Counter,Một lần
 P3-03,ELDER,TALK,Good. More are coming.,no,,,Saber Bandit chết,Hết nhịp 3
-P4-01,ELDER,TEACH,Hear the spear spin?,no,,,"Spearman xuất hiện, xoay thương (phát Tell 1 một lần)",
-P4-02,ELDER,TEACH,A spear goes through a block. Roll past it!,no,,,Sau P4-01; xong thì địch bắt đầu đánh,Câu mẫu GDD 7.3
-P4-03,ELDER,CALL,Spear!,no,Dodge:hits2,,Sau mỗi Tell 1 của Spear,Trúng 2 lần: icon Dodge
-P4-04,ELDER,CALL,Behind him! Strike!,no,,,Perfect Dodge kéo ra sau lưng,Một lần
-P5-01,ELDER,TEACH,"Darts, from above! Cut them down.",no,,,"Dart Thrower trên mái, lắc chùm phi tiêu (Tell 1 một lần)",Câu mẫu GDD 5.2
-P5-02,ELDER,TEACH,Strike as they reach you.,no,,,Sau P5-01,
-P5-03,ELDER,CALL,Darts!,no,Strike:hits2,,Sau mỗi Tell 1 của Darts,Trúng 2 lần: icon Strike
+P4-01,ELDER,TEACH,Hear the spear spin? Each turn is a thrust.,no,,,"Spearman xuất hiện, xoay thương (phát Tell 1 một lần)",DEV-28: mỗi vòng xoay = một nhát đâm
+P4-02,ELDER,TEACH,"The spear turns before each thrust. Count, and meet them all!",no,,,Sau P4-01; xong thì địch bắt đầu đánh,DEV-28: Parry đỡ mọi nhát
+P4-03,ELDER,CALL,Spear!,no,Parry:hits2,,Sau mỗi Tell 1 của Spear,Trúng 2 lần: icon Parry (DEV-28)
+P4-04,ELDER,CALL,He reels! Strike!,no,,,Perfect Parry nhát đâm cuối làm Spearman choáng,Một lần (DEV-28)
+P5-01,ELDER,TEACH,"Darts, from above! Turn them back.",no,,,"Dart Thrower trên mái, lắc chùm phi tiêu (Tell 1 một lần)",DEV-28
+P5-02,ELDER,TEACH,Meet them as they reach you.,no,,,Sau P5-01,DEV-28: Parry đúng lúc phi tiêu tới
+P5-03,ELDER,CALL,Darts!,no,Parry:hits2,,Sau mỗi Tell 1 của Darts,Trúng 2 lần: icon Parry (DEV-28)
 P5-04,ELDER,CALL,His own darts! Good.,no,,,Lần đầu đánh bật ám khí về tên ném,Một lần
 P6-01,ELDER,TEACH,"Saber, your left! I hold the right.",no,,,Hai Saber Bandit tới từ hai phía; Elder chặn một tên bên phải,Câu mẫu GDD 5.2
 P6-02,ELDER,CALL,Left!,no,,,Sau Tell 1 của địch bên trái,
@@ -71,6 +71,8 @@ S1-03,SYSTEM,TALK,Strike with each tick.,yes,,,"Bước đo độ trễ, 8 tiế
 S1-04,SYSTEM,TALK,Your sound is late. Wired headphones work best.,yes,,,Độ lệch trung bình trên 120 ms,
 S2-01,SYSTEM,CALL,{weapon} — from the {side}!,no,,,"Sau khi trúng Saber hoặc Spear, kèm bản chiếu lại đòn",Ví dụ: Spear — from the right!
 S2-02,SYSTEM,CALL,"Darts — from above, {side}!",no,,,Sau khi trúng Darts,Câu mẫu GDD 7.3
+S2-03,SYSTEM,CALL,"{weapon}, {hits} — from the {side}!",no,,,"Sau khi trúng Saber hoặc Spear trong combo hơn 1 nhát, kèm bản chiếu lại đòn","DEV-28. Ví dụ: Spear, two thrusts — from the right!"
+S2-04,SYSTEM,CALL,"Darts, {hits} — from above, {side}!",no,,,Sau khi trúng Darts trong combo hơn 1 lượt ném,"DEV-28. Ví dụ: Darts, two throws — from above, left!"
 S3-01,MASTER,CHOICE,"Would you open your eyes, just a little?",yes,,Open my eyes a little|I'll keep listening,Đầu lượt thử kế tiếp khi DDA lên bậc 1; không có ở trận boss,Câu mẫu GDD 7.3; nút: Open my eyes a little / I'll keep listening
 S3-02,MASTER,TALK,There is no shame in it.,yes,,,Chọn Open my eyes a little,
 S3-03,MASTER,TALK,Then listen closely.,yes,,,Chọn I'll keep listening,
