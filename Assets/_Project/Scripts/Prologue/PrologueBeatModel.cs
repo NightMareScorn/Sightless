@@ -9,8 +9,8 @@ namespace Sightless.Prologue
 {
     /// <summary>
     /// The Prologue's eight beats (GDD 5.2, 7.3; LD-01 spec E, F, I) as plain C# on the shared game clock: it takes what
-    /// happened (feet position, a sequence ended, a Tell 1, a Stagger, a Counter, a death, a hit, an early press, a pull
-    /// through, reflected darts, health, a drink, the player's death and respawn, time) and answers with
+    /// happened (feet position, a sequence ended, a Tell 1, a Stagger, a Counter, a death, a hit, an early press,
+    /// reflected darts, health, a drink, the player's death and respawn, time) and answers with
     /// <see cref="PrologueCommand"/>s the director carries out. It knows nothing of Unity objects.
     /// <list type="number">
     /// <item>Yard: bell, [P1-01, P1-02] (locking), P1-03 once on the edge of roof A. Ends at x 58.</item>
@@ -20,8 +20,8 @@ namespace Sightless.Prologue
     /// first early press (once each). The first Stagger moves to beat 3 at once with P3-01.</item>
     /// <item>P3-01 every Stagger, P3-02 once when a Stagger ends with no Counter, [P3-03] when the Saber dies; when it ends
     /// beat 4 starts with the walls still on.</item>
-    /// <item>Still arena A: the Spearman runs in the same way and stops 2.5 u away, never right of x 73 (≥ 5 u behind it for
-    /// the Perfect Dodge pull); its Tell 1 once, TEACH [P4-01, P4-02], P4-04 once at the first pull through; arena A opens
+    /// <item>Still arena A: the Spearman runs in the same way and stops 2.5 u away, never right of x 73 (room once kept for
+    /// the old Perfect Dodge pull); its Tell 1 once, TEACH [P4-01, P4-02], P4-04 once at its first Stagger; arena A opens
     /// when it dies. If the Disciple stands right of x 70.5 (the Saber: 75) when an enemy is due, the controls lock and it
     /// walks to x 68 first (<see cref="PrologueCommandKind.DiscipleMove"/>, plan Q-F2).</item>
     /// <item>Arena C (x 88): the Dart Thrower, TEACH [P5-01, P5-02], P5-04 once at the first reflected darts; opens when it
@@ -385,6 +385,8 @@ namespace Sightless.Prologue
         /// <summary>An enemy's Stagger started (a Perfect).</summary>
         public void OnStaggered(PrologueEnemy enemy)
         {
+            // DEV-28: a Perfect on the Spearman's last thrust staggers it: "He reels! Strike!", once.
+            if (enemy == PrologueEnemy.Spearman && Beat == 4 && _engaged && !_dying) CallOnce("P4-04");
             if (enemy != PrologueEnemy.Saber || _dying) return;
             if (!(Beat == 2 && _engaged) && Beat != 3) return;
             Beat = 3; // at once, the combo need not end (spec E)
@@ -450,13 +452,7 @@ namespace Sightless.Prologue
             if (Beat == 2 && _engaged && !_dying) CallOnce("P2-05");
         }
 
-        /// <summary>A Perfect Dodge was pulled through behind the Spearman.</summary>
-        public void OnPulledThrough()
-        {
-            if (Beat == 4 && _engaged && !_dying) CallOnce("P4-04");
-        }
-
-        /// <summary>A Perfect Strike sent the darts back at the Dart Thrower.</summary>
+        /// <summary>A Perfect Parry sent the darts back at the Dart Thrower.</summary>
         public void OnDartsReflected()
         {
             if (Beat == 5 && _engaged && !_dying) CallOnce("P5-04");

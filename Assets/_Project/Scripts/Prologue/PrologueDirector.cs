@@ -134,7 +134,6 @@ namespace Sightless.Prologue
         private float _slashUntil = float.NegativeInfinity;
         private Func<bool> _comboHold;
         private Func<bool> _controlLock;
-        private Spearman _spear;
         private PrologueEntrance _entrance;        // an enemy running into arena A
         private bool _moving;                      // the Disciple walks by itself (motor frozen)
         private float _moveToX, _moveSpeed;
@@ -171,7 +170,6 @@ namespace Sightless.Prologue
                 RhythmEnemy enemy = EnemyOf(e);
                 if (enemy != null) _spawns[e] = enemy.transform.position;
             }
-            _spear = spearman as Spearman;
             _comboHold = () => _comboHeld;
             _controlLock = () => _locked;
         }
@@ -203,7 +201,6 @@ namespace Sightless.Prologue
                 runner.SequenceFinished += OnSequenceFinished;
                 runner.LineTyped += OnLineTyped;
             }
-            if (_spear != null) _spear.PulledThrough += OnPulledThrough;
         }
 
         private void OnDisable()
@@ -233,7 +230,6 @@ namespace Sightless.Prologue
                 runner.SequenceFinished -= OnSequenceFinished;
                 runner.LineTyped -= OnLineTyped;
             }
-            if (_spear != null) _spear.PulledThrough -= OnPulledThrough;
         }
 
         private void Start()
@@ -327,7 +323,6 @@ namespace Sightless.Prologue
                 Feed(_model.OnDartsReflected);
         }
 
-        private void OnPulledThrough(Spearman s) => Feed(_model.OnPulledThrough);
         private void OnHealthChanged(int current, int max) => Feed(() => _model.OnHealthChanged(current, max));
         private void OnDrank(DrinkOutcome o) => Feed(_model.OnDrank);
         private void OnPlayerDied() => Feed(_model.OnPlayerDied);

@@ -461,15 +461,18 @@ namespace Sightless.Tests.Combat
                 AttackReach.DodgeLine("Spearman", r, CombatResult.Miss));
         }
 
-        [Test]
-        public void DodgeLine_PulledThrough_AlwaysInReach()
+        [TestCase(0, 10.0)]
+        [TestCase(1, 10.0 + 1.0 - 0.6)]
+        [TestCase(2, 10.0 + 1.0 - 0.6)]
+        public void AimTime_FirstThrowAtTell1_LaterThrowsWhenTheThrowBeforeLands(int hitIndex, double expected)
         {
-            ReachReport r = AttackReach.Report(AttackReachShape.Front, SPEAR_REACH, 0f, 1, ENEMY_HALF, 0f, -1.7f, PLAYER_HALF)
-                .AsPulledThrough();
+            // DEV-28 Q3: Tell 1 at 10.0, lead 1.0 s; throws 0.6 s apart. Throw i lands at 11.0 + 0.6 i.
+            double t = 11.0 + 0.6 * hitIndex;
+            double lead = 1.0 + 0.6 * hitIndex;
 
-            Assert.IsTrue(r.InReach);
-            Assert.AreEqual("Dodge vs Spearman: roll pulled through, always in reach → PERFECT",
-                AttackReach.DodgeLine("Spearman", r, CombatResult.Perfect));
+            double aim = AttackReach.AimTime(t, lead, hitIndex, 0.6);
+
+            Assert.AreEqual(hitIndex == 0 ? expected : t - 0.6, aim, 1e-9);
         }
 
         [Test]

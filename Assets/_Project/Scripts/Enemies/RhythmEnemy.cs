@@ -147,7 +147,7 @@ namespace Sightless.Enemies
 
         /// <summary>
         /// The way the body faces (1 right, −1 left): the side of the attack coming while one is live, otherwise toward the
-        /// player. The Spearman keeps its own rule (its back to the player during a Stagger).
+        /// player.
         /// </summary>
         public virtual int FacingDirection
         {
@@ -161,7 +161,7 @@ namespace Sightless.Enemies
 
         /// <summary>
         /// The way to face when no attack is coming (1 right, −1 left), set every frame by the enemy's AI (DEV-25: the way it
-        /// walks on patrol); 0 = toward the player. An attack coming, and the Spearman's Stagger, still decide first.
+        /// walks on patrol); 0 = toward the player. An attack coming still decides first.
         /// </summary>
         public int FacingOverride { get; set; }
 
@@ -287,7 +287,7 @@ namespace Sightless.Enemies
         /// <inheritdoc />
         public virtual ReachReport ReachAt(IncomingAttack a, float playerX)
         {
-            if (combat == null || combat.Player == null) return new ReachReport(0f, attack.ReachUnits, false, true, false);
+            if (combat == null || combat.Player == null) return new ReachReport(0f, attack.ReachUnits, false, true);
             int facing = a != null && _attackFacing.TryGetValue(a, out int f) ? f : (playerX < transform.position.x ? -1 : 1);
             float aimX = a != null && _aimX.TryGetValue(a, out float x) ? x : playerX;
             return AttackReach.Report(attack.ReachShape, attack.ReachUnits, transform.position.x, facing,
@@ -596,14 +596,18 @@ namespace Sightless.Enemies
             foreach (AttackGlintInfo info in _glintsDue) combat.ReportAttackGlint(info);
         }
 
-        /// <summary>A thrown attack is aimed at where the player stands at its Tell 1 (T2).</summary>
+        /// <summary>
+        /// A thrown attack is aimed at where the player stands at its Tell 1 (T2); a later throw of the same combo when the
+        /// throw before it lands (DEV-28 Q3).
+        /// </summary>
         private void CaptureAimPoints(double now)
         {
             if (attack.ReachShape != AttackReachShape.AroundAimPoint) return;
             for (int i = 0; i < _live.Count; i++)
             {
                 IncomingAttack a = _live.AttackAt(i);
-                if (!_aimX.ContainsKey(a) && now >= AttackReach.AimTime(a.ActiveTime, a.LeadTime))
+                if (!_aimX.ContainsKey(a)
+                    && now >= AttackReach.AimTime(a.ActiveTime, a.LeadTime, a.HitIndex, rhythm.HitGapSeconds))
                     _aimX[a] = PlayerCenterX;
             }
         }

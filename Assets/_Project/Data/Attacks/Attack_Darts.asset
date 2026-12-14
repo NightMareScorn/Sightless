@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Attack_Darts
   m_EditorClassIdentifier: Sightless.Runtime::Sightless.Combat.AttackDefinition
   attackName: Darts
-  correctResponse: 2
+  correctResponse: 0
   leadTimeSeconds: 1
   tell2OffsetSeconds: 0.112
   tell1Clips:

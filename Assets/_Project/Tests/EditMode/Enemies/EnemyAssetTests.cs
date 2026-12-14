@@ -65,27 +65,27 @@ namespace Sightless.Tests.Enemies
         }
 
         [Test]
-        public void Spear_IsADodgeFacingEitherWay_WithItsOwnSounds()
+        public void Spear_IsAParryFacingTheSpearman_WithTheSharedParrySounds()
         {
             var spear = Load<AttackDefinition>(ATTACKS + "Attack_Spear.asset");
 
-            Assert.AreEqual(CombatResponse.Dodge, spear.CorrectResponse);
-            Assert.IsFalse(spear.RequiresFacing);
+            Assert.AreEqual(CombatResponse.Parry, spear.CorrectResponse, "DEV-28: only the Parry answers an ordinary attack");
+            Assert.IsTrue(spear.RequiresFacing, "DEV-28 Q1");
             Assert.AreEqual(1f, spear.LeadTimeSeconds, EPS);
             Assert.AreEqual(0.150f, spear.Tell2OffsetSeconds, EPS);
             Assert.AreEqual(0.03f, spear.PitchVariation, EPS);
             AssertClips(spear.Tell1Clips, "sfx_spear_tell1_a", "sfx_spear_tell1_b");
             AssertClips(spear.Tell2Clips, "sfx_spear_tell2_a", "sfx_spear_tell2_b");
-            AssertClips(spear.PerfectResultClips, "sfx_dodge_spear");
-            AssertClips(spear.PartialResultClips, "sfx_dodge_spear");
+            Assert.AreEqual(0, spear.PerfectResultClips.Count, "DEV-28 Q10: the shared keng");
+            Assert.AreEqual(0, spear.PartialResultClips.Count);
         }
 
         [Test]
-        public void Darts_IsAStrikeFacingTheThrower_WithNoPitchVariation()
+        public void Darts_IsAParryFacingTheThrower_WithNoPitchVariation()
         {
             var darts = Load<AttackDefinition>(ATTACKS + "Attack_Darts.asset");
 
-            Assert.AreEqual(CombatResponse.Strike, darts.CorrectResponse);
+            Assert.AreEqual(CombatResponse.Parry, darts.CorrectResponse);
             Assert.IsTrue(darts.RequiresFacing);
             Assert.AreEqual(1f, darts.LeadTimeSeconds, EPS);
             Assert.AreEqual(0.112f, darts.Tell2OffsetSeconds, EPS);

@@ -131,18 +131,17 @@ namespace Sightless.EditorTools
             var cameraConfig = AssetDatabase.LoadAssetAtPath<CameraConfig>(CAMERA_CONFIG_PATH);
             if (cameraConfig == null) throw new InvalidOperationException($"Missing {CAMERA_CONFIG_PATH}; run Sightless → Build Movement Sandbox once.");
 
-            // Spearman (GDD 2.3, 3.2, 5.6): Dodge, facing either way; Tell 2 loudest at 150 ms; ±3% pitch.
-            AttackDefinition spear = GetOrCreateAttack(SPEAR_ATTACK_PATH, "Spear", CombatResponse.Dodge,
-                SPEAR_TELL2_OFFSET, 0.03f, requiresFacing: false);
+            // Spearman (GDD 2.3, 3.2, 5.6; DEV-28): Parry facing it, the shared Parry result sounds; Tell 2 loudest at 150 ms;
+            // ±3% pitch.
+            AttackDefinition spear = GetOrCreateAttack(SPEAR_ATTACK_PATH, "Spear", CombatResponse.Parry,
+                SPEAR_TELL2_OFFSET, 0.03f, requiresFacing: true);
             FillClips(spear, "tell1Clips", "sfx_spear_tell1_a.wav", "sfx_spear_tell1_b.wav");
             FillClips(spear, "tell2Clips", "sfx_spear_tell2_a.wav", "sfx_spear_tell2_b.wav");
-            FillClips(spear, "perfectResultClips", "sfx_dodge_spear.wav");
-            FillClips(spear, "partialResultClips", "sfx_dodge_spear.wav");
             EnemyRhythm spearRhythm = GetOrCreateRhythm(SPEAR_RHYTHM_PATH, ENEMY_INTERVAL, 1, 2, 0.6f);
             EnemyCombatProfile spearProfile = GetOrCreateProfile(SPEAR_PROFILE_PATH, SPEAR_HEALTH);
 
-            // Dart Thrower (GDD 2.3, 3.2, 3.5): Strike facing it; no pitch variation (pitch is information).
-            AttackDefinition darts = GetOrCreateAttack(DARTS_ATTACK_PATH, "Darts", CombatResponse.Strike,
+            // Dart Thrower (GDD 2.3, 3.2, 3.5; DEV-28): Parry facing it; no pitch variation (pitch is information).
+            AttackDefinition darts = GetOrCreateAttack(DARTS_ATTACK_PATH, "Darts", CombatResponse.Parry,
                 DARTS_TELL2_OFFSET, 0f, requiresFacing: true);
             FillClips(darts, "tell1Clips", "sfx_darts_tell1.wav");
             FillClips(darts, "tell2Clips", "sfx_darts_tell2.wav");

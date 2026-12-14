@@ -6,15 +6,17 @@ using UnityEngine;
 namespace Sightless.Enemies
 {
     /// <summary>
-    /// Dart Thrower (GDD 2.3, 2.4, 3.2, 3.5, 5.6): 40 health, throws a volley of three darts from 6-10 u (GDD 5.6); the
-    /// answer is a Strike facing it, judged on the same GDD 2.4 table as Parry and Dodge.
+    /// Dart Thrower (GDD 2.3, 2.4, 3.2, 3.5, 5.6; DEV-28): 40 health, combos of 1–3 throws 0.6 s apart, each a volley of
+    /// three darts from 6-10 u; the answer is a Parry facing it, like every ordinary attack. The first throw is aimed at
+    /// the player's place at Tell 1, each later one where the player stands when the throw before it lands.
     /// <list type="bullet">
-    /// <item>Partial: the darts are cut down (<c>sfx_darts_cut_a</c>), Opening 0.6 s like any last hit (Q12).</item>
-    /// <item>Perfect: <c>sfx_darts_cut_b</c>, then the darts fly back at 30 u/s (<see cref="DartReturnFlight"/>,
-    /// <c>sfx_darts_return</c> panned from the centre to the thrower). Only when they arrive does the thrower
-    /// take 15 damage and stagger 1.0 s (revealed, Stagger sound). Three Perfects kill it.</item>
-    /// <item>If it dies or is despawned during the flight, the flight is cancelled: no damage; the return sound
-    /// already playing is left to finish (Q10).</item>
+    /// <item>Partial: the volley is knocked down (<c>sfx_darts_cut_a</c>), not sent back; Opening 0.6 s on the last throw.</item>
+    /// <item>Perfect: <c>sfx_darts_cut_b</c>, then the volley of that throw flies back at 30 u/s (<see cref="DartReflections"/>,
+    /// <c>sfx_darts_return</c> panned from the centre to the thrower) and the combo goes on. When it arrives the thrower
+    /// takes 15 damage; only the volley of the last throw also staggers it 1.0 s (revealed, Stagger sound). Three
+    /// reflected volleys kill it.</item>
+    /// <item>If it dies or is despawned during a flight, every flight is cancelled: no damage; return sounds already
+    /// playing are left to finish (Q10).</item>
     /// </list>
     /// </summary>
     public sealed class DartThrower : RhythmEnemy
@@ -39,13 +41,16 @@ namespace Sightless.Enemies
             new System.Collections.Generic.List<IncomingAttack>();
         private SpriteRenderer _thrownRenderer;
 
-        private DartReturnFlight _flight;
-        private Vector2 _flightFrom;
-        private ScheduledCue _returnCue;
-        private float _returnPanSign = 1f;
+        private DartReflections _reflections;
+        private readonly System.Collections.Generic.Dictionary<DartReturnFlight, (Vector2 from, ScheduledCue cue)> _flights =
+            new System.Collections.Generic.Dictionary<DartReturnFlight, (Vector2, ScheduledCue)>();
+        private readonly System.Collections.Generic.List<DartArrival> _arrived =
+            new System.Collections.Generic.List<DartArrival>();
+        private readonly System.Collections.Generic.List<DartReturnFlight> _ended =
+            new System.Collections.Generic.List<DartReturnFlight>();
 
-        /// <summary>The flight of the reflected darts (valid after Start).</summary>
-        public DartReturnFlight Flight => _flight;
+        /// <summary>The reflected volleys on their way (valid after Start).</summary>
+        public DartReflections Reflections => _reflections;
 
         protected override void Start()
         {
@@ -58,14 +63,17 @@ namespace Sightless.Enemies
         private void BuildFlight()
         {
             ReflectedDartsSettings s = Profile != null ? Profile.ReflectedDarts : ReflectedDartsSettings.GddDefault;
-            _flight = new DartReturnFlight(s.Speed, s.LaunchDelaySeconds);
+            _reflections?.CancelAll();
+            _reflections = new DartReflections(s.Speed, s.LaunchDelaySeconds);
+            _flights.Clear();
         }
 
         protected override void OnDisable()
         {
-            if (_flight != null && _flight.IsActive)
+            if (_reflections != null && _reflections.IsActive)
             {
-                _flight.Cancel();
+                _reflections.CancelAll();
+                _flights.Clear();
                 Debug.Log($"[DartThrower] {name} left the fight: the reflected darts do nothing.", this);
             }
             ShowDarts(false);
@@ -81,42 +89,43 @@ namespace Sightless.Enemies
 
         protected override void OnPerfect(in JudgementRecord r, bool isLastHit)
         {
-            // The volley is cut down: nothing else of this attack comes. The Stagger waits for the darts.
-            CancelLive();
+            // The volley of this throw is sent back; the rest of the combo still comes (DEV-28). The Stagger, on the last
+            // throw only, waits for the darts.
             HideThrownDarts(); // the reflected darts take over
             Transform player = Combat.Player;
-            _flightFrom = player != null ? (Vector2)player.position : Position;
-            float distance = Vector2.Distance(_flightFrom, Position);
+            Vector2 from = player != null ? (Vector2)player.position : Position;
+            float distance = Vector2.Distance(from, Position);
             // The Perfect is final at the press (T7): the darts leave the launch delay after it.
-            _flight.Start(r.ResolvedAt, distance);
-            ScheduleReturnSound(distance);
+            DartReturnFlight flight = _reflections.Reflect(r.ResolvedAt, distance, isLastHit);
+            _flights[flight] = (from, ScheduleReturnSound(flight, from));
             Debug.Log($"[DartThrower] {name}: darts reflected, {distance:0.0} u, arriving in " +
-                      $"{_flight.ArrivalTime - r.ResolvedAt:0.000} s.", this);
+                      $"{flight.ArrivalTime - r.ResolvedAt:0.000} s" + (isLastHit ? " (last throw: Stagger)." : "."), this);
         }
 
-        /// <summary>No new combo while its reflected darts fly back: their arrival staggers it (U1, two turns in a row).</summary>
-        protected override bool CanStartCombo => _flight == null || !_flight.IsActive;
+        /// <summary>No new combo while reflected darts fly back: the last throw's arrival staggers it (U1, two turns in a row).</summary>
+        protected override bool CanStartCombo => _reflections == null || !_reflections.IsActive;
 
         protected override void Update()
         {
             base.Update();
-            if (_flight == null) return;
+            if (_reflections == null) return;
             double now = Now;
-            if (_flight.IsActive || _returnCue.IsValid) UpdateReturnPan(now);
+            UpdateReturnPans(now);
 
-            switch (_flight.Tick(now))
+            _arrived.Clear();
+            _reflections.Tick(now, _arrived);
+            _ended.Clear();
+            foreach (DartReturnFlight f in _flights.Keys)
+                if (!f.IsActive) _ended.Add(f);
+            foreach (DartReturnFlight f in _ended) _flights.Remove(f);
+            foreach (DartArrival a in _arrived)
             {
-                case DartFlightEvent.Launched:
-                    ShowDarts(true);
-                    break;
-                case DartFlightEvent.Arrived:
-                    ShowDarts(false);
-                    _returnCue = default;
-                    Arrive(_flight.ArrivalTime);
-                    break;
+                Arrive(a);
+                if (_reflections == null || !isActiveAndEnabled) break; // killed by these darts
             }
-            if (_flight.IsActive && now >= _flight.LaunchTime) ShowDarts(true);
-            MoveDarts(now);
+            DartReturnFlight latest = _reflections != null ? _reflections.Latest : null;
+            ShowDarts(latest != null && now >= latest.LaunchTime);
+            MoveDarts(now, latest);
             MoveThrownDarts(now);
         }
 
@@ -185,48 +194,43 @@ namespace Sightless.Enemies
             if (thrownVisual != null && thrownVisual.gameObject.activeSelf) thrownVisual.gameObject.SetActive(false);
         }
 
-        private void Arrive(double t)
+        private void Arrive(in DartArrival a)
         {
             int damage = Profile.ReflectedDarts.Damage;
-            Debug.Log($"[DartThrower] {name}: reflected darts hit for {damage}.", this);
+            Debug.Log($"[DartThrower] {name}: reflected darts hit for {damage}" + (a.LastThrow ? " (last throw)." : "."), this);
             TakeDirectDamage(damage);
-            if (IsAlive) BeginStagger(t, isLastHit: true);
+            if (a.LastThrow && IsAlive) BeginStagger(a.Time, isLastHit: true);
         }
 
-        private void ScheduleReturnSound(float distance)
+        private ScheduledCue ScheduleReturnSound(DartReturnFlight flight, Vector2 from)
         {
             ReflectedDartsSettings s = Profile.ReflectedDarts;
             CombatAudioConfig cfg = Combat.AudioConfig;
             AudioCueScheduler scheduler = Combat.Scheduler;
-            if (scheduler == null || s.ReturnClip == null) return;
-            Vector2 offset = Position - _flightFrom;
+            if (scheduler == null || s.ReturnClip == null) return default;
+            Vector2 offset = Position - from;
             SpatialAudioSettings spatial = cfg != null ? cfg.Spatial : SpatialAudioSettings.GddDefault;
             // Same low-pass floor as the Darts tells (GDD 3.3, S4).
             CueMix target = CombatFeedbackAudio.EnemyMix(spatial, cfg != null && cfg.SwapStereo, offset, s.ReturnVolumeDb,
                 Attack != null ? Attack.MinTellLowPassHz : 0f);
-            _returnPanSign = target.Pan;
             // Starts in the centre (the darts leave the player) and slides toward the thrower.
-            _returnCue = scheduler.Schedule(s.ReturnClip, _flight.LaunchTime,
-                new CueMix(0f, target.VolumeDb, target.LowpassHz));
+            return scheduler.Schedule(s.ReturnClip, flight.LaunchTime, new CueMix(0f, target.VolumeDb, target.LowpassHz));
         }
 
         /// <summary>Pan of the return sound at flight progress <paramref name="progress"/> (0 = player, 1 = thrower).</summary>
         public static float ReturnPan(float throwerPan, double progress) =>
             Mathf.Lerp(0f, throwerPan, Mathf.Clamp01((float)progress));
 
-        private void UpdateReturnPan(double now)
+        private void UpdateReturnPans(double now)
         {
             AudioCueScheduler scheduler = Combat.Scheduler;
-            if (scheduler == null || !_returnCue.IsValid) return;
-            // Follow where the thrower is now (Q10), through the same GDD 3.3 pan law.
             CombatAudioConfig cfg = Combat.AudioConfig;
-            if (cfg != null && Combat.Player != null)
-            {
-                Vector2 offset = Position - (Vector2)Combat.Player.position;
-                _returnPanSign = CombatFeedbackAudio.EnemyMix(cfg.Spatial, cfg.SwapStereo, offset, 0f).Pan;
-            }
-            if (!scheduler.SetPan(_returnCue, ReturnPan(_returnPanSign, _flight.Progress(now))))
-                _returnCue = default;
+            if (scheduler == null || cfg == null || Combat.Player == null) return;
+            // Follow where the thrower is now (Q10), through the same GDD 3.3 pan law.
+            Vector2 offset = Position - (Vector2)Combat.Player.position;
+            float panSign = CombatFeedbackAudio.EnemyMix(cfg.Spatial, cfg.SwapStereo, offset, 0f).Pan;
+            foreach (System.Collections.Generic.KeyValuePair<DartReturnFlight, (Vector2 from, ScheduledCue cue)> kv in _flights)
+                if (kv.Value.cue.IsValid) scheduler.SetPan(kv.Value.cue, ReturnPan(panSign, kv.Key.Progress(now)));
         }
 
         private void ShowDarts(bool visible)
@@ -234,12 +238,12 @@ namespace Sightless.Enemies
             if (dartVisual != null && dartVisual.gameObject.activeSelf != visible) dartVisual.gameObject.SetActive(visible);
         }
 
-        private void MoveDarts(double now)
+        private void MoveDarts(double now, DartReturnFlight flight)
         {
-            if (dartVisual == null || !_flight.IsActive) return;
-            Vector2 to = FlightEnd(_flightFrom);
-            Vector2 from = _flightFrom + Vector2.up * (BodyHeight * 0.5f);
-            dartVisual.position = Vector2.Lerp(from, to, (float)_flight.Progress(now));
+            if (dartVisual == null || flight == null || !_flights.TryGetValue(flight, out var f)) return;
+            Vector2 to = FlightEnd(f.from);
+            Vector2 from = f.from + Vector2.up * (BodyHeight * 0.5f);
+            dartVisual.position = Vector2.Lerp(from, to, (float)flight.Progress(now));
             if (_dartRenderer == null) _dartRenderer = dartVisual.GetComponent<SpriteRenderer>();
             if (_dartRenderer != null) _dartRenderer.flipX = FliesLeft(from, to);
         }

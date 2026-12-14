@@ -175,28 +175,24 @@ namespace Sightless.Tests.Enemies
         // ---------- Spearman ----------
 
         [Test]
-        public void Spearman_PerfectDodgePulledThrough_RaisesPulledThrough()
+        public void Spearman_PerfectParryOnItsLastThrust_StaggersFacingThePlayer_NoPullThrough()
         {
-            var box = _player.AddComponent<BoxCollider2D>();
-            box.size = new Vector2(0.6f, 1.8f);
-            box.offset = new Vector2(0f, 0.9f);
-            _player.AddComponent<Rigidbody2D>();
-            var motor = _player.AddComponent<PlayerMotor>();
-            Assign(motor, "config", Load<PlayerMovementConfig>("Config/PlayerMovementConfig.asset"));
-            Call(motor, "Awake");
-            object model = typeof(PlayerMotor).GetField("_model", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(motor);
-            model.GetType().GetMethod("ResetState").Invoke(model, new object[] { true });
-
+            // Arrange: DEV-28 (Q5), a single thrust from the right.
             Spearman spear = MakeEnemy<Spearman>("Spearman", 2f, "Attacks/Attack_Spear.asset", "Attacks/Rhythm_Spearman.asset",
                 "Enemies/Enemy_Spearman.asset", held: false, leadOverride: 0f);
-            int pulled = 0;
-            spear.PulledThrough += s => pulled++;
-
             _director.Resolver.RegisterAttack(spear.Attack.ToSpec(), CombatSide.Right, T0 + 0.5, 1.0, spear);
-            _clock.Now = T0 + 0.5;
-            _director.Resolver.Submit(CombatResponse.Dodge, CombatSide.Right, T0 + 0.5);
+            Vector3 before = _player.transform.position;
 
-            Assert.AreEqual(1, pulled);
+            // Act
+            _clock.Now = T0 + 0.5;
+            JudgementRecord r = _director.Resolver.Submit(CombatResponse.Parry, CombatSide.Right, T0 + 0.5);
+            Call(spear, "LateUpdate");
+
+            // Assert
+            Assert.AreEqual(CombatResult.Perfect, r.Result);
+            Assert.IsTrue(spear.IsStaggered);
+            Assert.AreEqual(-1, spear.FacingDirection, "it faces the player, its back is not turned");
+            Assert.AreEqual(before, _player.transform.position, "the player is not pulled anywhere");
         }
 
         // ---------- harness ----------

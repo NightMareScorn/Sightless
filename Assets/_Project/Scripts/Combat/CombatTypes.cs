@@ -82,21 +82,15 @@ namespace Sightless.Combat
         public readonly bool Behind;
         /// <summary>The result of the reach test.</summary>
         public readonly bool InReach;
-        /// <summary>The roll was pulled through the Spearman: always in reach (GDD 5.6).</summary>
-        public readonly bool PulledThrough;
 
         /// <summary>Creates a report.</summary>
-        public ReachReport(float distance, float reach, bool behind, bool inReach, bool pulledThrough)
+        public ReachReport(float distance, float reach, bool behind, bool inReach)
         {
             Distance = distance;
             Reach = reach;
             Behind = behind;
             InReach = inReach;
-            PulledThrough = pulledThrough;
         }
-
-        /// <summary>This report for a roll pulled through the Spearman (in reach).</summary>
-        public ReachReport AsPulledThrough() => new ReachReport(Distance, Reach, Behind, true, true);
     }
 
     /// <summary>Pure reach tests of GDD 2.3 / 5.6 (DEV-07 S3b). x values are body centres, in units.</summary>
@@ -125,6 +119,14 @@ namespace Sightless.Combat
         /// before T, not at Tell 2. A roll after hearing Tell 1 can leave the spread.
         /// </summary>
         public static double AimTime(double activeTime, double leadFromTell1) => activeTime - leadFromTell1;
+
+        /// <summary>
+        /// When throw <paramref name="hitIndex"/> of a combo takes its aim (DEV-28, user decision Q3): the first at Tell 1
+        /// (<paramref name="leadFromTell1"/> before its T), each later one when the throw before it lands (one
+        /// <paramref name="hitGap"/> before its own T): the thrower aims again as it throws.
+        /// </summary>
+        public static double AimTime(double activeTime, double leadFromTell1, int hitIndex, double hitGap) =>
+            hitIndex <= 0 ? activeTime - leadFromTell1 : activeTime - hitGap;
 
         /// <summary>
         /// True when an enemy may start (plan) an attack on the player now (DEV-25 D, E); otherwise it asks for no turn.
@@ -164,7 +166,7 @@ namespace Sightless.Combat
             float dx = playerX - enemyX;
             bool behind = !aim && dx * (enemyFacing < 0 ? -1f : 1f) < -EPSILON;
             bool inReach = IsInReach(shape, reach, enemyX, enemyFacing, enemyHalfWidth, aimX, playerX, playerHalfWidth);
-            return new ReachReport(Mathf.Max(0f, distance), reach, behind, inReach, false);
+            return new ReachReport(Mathf.Max(0f, distance), reach, behind, inReach);
         }
 
         /// <summary>
@@ -174,7 +176,6 @@ namespace Sightless.Combat
         public static string DodgeLine(string enemy, ReachReport r, CombatResult result)
         {
             string verdict = result.ToString().ToUpperInvariant();
-            if (r.PulledThrough) return $"Dodge vs {enemy}: roll pulled through, always in reach → {verdict}";
             string where = r.Behind ? $"behind it, {r.Distance:0.0} u" : $"{r.Distance:0.0} u";
             return $"Dodge vs {enemy}: predicted {where} at T (reach {r.Reach:0.0}) → {verdict}";
         }

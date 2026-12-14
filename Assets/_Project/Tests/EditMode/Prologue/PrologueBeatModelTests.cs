@@ -405,11 +405,12 @@ namespace Sightless.Tests.Prologue
         }
 
         [Test]
-        public void PullThroughAndReflectedDarts_SaidOnce()
+        public void SpearmanStaggerAndReflectedDarts_SaidOnce()
         {
+            // DEV-28: P4-04 "He reels! Strike!" when a Perfect on the last thrust staggers the Spearman.
             _m.JumpTo(4);
-            _m.OnPulledThrough();
-            _m.OnPulledThrough();
+            _m.OnStaggered(PrologueEnemy.Spearman);
+            _m.OnStaggered(PrologueEnemy.Spearman);
             Assert.AreEqual(1, Take().Count(x => x.Kind == PrologueCommandKind.PlayCall && x.Key == "P4-04"));
 
             _m.JumpTo(5);
@@ -616,11 +617,11 @@ namespace Sightless.Tests.Prologue
         public void JumpTo_KeepsLinesSaidOnce()
         {
             _m.JumpTo(4);
-            _m.OnPulledThrough();
+            _m.OnStaggered(PrologueEnemy.Spearman);
             _m.JumpTo(4);
             Take();
 
-            _m.OnPulledThrough();
+            _m.OnStaggered(PrologueEnemy.Spearman);
 
             Assert.IsFalse(HasCall(Take(), "P4-04"));
         }
