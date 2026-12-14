@@ -12,6 +12,14 @@ from each other and roughly match the band / length targets of GDD 3.2 and 3.5:
                            tick of the same swish, so it does not mask Tell 2 (+250 ms)
   sfx_hit_taken_ph.wav     Hit taken: flesh thud + low boom
 
+DEV-28, Tell 1 that tells how many hits a combo has (real clips in AUD-04). Built from the
+real Tell 1 clips in Assets/_Project/Audio/SFX/ (48 kHz), written at 48 kHz:
+
+  sfx_saber_tell1_n2_ph.wav  / _n3_ph   blade drawn (sfx_saber_tell1_a) + 1 / 2 blade taps
+  sfx_spear_tell1_n1_ph.wav  / _n2_ph   1 / 2 spins cut from sfx_spear_tell1_a (which has 3)
+  sfx_darts_tell1_n2_ph.wav  / _n3_ph   2 / 3 short jingles cut from sfx_darts_tell1
+  Every one ends before Tell 2 of the first hit (lead 1.0 s minus the Tell 2 offset).
+
 Output: Assets/_Project/Audio/SFX/_placeholder/ (mono, 16-bit PCM, 44.1 kHz).
 Deterministic: a fixed seed per clip, so re-running produces identical files.
 
@@ -239,9 +247,101 @@ CLIPS = {
 }
 
 
+# ---------- DEV-28: Tell 1 by number of hits ----------
+
+SFX_DIR = os.path.normpath(os.path.join(OUT_DIR, ".."))
+COUNT_RATE = 48000
+
+
+def read_wav(name):
+    """Mono float samples of a real clip in Assets/_Project/Audio/SFX/ (16- or 24-bit PCM, 48 kHz)."""
+    with wave.open(os.path.join(SFX_DIR, name), "rb") as w:
+        assert w.getnchannels() == 1 and w.getframerate() == COUNT_RATE, name
+        width = w.getsampwidth()
+        data = w.readframes(w.getnframes())
+    scale = float(1 << (8 * width - 1))
+    return [int.from_bytes(data[i:i + width], "little", signed=True) / scale
+            for i in range(0, len(data), width)]
+
+
+def cut(samples, start, end, fade=0.012):
+    """samples[start:end] (seconds) with a short fade in and out."""
+    part = samples[int(start * COUNT_RATE):int(end * COUNT_RATE)]
+    n = min(len(part) // 2, int(fade * COUNT_RATE))
+    for i in range(n):
+        k = (i + 1) / n
+        part[i] *= k
+        part[-1 - i] *= k
+    return part
+
+
+def place(length, parts):
+    """Silence of <length> s with each (start s, samples) added in."""
+    out = [0.0] * int(length * COUNT_RATE)
+    for start, samples in parts:
+        o = int(start * COUNT_RATE)
+        for i, x in enumerate(samples):
+            if o + i < len(out):
+                out[o + i] += x
+    return out
+
+
+def blade_tap(rng):
+    """A short metallic tap of a blade against its guard: a bright ringing click, ~90 ms."""
+    sr = COUNT_RATE
+    n = int(0.09 * sr)
+    out = []
+    for i in range(n):
+        t = i / sr
+        ring = (math.sin(2 * math.pi * 2650 * t) * 0.6 + math.sin(2 * math.pi * 4100 * t) * 0.4) * math.exp(-t * 45)
+        click = rng.uniform(-1.0, 1.0) * math.exp(-t * 400)
+        out.append(ring + click * 0.5)
+    peak = max(abs(x) for x in out)
+    return [x / peak * 0.55 for x in out]
+
+
+def saber_tell1_hits(hits):
+    rng = random.Random(2800 + hits)
+    draw = read_wav("sfx_saber_tell1_a.wav")
+    parts = [(0.0, draw)] + [(0.42 + 0.15 * k, blade_tap(rng)) for k in range(hits - 1)]
+    return place(0.42 + 0.15 * (hits - 2) + 0.1, parts)
+
+
+def spear_tell1_hits(hits):
+    spin = cut(read_wav("sfx_spear_tell1_a.wav"), 0.0, 0.13)
+    return place(0.22 * (hits - 1) + 0.14, [(0.22 * k, spin) for k in range(hits)])
+
+
+def darts_tell1_hits(hits):
+    jingle = cut(read_wav("sfx_darts_tell1.wav"), 0.0, 0.2)
+    return place(0.27 * (hits - 1) + 0.21, [(0.27 * k, jingle) for k in range(hits)])
+
+
+COUNT_CLIPS = {
+    "sfx_saber_tell1_n2_ph.wav": lambda: saber_tell1_hits(2),
+    "sfx_saber_tell1_n3_ph.wav": lambda: saber_tell1_hits(3),
+    "sfx_spear_tell1_n1_ph.wav": lambda: spear_tell1_hits(1),
+    "sfx_spear_tell1_n2_ph.wav": lambda: spear_tell1_hits(2),
+    "sfx_darts_tell1_n2_ph.wav": lambda: darts_tell1_hits(2),
+    "sfx_darts_tell1_n3_ph.wav": lambda: darts_tell1_hits(3),
+}
+
+
+def write_wav_48k(name, samples):
+    path = os.path.join(OUT_DIR, name)
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(COUNT_RATE)
+        w.writeframes(b"".join(struct.pack("<h", int(max(-1.0, min(1.0, s)) * 32767)) for s in samples))
+    print(f"wrote {path}  ({len(samples) / COUNT_RATE:.3f} s)")
+
+
 def main():
     for name, make in CLIPS.items():
         write_wav(name, make())
+    for name, make in COUNT_CLIPS.items():
+        write_wav_48k(name, make())
 
 
 if __name__ == "__main__":

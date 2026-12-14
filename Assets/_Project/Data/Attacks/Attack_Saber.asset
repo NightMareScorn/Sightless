@@ -19,6 +19,13 @@ MonoBehaviour:
   tell1Clips:
   - {fileID: 8300000, guid: 908016b601a427442ba9a5cf1375abfd, type: 3}
   - {fileID: 8300000, guid: 5f60130f5349fbf4fa605ea393d23239, type: 3}
+  tell1ByHits:
+  - hits: 2
+    clips:
+    - {fileID: 8300000, guid: 53bd13455b7f0434ca191c3ad6c2e7d0, type: 3}
+  - hits: 3
+    clips:
+    - {fileID: 8300000, guid: 856200d032d3def4ba047ab8f5315fcb, type: 3}
   tell2Clips:
   - {fileID: 8300000, guid: 1d3163225ac21db4892d226cbe09e238, type: 3}
   - {fileID: 8300000, guid: ed69962135dcbc1499ab6ee04d37173b, type: 3}

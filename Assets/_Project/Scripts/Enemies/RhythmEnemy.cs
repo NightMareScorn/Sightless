@@ -410,7 +410,8 @@ namespace Sightless.Enemies
             Vector2 offset = player != null ? (Vector2)(transform.position - player.position) : Vector2.right;
             AudioCueScheduler scheduler = combat.Scheduler;
             if (scheduler != null)
-                _previewCue = scheduler.Schedule(VariantPicker.Pick(attack.Tell1Clips, ref _lastTell1, (float)_rng.NextDouble()),
+                _previewCue = scheduler.Schedule( // the one-hit Tell 1 (DEV-28: "each turn is a thrust")
+                    VariantPicker.Pick(attack.Tell1ClipsFor(1), ref _lastTell1, (float)_rng.NextDouble()),
                     startTime, TellMix(offset));
             _previewStart = startTime;
             Debug.Log($"[{GetType().Name}] {name}: Tell 1 preview at {startTime - Now:0.00} s (no attack).", this);
@@ -626,8 +627,9 @@ namespace Sightless.Enemies
             var cues = new AttackCues { IsLastHit = p.IsLastHit };
             if (scheduler != null)
             {
-                if (p.PlaysTell1)
-                    cues.Tell1 = scheduler.Schedule(VariantPicker.Pick(attack.Tell1Clips, ref _lastTell1, (float)_rng.NextDouble()),
+                if (p.PlaysTell1) // DEV-28: the Tell 1 of a combo tells how many hits come
+                    cues.Tell1 = scheduler.Schedule(
+                        VariantPicker.Pick(attack.Tell1ClipsFor(p.ComboHits), ref _lastTell1, (float)_rng.NextDouble()),
                         p.ActiveTime - lead, TellMix(offset));
                 cues.Tell2 = scheduler.Schedule(VariantPicker.Pick(attack.Tell2Clips, ref _lastTell2, (float)_rng.NextDouble()),
                     p.ActiveTime - attack.Tell2OffsetSeconds, TellMix(offset));
