@@ -43,8 +43,9 @@ namespace Sightless.Tests.Enemies
             var profile = Load<EnemyCombatProfile>(ENEMIES + file);
             Assert.AreEqual(health, profile.MaxHealth);
             Assert.IsFalse(profile.Windows.GuardsOutsideWindows);
-            Assert.IsTrue(profile.Windows.PerfectCutsCombo);
-            Assert.AreEqual(1f, profile.Windows.MidComboStaggerSeconds, EPS);
+            // DEV-28: a Perfect before the last hit only blocks (no Stagger, the combo goes on).
+            Assert.IsFalse(profile.Windows.PerfectCutsCombo);
+            Assert.AreEqual(0f, profile.Windows.MidComboStaggerSeconds, EPS);
             Assert.AreEqual(1f, profile.Windows.LastHitStaggerSeconds, EPS);
             Assert.AreEqual(0.6f, profile.Windows.OpeningSeconds, EPS);
         }
@@ -64,27 +65,27 @@ namespace Sightless.Tests.Enemies
         }
 
         [Test]
-        public void Spear_IsADodgeFacingEitherWay_WithItsOwnSounds()
+        public void Spear_IsAParryFacingTheSpearman_WithTheSharedParrySounds()
         {
             var spear = Load<AttackDefinition>(ATTACKS + "Attack_Spear.asset");
 
-            Assert.AreEqual(CombatResponse.Dodge, spear.CorrectResponse);
-            Assert.IsFalse(spear.RequiresFacing);
+            Assert.AreEqual(CombatResponse.Parry, spear.CorrectResponse, "DEV-28: only the Parry answers an ordinary attack");
+            Assert.IsTrue(spear.RequiresFacing, "DEV-28 Q1");
             Assert.AreEqual(1f, spear.LeadTimeSeconds, EPS);
             Assert.AreEqual(0.150f, spear.Tell2OffsetSeconds, EPS);
             Assert.AreEqual(0.03f, spear.PitchVariation, EPS);
             AssertClips(spear.Tell1Clips, "sfx_spear_tell1_a", "sfx_spear_tell1_b");
             AssertClips(spear.Tell2Clips, "sfx_spear_tell2_a", "sfx_spear_tell2_b");
-            AssertClips(spear.PerfectResultClips, "sfx_dodge_spear");
-            AssertClips(spear.PartialResultClips, "sfx_dodge_spear");
+            Assert.AreEqual(0, spear.PerfectResultClips.Count, "DEV-28 Q10: the shared keng");
+            Assert.AreEqual(0, spear.PartialResultClips.Count);
         }
 
         [Test]
-        public void Darts_IsAStrikeFacingTheThrower_WithNoPitchVariation()
+        public void Darts_IsAParryFacingTheThrower_WithNoPitchVariation()
         {
             var darts = Load<AttackDefinition>(ATTACKS + "Attack_Darts.asset");
 
-            Assert.AreEqual(CombatResponse.Strike, darts.CorrectResponse);
+            Assert.AreEqual(CombatResponse.Parry, darts.CorrectResponse);
             Assert.IsTrue(darts.RequiresFacing);
             Assert.AreEqual(1f, darts.LeadTimeSeconds, EPS);
             Assert.AreEqual(0.112f, darts.Tell2OffsetSeconds, EPS);
@@ -115,18 +116,17 @@ namespace Sightless.Tests.Enemies
             Assert.AreEqual(0, saber.PartialResultClips.Count);
         }
 
-        [Test]
-        public void SaberRhythm_IsTwoSlashesHalfASecondApart()
+        // DEV-28 (GDD 3.2, 5.6): Saber 1–3 slashes 0.5 s apart, Spearman 1–2 thrusts 0.6 s, Dart Thrower 1–3 throws 0.6 s.
+        [TestCase("Rhythm_SaberBandit.asset", 1, 3, 0.5f)]
+        [TestCase("Rhythm_Spearman.asset", 1, 2, 0.6f)]
+        [TestCase("Rhythm_DartThrower.asset", 1, 3, 0.6f)]
+        public void Rhythm_HasItsRangeOfHits_AndItsGap(string asset, int min, int max, float gap)
         {
-            var rhythm = Load<EnemyRhythm>(ATTACKS + "Rhythm_SaberBandit.asset");
-            Assert.AreEqual(2, rhythm.SlashesPerCombo);
-            Assert.AreEqual(0.5f, rhythm.GapAfter(0), EPS);
-        }
-
-        [Test]
-        public void SpearRhythm_IsASingleThrust()
-        {
-            Assert.AreEqual(1, Load<EnemyRhythm>(ATTACKS + "Rhythm_Spearman.asset").SlashesPerCombo);
+            var rhythm = Load<EnemyRhythm>(ATTACKS + asset);
+            Assert.AreEqual(min, rhythm.MinHits);
+            Assert.AreEqual(max, rhythm.MaxHits);
+            Assert.AreEqual(gap, rhythm.HitGapSeconds, EPS);
+            Assert.IsEmpty(rhythm.HitPattern, "random, not a fixed pattern");
         }
 
         // ---------- GDD v2.2 5.6 checks with the real data ----------

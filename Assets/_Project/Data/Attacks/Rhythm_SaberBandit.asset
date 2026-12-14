@@ -13,7 +13,9 @@ MonoBehaviour:
   m_Name: Rhythm_SaberBandit
   m_EditorClassIdentifier: Sightless.Runtime::Sightless.Enemies.EnemyRhythm
   firstActiveDelaySeconds: 2
-  slashGapsSeconds:
-  - 0.5
+  minHits: 1
+  maxHits: 3
+  hitPattern: []
+  hitGapSeconds: 0.5
   comboIntervalSeconds: 4
   scheduleAheadSeconds: 0.1

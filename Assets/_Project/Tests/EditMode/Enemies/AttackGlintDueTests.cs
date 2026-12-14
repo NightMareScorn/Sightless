@@ -12,7 +12,7 @@ namespace Sightless.Tests.Enemies
     /// <summary>
     /// DEV-27 (user decision Q2): <see cref="CombatDirector.AttackGlintDue"/> is raised at T − 0.25 s for every attack of
     /// every enemy, in the first frame at or after it (at most one frame late), whatever the attack's Tell 2 sound offset;
-    /// once per hit of a combo; never for an attack cancelled before it; still for one cancelled in the very frame its glint
+    /// DEV-28: only on the first hit of a combo; never for an attack cancelled before it; still for one cancelled in the very frame its glint
     /// came, before the enemy's Update announced it (Q9).
     /// </summary>
     public class AttackGlintDueTests
@@ -25,6 +25,7 @@ namespace Sightless.Tests.Enemies
         private FakeClock _clock;
         private CombatDirector _director;
         private RhythmEnemy _enemy;
+        private EnemyRhythm _rhythm; // a known number of hits (DEV-28), or null for the real asset
         private readonly List<(AttackGlintInfo info, double raisedAt)> _glints = new List<(AttackGlintInfo, double)>();
 
         [TearDown]
@@ -33,6 +34,8 @@ namespace Sightless.Tests.Enemies
             foreach (GameObject go in _objects) Object.DestroyImmediate(go);
             _objects.Clear();
             _glints.Clear();
+            if (_rhythm != null) Object.DestroyImmediate(_rhythm);
+            _rhythm = null;
         }
 
         [TestCase(typeof(SaberBandit), "Saber", "SaberBandit", "SaberBandit", -1.8f)]
@@ -63,36 +66,39 @@ namespace Sightless.Tests.Enemies
                 Assert.AreNotEqual(a.ActiveTime - _enemy.Attack.Tell2OffsetSeconds, info.GlintTime, "not tied to Tell 2");
         }
 
-        [Test]
-        public void SaberCombo_GlintsOncePerHit()
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(3)]
+        public void SaberCombo_GlintsOnlyOnItsFirstHit(int hits)
         {
+            // Arrange
+            _rhythm = TestRhythms.Pattern(null, 0.5f, hits);
             BuildSaber();
             RunUntilPlanned();
-            Assert.AreEqual(2, _enemy.LiveAttackCount, "the Saber combo has two hits");
-            double t1 = LiveAttack(0).ActiveTime, t2 = LiveAttack(1).ActiveTime;
+            Assert.AreEqual(hits, _enemy.LiveAttackCount);
+            double t1 = LiveAttack(0).ActiveTime, tLast = LiveAttack(hits - 1).ActiveTime;
 
-            while (_clock.Now < t2 + 0.1) Frame();
+            // Act
+            while (_clock.Now < tLast + 0.1) Frame();
 
-            Assert.AreEqual(2, _glints.Count);
+            // Assert
+            Assert.AreEqual(1, _glints.Count, "the eye says when the combo starts");
             Assert.AreEqual(t1 - LEAD, _glints[0].info.GlintTime, 1e-9);
-            Assert.AreEqual(t2 - LEAD, _glints[1].info.GlintTime, 1e-9);
-            Assert.IsFalse(_glints[0].info.IsLastHit);
-            Assert.IsTrue(_glints[1].info.IsLastHit);
+            Assert.AreEqual(hits == 1, _glints[0].info.IsLastHit);
         }
 
-        [Test]
-        public void PerfectCutsTheCombo_SecondHitNeverGlints()
+        [TestCase(1)]
+        [TestCase(3)]
+        public void LastPlannedActiveTime_IsTheTOfTheLastHitActuallyPlanned(int hits)
         {
+            _rhythm = TestRhythms.Pattern(null, 0.5f, hits);
             BuildSaber();
+
             RunUntilPlanned();
-            double t1 = LiveAttack(0).ActiveTime, t2 = LiveAttack(1).ActiveTime;
-            while (_clock.Now < t1) Frame();
-            Assert.AreEqual(1, _glints.Count, "the first hit glinted");
 
-            BeginStagger(_clock.Now, isLastHit: false); // what a Perfect on hit 1 does
-            while (_clock.Now < t2 + 0.5) Frame();
-
-            Assert.AreEqual(1, _glints.Count, "the cut hit never glints");
+            Assert.AreEqual(LiveAttack(hits - 1).ActiveTime, _enemy.LastPlannedActiveTime, 1e-9);
+            Assert.AreEqual(hits, LiveAttack(0).ComboHits);
+            Assert.AreEqual(hits - 1, LiveAttack(hits - 1).HitIndex);
         }
 
         [Test]
@@ -187,7 +193,7 @@ namespace Sightless.Tests.Enemies
             _director.AttackGlintDue += i => _glints.Add((i, _clock.Now));
             _enemy = (RhythmEnemy)Make(type.Name, x).AddComponent(type);
             Assign(_enemy, "attack", Load<AttackDefinition>($"Attacks/Attack_{attack}.asset"));
-            Assign(_enemy, "rhythm", Load<EnemyRhythm>($"Attacks/Rhythm_{rhythm}.asset"));
+            Assign(_enemy, "rhythm", _rhythm != null ? _rhythm : Load<EnemyRhythm>($"Attacks/Rhythm_{rhythm}.asset"));
             Assign(_enemy, "profile", Load<EnemyCombatProfile>($"Enemies/Enemy_{profile}.asset"));
             Assign(_enemy, "combat", _director);
             Call(_enemy, "Awake");

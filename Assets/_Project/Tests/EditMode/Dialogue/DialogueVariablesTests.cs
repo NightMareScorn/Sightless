@@ -15,11 +15,17 @@ namespace Sightless.Tests.Dialogue
         {
             var v = new DialogueVocabulary { Left = "left", Right = "right" };
             v.Weapons.Add(new DialogueVocabulary.WeaponWords
-                { response = CombatResponse.Parry, weapon = "Saber", cue = "blade leaving the sheath" });
+            {
+                attackName = "Saber", weapon = "Saber", cue = "blade leaving the sheath",
+                hitsWords = new[] { "one slash", "two slashes", "three slashes" },
+            });
             v.Weapons.Add(new DialogueVocabulary.WeaponWords
-                { response = CombatResponse.Dodge, weapon = "Spear", cue = "spinning spear" });
+                { attackName = "Spear", weapon = "Spear", cue = "spinning spear", hitsWords = new[] { "one thrust", "two thrusts" } });
             v.Weapons.Add(new DialogueVocabulary.WeaponWords
-                { response = CombatResponse.Strike, weapon = "Darts", cue = "jingling darts" });
+            {
+                attackName = "Darts", weapon = "Darts", cue = "jingling darts",
+                hitsWords = new[] { "one throw", "two throws", "three throws" },
+            });
             return v;
         }
 
@@ -61,12 +67,12 @@ namespace Sightless.Tests.Dialogue
             LogAssert.NoUnexpectedReceived();
         }
 
-        [TestCase(CombatResponse.Parry, "The Saber keeps finding you. Listen for the blade leaving the sheath.")]
-        [TestCase(CombatResponse.Dodge, "The Spear keeps finding you. Listen for the spinning spear.")]
-        [TestCase(CombatResponse.Strike, "The Darts keeps finding you. Listen for the jingling darts.")]
-        public void ForAttack_CueFollowsWeapon(CombatResponse response, string expected)
+        [TestCase("Saber", "The Saber keeps finding you. Listen for the blade leaving the sheath.")]
+        [TestCase("Spear", "The Spear keeps finding you. Listen for the spinning spear.")]
+        [TestCase("Darts", "The Darts keeps finding you. Listen for the jingling darts.")]
+        public void ForAttack_CueFollowsWeapon(string attackName, string expected)
         {
-            Dictionary<string, string> values = DialogueVariables.ForAttack(response, CombatSide.Left, Vocabulary());
+            Dictionary<string, string> values = DialogueVariables.ForAttack(attackName, CombatSide.Left, 1, Vocabulary());
             string s = DialogueVariables.Fill("The {weapon} keeps finding you. Listen for the {cue}.", values,
                 out List<string> missing);
             Assert.AreEqual(expected, s);
@@ -76,14 +82,56 @@ namespace Sightless.Tests.Dialogue
         [Test]
         public void ForAttack_SideWord()
         {
-            Assert.AreEqual("right", DialogueVariables.ForAttack(CombatResponse.Parry, CombatSide.Right, Vocabulary())["side"]);
-            Assert.AreEqual("left", DialogueVariables.ForAttack(CombatResponse.Parry, CombatSide.Left, Vocabulary())["side"]);
+            Assert.AreEqual("right", DialogueVariables.ForAttack("Saber", CombatSide.Right, 1, Vocabulary())["side"]);
+            Assert.AreEqual("left", DialogueVariables.ForAttack("Saber", CombatSide.Left, 1, Vocabulary())["side"]);
+        }
+
+        [TestCase("Spear", CombatSide.Right, 2, "{weapon}, {hits} — from the {side}!", "Spear, two thrusts — from the right!")]
+        [TestCase("Saber", CombatSide.Left, 3, "{weapon}, {hits} — from the {side}!", "Saber, three slashes — from the left!")]
+        [TestCase("Darts", CombatSide.Left, 2, "Darts, {hits} — from above, {side}!", "Darts, two throws — from above, left!")]
+        public void ForAttack_HitsWords_FillTheComboReminder(string attackName, CombatSide side, int hits, string template,
+            string expected)
+        {
+            // Arrange
+            Dictionary<string, string> values = DialogueVariables.ForAttack(attackName, side, hits, Vocabulary());
+
+            // Act
+            string s = DialogueVariables.Fill(template, values, out List<string> missing);
+
+            // Assert
+            Assert.AreEqual(expected, s);
+            CollectionAssert.IsEmpty(missing);
+        }
+
+        [TestCase(0)]
+        [TestCase(3)]
+        public void ForAttack_HitsOutOfItsWords_LeavesHitsOut(int hits)
+        {
+            Assert.IsFalse(DialogueVariables.ForAttack("Spear", CombatSide.Left, hits, Vocabulary()).ContainsKey("hits"));
+        }
+
+        [Test]
+        public void ForAttack_SameResponseDifferentAttacks_DifferentWords()
+        {
+            Assert.AreEqual("Saber", DialogueVariables.ForAttack("Saber", CombatSide.Left, 1, Vocabulary())["weapon"]);
+            Assert.AreEqual("Darts", DialogueVariables.ForAttack("Darts", CombatSide.Left, 1, Vocabulary())["weapon"]);
+        }
+
+        [TestCase("Saber", 1, "S2-01")]
+        [TestCase("Spear", 1, "S2-01")]
+        [TestCase("Darts", 1, "S2-02")]
+        [TestCase("Saber", 3, "S2-03")]
+        [TestCase("Spear", 2, "S2-03")]
+        [TestCase("Darts", 2, "S2-04")]
+        public void HitCallId_OneHitOrACombo(string attackName, int hits, string expected)
+        {
+            Assert.AreEqual(expected, DialogueSandboxKeys.HitCallId(attackName, hits));
         }
 
         [Test]
         public void ForAttack_NoVocabulary_EmptyNotNull()
         {
-            CollectionAssert.IsEmpty(DialogueVariables.ForAttack(CombatResponse.Parry, CombatSide.Left, null));
+            CollectionAssert.IsEmpty(DialogueVariables.ForAttack("Saber", CombatSide.Left, 1, null));
         }
     }
 }

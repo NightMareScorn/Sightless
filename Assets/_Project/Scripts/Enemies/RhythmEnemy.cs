@@ -13,8 +13,9 @@ namespace Sightless.Enemies
     /// with PlayScheduled (GDD 3.1, tech doc §2.1), panned and attenuated by its offset from the player
     /// (GDD 3.3), and registers each hit with the <see cref="CombatResolver"/>.
     /// <para>
-    /// Answers (GDD 2.5, GD-09): Perfect → Stagger (1.0 s) and the rest of the combo is dropped, the first Strike
-    /// into it is a Counter; Partial or a successful dodge of the last hit → Opening (0.6 s); Hit → nothing
+    /// Answers (GDD 2.4, 2.5, GD-09, DEV-28): Perfect on the last hit → Stagger (1.0 s), the first Strike into it is a
+    /// Counter; Perfect on an earlier hit → blocked only (the "keng"), no Stagger, the combo goes on; Partial or a successful
+    /// dodge of the last hit → Opening (0.6 s); Hit → nothing
     /// opens (the damage to the player is raised by <see cref="CombatDirector.PlayerHit"/>, DEV-08). A Strike outside a window
     /// deals normal damage (GDD v2.2; guarded only when the profile says so, the boss rule) and never interrupts, slows or
     /// reschedules anything: not the attack coming, not the next combo, not the turns. At 0 health the enemy dies inside that damage call (DEV-07 V1): it cancels its pending attacks and
@@ -125,6 +126,8 @@ namespace Sightless.Enemies
         public AttackDefinition Attack => attack;
         /// <summary>Health and damage windows.</summary>
         public EnemyCombatProfile Profile => profile;
+        /// <summary>When this enemy attacks and how many hits each combo has (DEV-28).</summary>
+        public EnemyRhythm Rhythm => rhythm;
         /// <summary>Health (valid after Start).</summary>
         public EnemyHealth Health => _health;
         /// <summary>Damage windows (valid after Start).</summary>
@@ -144,7 +147,7 @@ namespace Sightless.Enemies
 
         /// <summary>
         /// The way the body faces (1 right, −1 left): the side of the attack coming while one is live, otherwise toward the
-        /// player. The Spearman keeps its own rule (its back to the player during a Stagger).
+        /// player.
         /// </summary>
         public virtual int FacingDirection
         {
@@ -158,7 +161,7 @@ namespace Sightless.Enemies
 
         /// <summary>
         /// The way to face when no attack is coming (1 right, −1 left), set every frame by the enemy's AI (DEV-25: the way it
-        /// walks on patrol); 0 = toward the player. An attack coming, and the Spearman's Stagger, still decide first.
+        /// walks on patrol); 0 = toward the player. An attack coming still decides first.
         /// </summary>
         public int FacingOverride { get; set; }
 
@@ -284,7 +287,7 @@ namespace Sightless.Enemies
         /// <inheritdoc />
         public virtual ReachReport ReachAt(IncomingAttack a, float playerX)
         {
-            if (combat == null || combat.Player == null) return new ReachReport(0f, attack.ReachUnits, false, true, false);
+            if (combat == null || combat.Player == null) return new ReachReport(0f, attack.ReachUnits, false, true);
             int facing = a != null && _attackFacing.TryGetValue(a, out int f) ? f : (playerX < transform.position.x ? -1 : 1);
             float aimX = a != null && _aimX.TryGetValue(a, out float x) ? x : playerX;
             return AttackReach.Report(attack.ReachShape, attack.ReachUnits, transform.position.x, facing,
@@ -407,7 +410,8 @@ namespace Sightless.Enemies
             Vector2 offset = player != null ? (Vector2)(transform.position - player.position) : Vector2.right;
             AudioCueScheduler scheduler = combat.Scheduler;
             if (scheduler != null)
-                _previewCue = scheduler.Schedule(VariantPicker.Pick(attack.Tell1Clips, ref _lastTell1, (float)_rng.NextDouble()),
+                _previewCue = scheduler.Schedule( // the one-hit Tell 1 (DEV-28: "each turn is a thrust")
+                    VariantPicker.Pick(attack.Tell1ClipsFor(1), ref _lastTell1, (float)_rng.NextDouble()),
                     startTime, TellMix(offset));
             _previewStart = startTime;
             Debug.Log($"[{GetType().Name}] {name}: Tell 1 preview at {startTime - Now:0.00} s (no attack).", this);
@@ -433,8 +437,9 @@ namespace Sightless.Enemies
 
         private void StartRhythm()
         {
-            _planner = new ComboPlanner(rhythm.GapsSeconds(), rhythm.ComboIntervalSeconds, LeadTimeSeconds,
-                rhythm.ScheduleAheadSeconds);
+            // Hits per combo (DEV-28): seeded with the name, so the same enemy plays the same sequence on every run.
+            _planner = new ComboPlanner(rhythm.CreatePicker(HitCountPicker.StableSeed(name)), rhythm.HitGapSeconds,
+                rhythm.ComboIntervalSeconds, LeadTimeSeconds, rhythm.ScheduleAheadSeconds);
             _planner.Start(Now + rhythm.FirstActiveDelaySeconds + phaseOffsetSeconds);
         }
 
@@ -592,14 +597,18 @@ namespace Sightless.Enemies
             foreach (AttackGlintInfo info in _glintsDue) combat.ReportAttackGlint(info);
         }
 
-        /// <summary>A thrown attack is aimed at where the player stands at its Tell 1 (T2).</summary>
+        /// <summary>
+        /// A thrown attack is aimed at where the player stands at its Tell 1 (T2); a later throw of the same combo when the
+        /// throw before it lands (DEV-28 Q3).
+        /// </summary>
         private void CaptureAimPoints(double now)
         {
             if (attack.ReachShape != AttackReachShape.AroundAimPoint) return;
             for (int i = 0; i < _live.Count; i++)
             {
                 IncomingAttack a = _live.AttackAt(i);
-                if (!_aimX.ContainsKey(a) && now >= AttackReach.AimTime(a.ActiveTime, a.LeadTime))
+                if (!_aimX.ContainsKey(a)
+                    && now >= AttackReach.AimTime(a.ActiveTime, a.LeadTime, a.HitIndex, rhythm.HitGapSeconds))
                     _aimX[a] = PlayerCenterX;
             }
         }
@@ -618,8 +627,9 @@ namespace Sightless.Enemies
             var cues = new AttackCues { IsLastHit = p.IsLastHit };
             if (scheduler != null)
             {
-                if (p.PlaysTell1)
-                    cues.Tell1 = scheduler.Schedule(VariantPicker.Pick(attack.Tell1Clips, ref _lastTell1, (float)_rng.NextDouble()),
+                if (p.PlaysTell1) // DEV-28: the Tell 1 of a combo tells how many hits come
+                    cues.Tell1 = scheduler.Schedule(
+                        VariantPicker.Pick(attack.Tell1ClipsFor(p.ComboHits), ref _lastTell1, (float)_rng.NextDouble()),
                         p.ActiveTime - lead, TellMix(offset));
                 cues.Tell2 = scheduler.Schedule(VariantPicker.Pick(attack.Tell2Clips, ref _lastTell2, (float)_rng.NextDouble()),
                     p.ActiveTime - attack.Tell2OffsetSeconds, TellMix(offset));
@@ -629,12 +639,16 @@ namespace Sightless.Enemies
                 double tell1Start = cues.Tell1.IsValid ? cues.Tell1.StartTime : p.ActiveTime - lead;
                 cues.Tell1Key = _tell1s.Add(tell1Start, new Tell1Info(this, attack.ToSpec(), side, tell1Start));
             }
-            double glint = p.ActiveTime - GlintLeadSeconds;
-            cues.GlintKey = _glints.Add(glint, new AttackGlintInfo(this, attack.ToSpec(), side, glint, p.ActiveTime, p.IsLastHit));
+            if (p.Index == 0) // DEV-28: the eye says when the combo starts, only on its first hit
+            {
+                double glint = p.ActiveTime - GlintLeadSeconds;
+                cues.GlintKey = _glints.Add(glint,
+                    new AttackGlintInfo(this, attack.ToSpec(), side, glint, p.ActiveTime, p.IsLastHit));
+            }
             int facing = -(int)side; // toward the player, fixed for this attack
             IncomingAttack registered = null;
             registered = combat.Resolver.RegisterAttack(attack.ToSpec(), side, p.ActiveTime, p.LeadFromTell1, this,
-                () => IsInReachAt(registered, PlayerCenterX));
+                () => IsInReachAt(registered, PlayerCenterX), p.ComboHits, p.Index);
             _attackFacing[registered] = facing;
             _live.Add(registered, cues);
         }
@@ -728,6 +742,12 @@ namespace Sightless.Enemies
         {
             if (!IsAlive) return;
             PerfectReaction reaction = _vulnerability.OnPerfect(t, isLastHit);
+            if (!reaction.Staggers)
+            {
+                // DEV-28: a Perfect before the last hit only blocks; no Stagger sound, the turn is kept, the combo goes on.
+                Debug.Log($"[{GetType().Name}] {name}: Perfect on a hit before the last, blocked, the combo goes on.", this);
+                return;
+            }
             bool interrupted = (reaction.CutsCombo || isLastHit) && CancelLive();
             _planner.OnStagger(t + reaction.StaggerSeconds, interrupted);
             AttackTokenScheduler turns = combat.AttackTurns;

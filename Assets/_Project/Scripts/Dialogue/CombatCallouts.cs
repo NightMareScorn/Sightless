@@ -7,8 +7,9 @@ namespace Sightless.Dialogue
 {
     /// <summary>
     /// The Elder's weapon CALLs (GDD 5.2; DEV-06 spec D): after every Tell 1 (<see cref="CombatDirector.Tell1Started"/>,
-    /// raised when it sounds) the CALL for that weapon plays, before Tell 2. Weapons are matched by their correct response
-    /// (Parry = Saber → P2-03 "Saber!", Dodge = Spear → P4-03, Strike = Darts → P5-03; ids in data). Switch the component
+    /// raised when it sounds) the CALL for that weapon plays, before Tell 2. Weapons are matched by the attack's name
+    /// (Saber → P2-03 "Saber!", Spear → P4-03, Darts → P5-03; ids in data): since DEV-28 all three are answered by Parry,
+    /// so the response cannot tell them apart. Switch the component
     /// on or off to start or stop the calls (the sandbox's "Elder mode"; the Prologue later).
     /// </summary>
     [DisallowMultipleComponent]
@@ -18,8 +19,8 @@ namespace Sightless.Dialogue
         [Serializable]
         public struct Callout
         {
-            /// <summary>The response that answers the weapon.</summary>
-            public CombatResponse response;
+            /// <summary>The attack (its <see cref="AttackSpec.Name"/>, e.g. "Spear").</summary>
+            public string attackName;
             /// <summary>The dialogue id of its CALL.</summary>
             public string lineId;
         }
@@ -28,9 +29,9 @@ namespace Sightless.Dialogue
         [SerializeField] private DialogueRunner runner;
         [SerializeField] private List<Callout> callouts = new List<Callout>
         {
-            new Callout { response = CombatResponse.Parry, lineId = "P2-03" },
-            new Callout { response = CombatResponse.Dodge, lineId = "P4-03" },
-            new Callout { response = CombatResponse.Strike, lineId = "P5-03" },
+            new Callout { attackName = "Saber", lineId = "P2-03" },
+            new Callout { attackName = "Spear", lineId = "P4-03" },
+            new Callout { attackName = "Darts", lineId = "P5-03" },
         };
 
         /// <summary>The last Tell 1 called out (readout).</summary>
@@ -38,11 +39,12 @@ namespace Sightless.Dialogue
         /// <summary>The id of the last CALL played.</summary>
         public string LastLineId { get; private set; }
 
-        /// <summary>The CALL id for a weapon answered by <paramref name="response"/>, or null.</summary>
-        public string IdFor(CombatResponse response)
+        /// <summary>The CALL id for the attack named <paramref name="attackName"/>, or null.</summary>
+        public string IdFor(string attackName)
         {
+            if (string.IsNullOrEmpty(attackName)) return null;
             foreach (Callout c in callouts)
-                if (c.response == response && !string.IsNullOrEmpty(c.lineId)) return c.lineId;
+                if (c.attackName == attackName && !string.IsNullOrEmpty(c.lineId)) return c.lineId;
             return null;
         }
 
@@ -59,12 +61,12 @@ namespace Sightless.Dialogue
         /// <summary>Plays the CALL for <paramref name="info"/> (Tell1Started; tests call it directly).</summary>
         public void OnTell1(Tell1Info info)
         {
-            string id = IdFor(info.Spec.CorrectResponse);
+            string id = IdFor(info.Spec.Name);
             if (id == null || runner == null) return;
             LastTell1 = info;
             LastLineId = id;
             Dictionary<string, string> values = runner.Database != null
-                ? DialogueVariables.ForAttack(info.Spec.CorrectResponse, info.Side, runner.Database.Vocabulary)
+                ? DialogueVariables.ForAttack(info.Spec.Name, info.Side, 1, runner.Database.Vocabulary)
                 : null;
             runner.PlayCall(id, values);
         }

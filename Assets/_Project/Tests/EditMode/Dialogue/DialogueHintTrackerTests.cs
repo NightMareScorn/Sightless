@@ -17,8 +17,9 @@ namespace Sightless.Tests.Dialogue
 
         private static readonly DialogueLine SABER_CALL = new DialogueLine("P2-03", DialogueSpeakerId.Elder, DialogueMode.Call,
             "Saber!", false, new DialogueHint(HintAction.Parry, HintCondition.Hits, 2));
-        private static readonly DialogueLine SPEAR_CALL = new DialogueLine("P4-03", DialogueSpeakerId.Elder, DialogueMode.Call,
-            "Spear!", false, new DialogueHint(HintAction.Dodge, HintCondition.Hits, 2));
+        // DEV-28: ordinary weapons are all Parry; a Dodge hint is for a boss's dangerous attack (a made-up line here).
+        private static readonly DialogueLine DANGER_CALL = new DialogueLine("X-01", DialogueSpeakerId.Elder, DialogueMode.Call,
+            "Roll!", false, new DialogueHint(HintAction.Dodge, HintCondition.Hits, 2));
         private static readonly DialogueLine JUMP_LINE = new DialogueLine("P1-02", DialogueSpeakerId.Elder, DialogueMode.Talk,
             "To the gate! Over the cart!", true, new DialogueHint(HintAction.Jump, HintCondition.Idle, 20));
         private static readonly DialogueLine TAP_LINE = new DialogueLine("L0-04", DialogueSpeakerId.Master, DialogueMode.Talk,
@@ -53,7 +54,7 @@ namespace Sightless.Tests.Dialogue
             h.OnPlayerHit(CombatResponse.Dodge);
             h.OnPlayerHit(CombatResponse.Dodge);
             Assert.IsFalse(h.ShowsIcon(SABER_CALL));
-            Assert.IsTrue(h.ShowsIcon(SPEAR_CALL));
+            Assert.IsTrue(h.ShowsIcon(DANGER_CALL));
             Assert.AreEqual(0, h.HitsOf(HintAction.Parry));
         }
 

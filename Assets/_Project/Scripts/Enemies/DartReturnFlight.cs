@@ -14,7 +14,7 @@ namespace Sightless.Enemies
     }
 
     /// <summary>
-    /// The darts cut back at the Dart Thrower after a Perfect Strike (GDD 2.3, 3.5; DEV-07 spec E). Plain C# on the
+    /// The darts cut back at the Dart Thrower after a Perfect Parry (GDD 2.3, 3.5; DEV-07 spec E, DEV-28). Plain C# on the
     /// dsp timeline: the darts leave <see cref="LaunchDelaySeconds"/> after the Perfect (user decision Q9: 0.1 s,
     /// after the peak of <c>sfx_darts_cut_b</c>) and arrive after distance / speed, the distance being measured
     /// when the Perfect lands (user decision Q10: deterministic even if the thrower moves). Cancel it when the

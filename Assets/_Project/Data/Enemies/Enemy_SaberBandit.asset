@@ -14,8 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Sightless.Runtime::Sightless.Enemies.EnemyCombatProfile
   maxHealth: 70
   windows:
-    perfectCutsCombo: 1
-    midComboStaggerSeconds: 1
+    perfectCutsCombo: 0
+    midComboStaggerSeconds: 0
     lastHitStaggerSeconds: 1
     openingSeconds: 0.6
     guardsOutsideWindows: 0

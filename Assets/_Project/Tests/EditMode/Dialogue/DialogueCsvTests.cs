@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Sightless.Tests.Dialogue
 {
     /// <summary>
-    /// DEV-06 spec A: the committed table reads whole (77 lines with LD-01's P0-02 and P7-05, ids unique, speakers / modes valid, every hint parses,
+    /// DEV-06 spec A: the committed table reads whole (79 lines with LD-01's P0-02 and P7-05 and DEV-28's S2-03 and S2-04, ids unique, speakers / modes valid, every hint parses,
     /// every CHOICE but S1-01 has two labels) and the CSV reader handles quotes, commas, BOM and CRLF.
     /// </summary>
     public class DialogueCsvTests
@@ -30,7 +30,7 @@ namespace Sightless.Tests.Dialogue
         {
             List<DialogueLine> lines = LoadTable(out List<string> errors);
             CollectionAssert.IsEmpty(errors, string.Join("\n", errors));
-            Assert.AreEqual(77, lines.Count);
+            Assert.AreEqual(79, lines.Count);
         }
 
         [Test]
@@ -61,12 +61,12 @@ namespace Sightless.Tests.Dialogue
         public void Table_SpeakersAndModesCounted()
         {
             List<DialogueLine> lines = LoadTable(out _);
-            Assert.AreEqual(9, lines.Count(l => l.Speaker == DialogueSpeakerId.System));
+            Assert.AreEqual(11, lines.Count(l => l.Speaker == DialogueSpeakerId.System));
             Assert.AreEqual(33, lines.Count(l => l.Speaker == DialogueSpeakerId.Elder));
             Assert.AreEqual(35, lines.Count(l => l.Speaker == DialogueSpeakerId.Master));
             Assert.AreEqual(6, lines.Count(l => l.Mode == DialogueMode.Choice));
             Assert.AreEqual(7, lines.Count(l => l.Mode == DialogueMode.Teach));
-            Assert.AreEqual(16, lines.Count(l => l.Mode == DialogueMode.Call));
+            Assert.AreEqual(18, lines.Count(l => l.Mode == DialogueMode.Call));
             Assert.AreEqual(48, lines.Count(l => l.Mode == DialogueMode.Talk));
         }
 
@@ -75,8 +75,9 @@ namespace Sightless.Tests.Dialogue
         {
             List<DialogueLine> lines = LoadTable(out _);
             Assert.AreEqual(new DialogueHint(HintAction.Parry, HintCondition.Hits, 2), Line(lines, "P2-03").Hint);
-            Assert.AreEqual(new DialogueHint(HintAction.Dodge, HintCondition.Hits, 2), Line(lines, "P4-03").Hint);
-            Assert.AreEqual(new DialogueHint(HintAction.Strike, HintCondition.Hits, 2), Line(lines, "P5-03").Hint);
+            // DEV-28: the Spear and the Darts are answered by Parry too.
+            Assert.AreEqual(new DialogueHint(HintAction.Parry, HintCondition.Hits, 2), Line(lines, "P4-03").Hint);
+            Assert.AreEqual(new DialogueHint(HintAction.Parry, HintCondition.Hits, 2), Line(lines, "P5-03").Hint);
             Assert.AreEqual(new DialogueHint(HintAction.Jump, HintCondition.Idle, 20), Line(lines, "P1-02").Hint);
             Assert.AreEqual(new DialogueHint(HintAction.Tap, HintCondition.Idle, 10), Line(lines, "L0-04").Hint);
             Assert.AreEqual(new DialogueHint(HintAction.Tea, HintCondition.Wait, 3), Line(lines, "P7-02").Hint);
@@ -108,6 +109,14 @@ namespace Sightless.Tests.Dialogue
             Assert.AreEqual("That flute… The Sect Leader is here.", Line(lines, "P8-01").Text);
             Assert.AreEqual("{weapon} — from the {side}!", Line(lines, "S2-01").Text);
             Assert.AreEqual("Darts — from above, {side}!", Line(lines, "S2-02").Text);
+            Assert.AreEqual("{weapon}, {hits} — from the {side}!", Line(lines, "S2-03").Text);
+            Assert.AreEqual("Darts, {hits} — from above, {side}!", Line(lines, "S2-04").Text);
+            Assert.AreEqual("Hear the spear spin? Each turn is a thrust.", Line(lines, "P4-01").Text);
+            Assert.AreEqual("The spear turns before each thrust. Count, and meet them all!", Line(lines, "P4-02").Text);
+            Assert.AreEqual("He reels! Strike!", Line(lines, "P4-04").Text);
+            Assert.AreEqual("Darts, from above! Turn them back.", Line(lines, "P5-01").Text);
+            Assert.AreEqual("Meet them as they reach you.", Line(lines, "P5-02").Text);
+            Assert.AreEqual("His own darts! Good.", Line(lines, "P5-04").Text);
             Assert.AreEqual("Would you open your eyes, just a little?", Line(lines, "S3-01").Text);
         }
 

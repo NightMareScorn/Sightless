@@ -290,6 +290,37 @@ namespace Sightless.Tests.Prologue
             Assert.IsFalse(((GameObject)Field(director, "beam")).activeSelf);
         }
 
+        [TestCase("saber", "Rhythm_Prologue_Saber", 1, 1)]
+        [TestCase("spearman", "Rhythm_Prologue_Spearman", 1, 2)]
+        [TestCase("dartThrower", "Rhythm_Prologue_DartThrower", 1, 1)]
+        [TestCase("banditLeft", "Rhythm_Prologue_Bandits", 1, 2)]
+        [TestCase("banditRight", "Rhythm_Prologue_Bandits", 1, 2)]
+        public void Enemies_UseThePrologueHitCounts(string name, string rhythm, int minHits, int maxHits)
+        {
+            // DEV-28 spec G: data, not code in the director.
+            var enemy = (RhythmEnemy)Field(One<PrologueDirector>(), name);
+
+            Assert.AreEqual(rhythm, enemy.Rhythm.name);
+            Assert.AreEqual(minHits, enemy.Rhythm.MinHits, name);
+            Assert.AreEqual(maxHits, enemy.Rhythm.MaxHits, name);
+            if (name == "spearman")
+                CollectionAssert.AreEqual(new[] { 1, 2 }, enemy.Rhythm.HitPattern, "1, 2, 1, 2…");
+            else
+                CollectionAssert.IsEmpty(enemy.Rhythm.HitPattern);
+        }
+
+        [Test]
+        public void SpearmanRhythm_AlternatesOneAndTwoThrusts()
+        {
+            var spearman = (RhythmEnemy)Field(One<PrologueDirector>(), "spearman");
+            Sightless.Enemies.HitCountPicker picker = spearman.Rhythm.CreatePicker(12345);
+
+            var hits = new int[6];
+            for (int i = 0; i < hits.Length; i++) hits[i] = picker.Next();
+
+            CollectionAssert.AreEqual(new[] { 1, 2, 1, 2, 1, 2 }, hits);
+        }
+
         [Test]
         public void PlayerHealth_RespawnsThroughTheDirector()
         {

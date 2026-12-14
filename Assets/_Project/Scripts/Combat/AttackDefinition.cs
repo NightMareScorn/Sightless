@@ -14,11 +14,22 @@ namespace Sightless.Combat
     [CreateAssetMenu(menuName = "Sightless/Combat/Attack Definition", fileName = "Attack_")]
     public sealed class AttackDefinition : ScriptableObject
     {
+        /// <summary>The Tell 1 variants for a combo of <see cref="hits"/> hits (DEV-28: the ear counts the hits).</summary>
+        [Serializable]
+        public struct Tell1ForHits
+        {
+            /// <summary>Number of hits of the combo.</summary>
+            [Min(1)] public int hits;
+            /// <summary>Its Tell 1 variants (one is picked per combo).</summary>
+            public AudioClip[] clips;
+        }
+
         [Header("Identity")]
         [Tooltip("Name shown in logs, the replay hint and telemetry (\"Saber\", \"Spear\", ...).")]
         [SerializeField] private string attackName = "Saber";
 
-        [Tooltip("The only response that blocks this attack. GDD 2.3: Saber = Parry, Spear = Dodge, Darts = Strike.")]
+        [Tooltip("The only response that blocks this attack. DEV-28: Parry for every ordinary attack (Saber, Spear, Darts); " +
+                 "Dodge only for a boss's dangerous attack.")]
         [SerializeField] private CombatResponse correctResponse = CombatResponse.Parry;
 
         [Header("Sound schedule (GDD 3.1)")]
@@ -32,6 +43,11 @@ namespace Sightless.Combat
         [Tooltip("Tell 1 variants: weapon, side, distance. Saber: blade drawn from its sheath, left natural (GDD 3.2). " +
                  "One is picked per attack.")]
         [SerializeField] private AudioClip[] tell1Clips = Array.Empty<AudioClip>();
+
+        [Tooltip("Tell 1 per number of hits of the combo (DEV-28): Saber = the draw + one blade tap per later hit, Spear = one " +
+                 "spin per thrust, Darts = one jingle per throw. A count with no entry uses Tell 1 Clips. Every clip must end " +
+                 "before Tell 2 of the first hit (lead − Tell 2 offset).")]
+        [SerializeField] private Tell1ForHits[] tell1ByHits = Array.Empty<Tell1ForHits>();
 
         [Tooltip("Tell 2 variants: when it lands. Saber: low long whoosh, ~200-800 Hz, ~0.4 s (GDD 3.2). " +
                  "One is picked per attack.")]
@@ -51,7 +67,7 @@ namespace Sightless.Combat
         [Tooltip("Damage to the player when it connects. GDD 2.6: normal attack 20, boss heavy 40.")]
         [SerializeField, Min(0)] private int damage = 20;
 
-        [Tooltip("The response must face the attacker (GDD 2.3). Spear: false, a Dodge works facing either way.")]
+        [Tooltip("The response must face the attacker (GDD 2.3). DEV-28: true for every ordinary attack (a Parry faces it).")]
         [SerializeField] private bool requiresFacing = true;
 
         [Header("Reach (GDD 2.3, 5.6)")]
@@ -87,6 +103,20 @@ namespace Sightless.Combat
         public IReadOnlyList<AudioClip> Tell1Clips => tell1Clips;
         /// <summary>Tell 2 variants.</summary>
         public IReadOnlyList<AudioClip> Tell2Clips => tell2Clips;
+        /// <summary>Tell 1 per number of hits (DEV-28).</summary>
+        public IReadOnlyList<Tell1ForHits> Tell1ByHits => tell1ByHits;
+
+        /// <summary>
+        /// The Tell 1 variants of a combo of <paramref name="hits"/> hits (DEV-28): its own entry when there is one with clips,
+        /// otherwise <see cref="Tell1Clips"/>.
+        /// </summary>
+        public IReadOnlyList<AudioClip> Tell1ClipsFor(int hits)
+        {
+            if (tell1ByHits != null)
+                foreach (Tell1ForHits t in tell1ByHits)
+                    if (t.hits == hits && t.clips != null && t.clips.Length > 0) return t.clips;
+            return tell1Clips;
+        }
         /// <summary>Pitch variation fraction (0.03 = ±3%).</summary>
         public float PitchVariation => pitchVariation;
         /// <summary>Tell volume (dB).</summary>

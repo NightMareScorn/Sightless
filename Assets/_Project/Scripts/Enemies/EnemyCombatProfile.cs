@@ -13,10 +13,11 @@ namespace Sightless.Enemies
     public struct DamageWindowSettings
     {
         [Tooltip("A Perfect on a hit that is not the last of the combo drops the rest of the combo. " +
-                 "Ordinary enemies: true. Boss (later): false, it carries on after the flinch.")]
+                 "Ordinary enemies: false (DEV-28: the combo goes on). Boss (later): false, it carries on after the flinch.")]
         [SerializeField] private bool perfectCutsCombo;
 
-        [Tooltip("Stagger after a Perfect on a hit that is not the last of the combo (s). Ordinary enemies 1.0; boss 0.5.")]
+        [Tooltip("Stagger after a Perfect on a hit that is not the last of the combo (s). 0 = no Stagger at all, the Perfect " +
+                 "only blocks (DEV-28, ordinary enemies). Boss 0.5.")]
         [SerializeField, Min(0f)] private float midComboStaggerSeconds;
 
         [Tooltip("Stagger after a Perfect on the last hit (a single attack counts as the last hit) (s). GDD 2.5: 1.0.")]
@@ -48,7 +49,7 @@ namespace Sightless.Enemies
         }
 
         /// <summary>GDD 2.5 values for ordinary enemies.</summary>
-        public static DamageWindowSettings GddDefault => new DamageWindowSettings(true, 1.0f, 1.0f, 0.6f, false);
+        public static DamageWindowSettings GddDefault => new DamageWindowSettings(false, 0f, 1.0f, 0.6f, false);
 
         /// <summary>True when a mid-combo Perfect drops the rest of the combo.</summary>
         public bool PerfectCutsCombo => perfectCutsCombo;
@@ -67,7 +68,7 @@ namespace Sightless.Enemies
     }
 
     /// <summary>
-    /// The darts a Perfect Strike sends back at a Dart Thrower (DEV-07 spec E; later also the Huntress).
+    /// The darts a Perfect Parry sends back (DEV-28) at a Dart Thrower (DEV-07 spec E; later also the Huntress).
     /// Only enemies that throw darts read it.
     /// </summary>
     [Serializable]

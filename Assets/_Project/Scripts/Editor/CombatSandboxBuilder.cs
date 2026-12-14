@@ -101,6 +101,7 @@ namespace Sightless.EditorTools
 
             AttackDefinition attack = GetOrCreate<AttackDefinition>(ATTACK_PATH);
             FillClips(attack, "tell1Clips", "sfx_saber_tell1_a.wav", "sfx_saber_tell1_b.wav");
+            FillTell1ByHits(attack, (2, "sfx_saber_tell1_n2_ph.wav"), (3, "sfx_saber_tell1_n3_ph.wav"));
             FillClips(attack, "tell2Clips", "sfx_saber_tell2_a.wav", "sfx_saber_tell2_b.wav");
 
             EnemyRhythm rhythm = GetOrCreate<EnemyRhythm>(RHYTHM_PATH);
@@ -131,24 +132,25 @@ namespace Sightless.EditorTools
             var cameraConfig = AssetDatabase.LoadAssetAtPath<CameraConfig>(CAMERA_CONFIG_PATH);
             if (cameraConfig == null) throw new InvalidOperationException($"Missing {CAMERA_CONFIG_PATH}; run Sightless → Build Movement Sandbox once.");
 
-            // Spearman (GDD 2.3, 3.2, 5.6): Dodge, facing either way; Tell 2 loudest at 150 ms; ±3% pitch.
-            AttackDefinition spear = GetOrCreateAttack(SPEAR_ATTACK_PATH, "Spear", CombatResponse.Dodge,
-                SPEAR_TELL2_OFFSET, 0.03f, requiresFacing: false);
+            // Spearman (GDD 2.3, 3.2, 5.6; DEV-28): Parry facing it, the shared Parry result sounds; Tell 2 loudest at 150 ms;
+            // ±3% pitch.
+            AttackDefinition spear = GetOrCreateAttack(SPEAR_ATTACK_PATH, "Spear", CombatResponse.Parry,
+                SPEAR_TELL2_OFFSET, 0.03f, requiresFacing: true);
             FillClips(spear, "tell1Clips", "sfx_spear_tell1_a.wav", "sfx_spear_tell1_b.wav");
+            FillTell1ByHits(spear, (1, "sfx_spear_tell1_n1_ph.wav"), (2, "sfx_spear_tell1_n2_ph.wav"));
             FillClips(spear, "tell2Clips", "sfx_spear_tell2_a.wav", "sfx_spear_tell2_b.wav");
-            FillClips(spear, "perfectResultClips", "sfx_dodge_spear.wav");
-            FillClips(spear, "partialResultClips", "sfx_dodge_spear.wav");
-            EnemyRhythm spearRhythm = GetOrCreateRhythm(SPEAR_RHYTHM_PATH, ENEMY_INTERVAL);
+            EnemyRhythm spearRhythm = GetOrCreateRhythm(SPEAR_RHYTHM_PATH, ENEMY_INTERVAL, 1, 2, 0.6f);
             EnemyCombatProfile spearProfile = GetOrCreateProfile(SPEAR_PROFILE_PATH, SPEAR_HEALTH);
 
-            // Dart Thrower (GDD 2.3, 3.2, 3.5): Strike facing it; no pitch variation (pitch is information).
-            AttackDefinition darts = GetOrCreateAttack(DARTS_ATTACK_PATH, "Darts", CombatResponse.Strike,
+            // Dart Thrower (GDD 2.3, 3.2, 3.5; DEV-28): Parry facing it; no pitch variation (pitch is information).
+            AttackDefinition darts = GetOrCreateAttack(DARTS_ATTACK_PATH, "Darts", CombatResponse.Parry,
                 DARTS_TELL2_OFFSET, 0f, requiresFacing: true);
             FillClips(darts, "tell1Clips", "sfx_darts_tell1.wav");
+            FillTell1ByHits(darts, (2, "sfx_darts_tell1_n2_ph.wav"), (3, "sfx_darts_tell1_n3_ph.wav"));
             FillClips(darts, "tell2Clips", "sfx_darts_tell2.wav");
             FillClips(darts, "perfectResultClips", "sfx_darts_cut_b.wav");
             FillClips(darts, "partialResultClips", "sfx_darts_cut_a.wav");
-            EnemyRhythm dartsRhythm = GetOrCreateRhythm(DARTS_RHYTHM_PATH, ENEMY_INTERVAL);
+            EnemyRhythm dartsRhythm = GetOrCreateRhythm(DARTS_RHYTHM_PATH, ENEMY_INTERVAL, 1, 3, 0.6f);
             EnemyCombatProfile dartsProfile = GetOrCreateProfile(DARTS_PROFILE_PATH, DARTS_HEALTH);
             FillClip(dartsProfile, "reflectedDarts.returnClip", $"{SFX_DIR}/sfx_darts_return.wav");
 
@@ -986,14 +988,20 @@ namespace Sightless.EditorTools
             return attack;
         }
 
-        /// <summary>Loads a rhythm, or creates a single-attack rhythm repeating every <paramref name="interval"/> s.</summary>
-        private static EnemyRhythm GetOrCreateRhythm(string path, float interval)
+        /// <summary>
+        /// Loads a rhythm, or creates one repeating every <paramref name="interval"/> s with <paramref name="minHits"/>–
+        /// <paramref name="maxHits"/> hits <paramref name="hitGap"/> s apart (DEV-28).
+        /// </summary>
+        private static EnemyRhythm GetOrCreateRhythm(string path, float interval, int minHits, int maxHits, float hitGap)
         {
             var existing = AssetDatabase.LoadAssetAtPath<EnemyRhythm>(path);
             if (existing != null) return existing;
             EnemyRhythm rhythm = GetOrCreate<EnemyRhythm>(path);
             var so = new SerializedObject(rhythm);
             so.FindProperty("comboIntervalSeconds").floatValue = interval;
+            so.FindProperty("minHits").intValue = minHits;
+            so.FindProperty("maxHits").intValue = maxHits;
+            so.FindProperty("hitGapSeconds").floatValue = hitGap;
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(rhythm);
             return rhythm;
@@ -1028,6 +1036,29 @@ namespace Sightless.EditorTools
         }
 
         /// <summary>Fills a list of variants (files in <see cref="SFX_DIR"/>) only when the list is empty.</summary>
+        /// <summary>
+        /// DEV-28: the Tell 1 per number of hits (placeholders until AUD-04), seeded only when the list is empty.
+        /// </summary>
+        private static void FillTell1ByHits(AttackDefinition attack, params (int hits, string file)[] entries)
+        {
+            var so = new SerializedObject(attack);
+            SerializedProperty list = so.FindProperty("tell1ByHits");
+            if (list.arraySize > 0) return;
+            foreach ((int hits, string file) in entries)
+            {
+                AudioClip clip = LoadClip($"{PLACEHOLDER_DIR}/{file}");
+                if (clip == null) continue;
+                list.InsertArrayElementAtIndex(list.arraySize);
+                SerializedProperty e = list.GetArrayElementAtIndex(list.arraySize - 1);
+                e.FindPropertyRelative("hits").intValue = hits;
+                SerializedProperty clips = e.FindPropertyRelative("clips");
+                clips.arraySize = 1;
+                clips.GetArrayElementAtIndex(0).objectReferenceValue = clip;
+            }
+            so.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(attack);
+        }
+
         private static void FillClips(UnityEngine.Object target, string field, params string[] fileNames)
         {
             var so = new SerializedObject(target);

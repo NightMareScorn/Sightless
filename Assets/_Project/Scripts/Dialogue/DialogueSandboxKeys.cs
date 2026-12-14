@@ -16,7 +16,8 @@ namespace Sightless.Dialogue
     /// <item>F8: "Elder mode" on / off. On: new combos held (<see cref="CombatDirector.AddComboHold"/>) while P2-01 → P2-02
     /// (TEACH) play, released when they end; then every Tell 1 calls its weapon (<see cref="CombatCallouts"/>) and the
     /// hits2 counters for Parry / Dodge / Strike are armed.</item>
-    /// <item>F9: S2-01 with {weapon} / {side} of the last hit taken (Darts: S2-02).</item>
+    /// <item>F9: the hit reminder for the last hit taken: S2-01 "{weapon} — from the {side}!" (Darts: S2-02) for a single
+    /// hit, S2-03 "{weapon}, {hits} — from the {side}!" (Darts: S2-04) for a combo of more (DEV-28).</item>
     /// <item>4: L0-04 (Tap:idle10). 5: P7-02 (Tea:wait3).</item>
     /// </list>
     /// </summary>
@@ -27,6 +28,9 @@ namespace Sightless.Dialogue
         private const string CHOICE_ID = "V2-01";
         private const string HIT_CALL = "S2-01";
         private const string DARTS_HIT_CALL = "S2-02";
+        private const string COMBO_HIT_CALL = "S2-03";
+        private const string DARTS_COMBO_HIT_CALL = "S2-04";
+        private const string DARTS = "Darts";
         private const string IDLE_HINT_ID = "L0-04";
         private const string TEA_HINT_ID = "P7-02";
 
@@ -38,7 +42,7 @@ namespace Sightless.Dialogue
         private Func<bool> _hold;
         private bool _teaching;
         private bool _startingTeach;
-        private (CombatResponse response, CombatSide side)? _lastHit;
+        private (string attackName, CombatSide side, int hits)? _lastHit;
 
         /// <summary>True while "Elder mode" is on.</summary>
         public bool ElderMode { get; private set; }
@@ -139,13 +143,22 @@ namespace Sightless.Dialogue
                 Debug.Log("[Sandbox] F9: no hit taken yet; let an enemy hit you first.", this);
                 return;
             }
-            (CombatResponse response, CombatSide side) = _lastHit.Value;
-            string id = response == CombatResponse.Strike ? DARTS_HIT_CALL : HIT_CALL;
+            (string attackName, CombatSide side, int hits) = _lastHit.Value;
+            string id = HitCallId(attackName, hits);
             Dictionary<string, string> values = runner.Database != null
-                ? DialogueVariables.ForAttack(response, side, runner.Database.Vocabulary)
+                ? DialogueVariables.ForAttack(attackName, side, hits, runner.Database.Vocabulary)
                 : null;
-            Debug.Log($"[Sandbox] F9: {id} for the last hit ({response}, {side}).", this);
+            Debug.Log($"[Sandbox] F9: {id} for the last hit ({attackName}, {side}, {hits} hit(s)).", this);
             runner.Play(id, values);
+        }
+
+        /// <summary>The hit reminder's id for an attack named <paramref name="attackName"/> in a combo of
+        /// <paramref name="hits"/> hits (DEV-28): S2-01 / S2-02 (Darts) for one hit, S2-03 / S2-04 for more.</summary>
+        public static string HitCallId(string attackName, int hits)
+        {
+            bool darts = attackName == DARTS;
+            if (hits > 1) return darts ? DARTS_COMBO_HIT_CALL : COMBO_HIT_CALL;
+            return darts ? DARTS_HIT_CALL : HIT_CALL;
         }
 
         private void Play(string id)
@@ -180,7 +193,7 @@ namespace Sightless.Dialogue
 
         private void OnPlayerHit(JudgementRecord r, int damage)
         {
-            if (r.Attack != null) _lastHit = (r.Attack.Spec.CorrectResponse, r.Attack.Side);
+            if (r.Attack != null) _lastHit = (r.Attack.Spec.Name, r.Attack.Side, r.Attack.ComboHits);
         }
 
         /// <summary>

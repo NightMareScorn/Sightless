@@ -15,7 +15,7 @@ namespace Sightless.Prologue
     /// the <see cref="PrologueCommand"/>s it answers with. It decides nothing itself.
     /// <list type="bullet">
     /// <item>In: the Disciple's feet, <see cref="CombatDirector"/> events (Tell 1, Stagger, Counter, death, hit, early press,
-    /// reflected darts), the Spearman's pull through, <see cref="PlayerHealth"/> events (health, drink, death, respawn) and the
+    /// reflected darts), <see cref="PlayerHealth"/> events (health, drink, death, respawn) and the
     /// end of the box sequences it started.</item>
     /// <item>Out: dialogue, walls, the camera hold, the Elder, the enemies (held, shown, reset, Tell 1 preview), the combo
     /// hold, the weapon CALLs, health / Tea, sounds, the beat 8 scene and the end screen.</item>
@@ -134,7 +134,6 @@ namespace Sightless.Prologue
         private float _slashUntil = float.NegativeInfinity;
         private Func<bool> _comboHold;
         private Func<bool> _controlLock;
-        private Spearman _spear;
         private PrologueEntrance _entrance;        // an enemy running into arena A
         private bool _moving;                      // the Disciple walks by itself (motor frozen)
         private float _moveToX, _moveSpeed;
@@ -171,7 +170,6 @@ namespace Sightless.Prologue
                 RhythmEnemy enemy = EnemyOf(e);
                 if (enemy != null) _spawns[e] = enemy.transform.position;
             }
-            _spear = spearman as Spearman;
             _comboHold = () => _comboHeld;
             _controlLock = () => _locked;
         }
@@ -203,7 +201,6 @@ namespace Sightless.Prologue
                 runner.SequenceFinished += OnSequenceFinished;
                 runner.LineTyped += OnLineTyped;
             }
-            if (_spear != null) _spear.PulledThrough += OnPulledThrough;
         }
 
         private void OnDisable()
@@ -233,7 +230,6 @@ namespace Sightless.Prologue
                 runner.SequenceFinished -= OnSequenceFinished;
                 runner.LineTyped -= OnLineTyped;
             }
-            if (_spear != null) _spear.PulledThrough -= OnPulledThrough;
         }
 
         private void Start()
@@ -327,7 +323,6 @@ namespace Sightless.Prologue
                 Feed(_model.OnDartsReflected);
         }
 
-        private void OnPulledThrough(Spearman s) => Feed(_model.OnPulledThrough);
         private void OnHealthChanged(int current, int max) => Feed(() => _model.OnHealthChanged(current, max));
         private void OnDrank(DrinkOutcome o) => Feed(_model.OnDrank);
         private void OnPlayerDied() => Feed(_model.OnPlayerDied);

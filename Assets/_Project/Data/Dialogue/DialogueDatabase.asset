@@ -159,7 +159,7 @@ MonoBehaviour:
   - id: P4-01
     speaker: 0
     mode: 1
-    text: Hear the spear spin?
+    text: Hear the spear spin? Each turn is a thrust.
     locksControls: 0
     hint:
       present: 0
@@ -170,7 +170,7 @@ MonoBehaviour:
   - id: P4-02
     speaker: 0
     mode: 1
-    text: A spear goes through a block. Roll past it!
+    text: The spear turns before each thrust. Count, and meet them all!
     locksControls: 0
     hint:
       present: 0
@@ -185,14 +185,14 @@ MonoBehaviour:
     locksControls: 0
     hint:
       present: 1
-      action: 1
+      action: 0
       condition: 0
       amount: 2
     choiceLabels: []
   - id: P4-04
     speaker: 0
     mode: 2
-    text: Behind him! Strike!
+    text: He reels! Strike!
     locksControls: 0
     hint:
       present: 0
@@ -203,7 +203,7 @@ MonoBehaviour:
   - id: P5-01
     speaker: 0
     mode: 1
-    text: Darts, from above! Cut them down.
+    text: Darts, from above! Turn them back.
     locksControls: 0
     hint:
       present: 0
@@ -214,7 +214,7 @@ MonoBehaviour:
   - id: P5-02
     speaker: 0
     mode: 1
-    text: Strike as they reach you.
+    text: Meet them as they reach you.
     locksControls: 0
     hint:
       present: 0
@@ -229,7 +229,7 @@ MonoBehaviour:
     locksControls: 0
     hint:
       present: 1
-      action: 2
+      action: 0
       condition: 0
       amount: 2
     choiceLabels: []
@@ -813,6 +813,28 @@ MonoBehaviour:
       condition: 0
       amount: 0
     choiceLabels: []
+  - id: S2-03
+    speaker: 2
+    mode: 2
+    text: "{weapon}, {hits} \u2014 from the {side}!"
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
+  - id: S2-04
+    speaker: 2
+    mode: 2
+    text: "Darts, {hits} \u2014 from above, {side}!"
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
   - id: S3-01
     speaker: 1
     mode: 3
@@ -876,14 +898,25 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 803f7ebd34046cf4ab9582d6fe5eff74, type: 2}
   vocabulary:
     weapons:
-    - response: 0
+    - attackName: Saber
       weapon: Saber
       cue: blade leaving the sheath
-    - response: 1
+      hitsWords:
+      - one slash
+      - two slashes
+      - three slashes
+    - attackName: Spear
       weapon: Spear
       cue: spinning spear
-    - response: 2
+      hitsWords:
+      - one thrust
+      - two thrusts
+    - attackName: Darts
       weapon: Darts
       cue: jingling darts
+      hitsWords:
+      - one throw
+      - two throws
+      - three throws
     left: left
     right: right

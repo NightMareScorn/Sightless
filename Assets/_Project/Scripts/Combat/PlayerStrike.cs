@@ -12,7 +12,7 @@ namespace Sightless.Combat
     /// picks the Counter when a target in reach is staggered, and on the first Active frame strikes every
     /// <see cref="IStrikeTarget"/> in reach in the facing direction (each target applies its own damage windows).
     /// <para>
-    /// The judgement of the press against an incoming attack (Strike answers Darts) is separate and unchanged:
+    /// The judgement of the press against an incoming attack is separate (DEV-28: a Strike answers no attack):
     /// <see cref="PlayerCombatInput"/> sends every press to the resolver.
     /// </para>
     /// Also gives the <see cref="CombatDirector"/> the Counter i-frames (plan Q7) and tells

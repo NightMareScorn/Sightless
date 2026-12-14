@@ -3,14 +3,19 @@ using UnityEngine;
 
 namespace Sightless.Combat
 {
-    /// <summary>The three player responses to an enemy attack (GDD 2.3).</summary>
+    /// <summary>
+    /// The three player responses to an enemy attack (GDD 2.3, DEV-28: only the Parry answers an ordinary attack).
+    /// </summary>
     public enum CombatResponse
     {
-        /// <summary>Correct against Saber, facing the attacker.</summary>
+        /// <summary>Correct against every ordinary attack (Saber, Spear, Darts), facing the attacker.</summary>
         Parry = 0,
-        /// <summary>Correct against Spear (unblockable).</summary>
+        /// <summary>
+        /// Correct only against a dangerous attack (the boss, DEV-15). Against an ordinary attack it is not judged: rolling
+        /// out of reach makes it miss, still in reach at T it lands.
+        /// </summary>
         Dodge = 1,
-        /// <summary>Correct against Darts, facing the thrower.</summary>
+        /// <summary>The player's own swing (DEV-26 damage); never the answer to an attack.</summary>
         Strike = 2,
     }
 
@@ -77,21 +82,15 @@ namespace Sightless.Combat
         public readonly bool Behind;
         /// <summary>The result of the reach test.</summary>
         public readonly bool InReach;
-        /// <summary>The roll was pulled through the Spearman: always in reach (GDD 5.6).</summary>
-        public readonly bool PulledThrough;
 
         /// <summary>Creates a report.</summary>
-        public ReachReport(float distance, float reach, bool behind, bool inReach, bool pulledThrough)
+        public ReachReport(float distance, float reach, bool behind, bool inReach)
         {
             Distance = distance;
             Reach = reach;
             Behind = behind;
             InReach = inReach;
-            PulledThrough = pulledThrough;
         }
-
-        /// <summary>This report for a roll pulled through the Spearman (in reach).</summary>
-        public ReachReport AsPulledThrough() => new ReachReport(Distance, Reach, Behind, true, true);
     }
 
     /// <summary>Pure reach tests of GDD 2.3 / 5.6 (DEV-07 S3b). x values are body centres, in units.</summary>
@@ -120,6 +119,14 @@ namespace Sightless.Combat
         /// before T, not at Tell 2. A roll after hearing Tell 1 can leave the spread.
         /// </summary>
         public static double AimTime(double activeTime, double leadFromTell1) => activeTime - leadFromTell1;
+
+        /// <summary>
+        /// When throw <paramref name="hitIndex"/> of a combo takes its aim (DEV-28, user decision Q3): the first at Tell 1
+        /// (<paramref name="leadFromTell1"/> before its T), each later one when the throw before it lands (one
+        /// <paramref name="hitGap"/> before its own T): the thrower aims again as it throws.
+        /// </summary>
+        public static double AimTime(double activeTime, double leadFromTell1, int hitIndex, double hitGap) =>
+            hitIndex <= 0 ? activeTime - leadFromTell1 : activeTime - hitGap;
 
         /// <summary>
         /// True when an enemy may start (plan) an attack on the player now (DEV-25 D, E); otherwise it asks for no turn.
@@ -159,7 +166,7 @@ namespace Sightless.Combat
             float dx = playerX - enemyX;
             bool behind = !aim && dx * (enemyFacing < 0 ? -1f : 1f) < -EPSILON;
             bool inReach = IsInReach(shape, reach, enemyX, enemyFacing, enemyHalfWidth, aimX, playerX, playerHalfWidth);
-            return new ReachReport(Mathf.Max(0f, distance), reach, behind, inReach, false);
+            return new ReachReport(Mathf.Max(0f, distance), reach, behind, inReach);
         }
 
         /// <summary>
@@ -169,7 +176,6 @@ namespace Sightless.Combat
         public static string DodgeLine(string enemy, ReachReport r, CombatResult result)
         {
             string verdict = result.ToString().ToUpperInvariant();
-            if (r.PulledThrough) return $"Dodge vs {enemy}: roll pulled through, always in reach → {verdict}";
             string where = r.Behind ? $"behind it, {r.Distance:0.0} u" : $"{r.Distance:0.0} u";
             return $"Dodge vs {enemy}: predicted {where} at T (reach {r.Reach:0.0}) → {verdict}";
         }
@@ -230,8 +236,8 @@ namespace Sightless.Combat
         /// <summary>Damage dealt to the player when the attack connects (GDD 2.6: normal attack 20).</summary>
         public readonly int Damage;
         /// <summary>
-        /// True when the response must face the attacker (GDD 2.3). False for the Spear: a Dodge works
-        /// facing either way (DEV-07 spec D).
+        /// True when the response must face the attacker (GDD 2.3). DEV-28: true for every ordinary attack, all answered
+        /// by a Parry facing the attacker.
         /// </summary>
         public readonly bool RequiresFacing;
 
@@ -256,8 +262,10 @@ namespace Sightless.Combat
     public sealed class IncomingAttack
     {
         internal IncomingAttack(int id, AttackSpec spec, CombatSide side, double activeTime, double leadTime, object source,
-            Func<bool> inReach)
+            Func<bool> inReach, int comboHits = 1, int hitIndex = 0)
         {
+            ComboHits = Math.Max(1, comboHits);
+            HitIndex = Math.Max(0, hitIndex);
             InReach = inReach;
             Id = id;
             Spec = spec;
@@ -279,6 +287,12 @@ namespace Sightless.Combat
         public double LeadTime { get; }
         /// <summary>Whoever registered the attack (the enemy). Used to route results back.</summary>
         public object Source { get; }
+        /// <summary>Number of hits of the combo this attack belongs to (DEV-28; 1 for a single attack).</summary>
+        public int ComboHits { get; }
+        /// <summary>Position of this attack in its combo, 0 = the opener (DEV-28).</summary>
+        public int HitIndex { get; }
+        /// <summary>True for the last hit of its combo (a single attack is its own last hit).</summary>
+        public bool IsLastHit => HitIndex >= ComboHits - 1;
         /// <summary>True once the attack has a judgement or was cancelled.</summary>
         public bool IsResolved { get; internal set; }
         /// <summary>True if it was cancelled (e.g. the enemy was staggered) rather than judged.</summary>

@@ -13,12 +13,19 @@ MonoBehaviour:
   m_Name: Attack_Spear
   m_EditorClassIdentifier: Sightless.Runtime::Sightless.Combat.AttackDefinition
   attackName: Spear
-  correctResponse: 1
+  correctResponse: 0
   leadTimeSeconds: 1
   tell2OffsetSeconds: 0.15
   tell1Clips:
   - {fileID: 8300000, guid: 44a40a081c394ac08091a7b8b105e354, type: 3}
   - {fileID: 8300000, guid: 163a03bfea31480a94d279a61432db8c, type: 3}
+  tell1ByHits:
+  - hits: 1
+    clips:
+    - {fileID: 8300000, guid: 72546b9b3b98d454f9f28cbb7b8ff591, type: 3}
+  - hits: 2
+    clips:
+    - {fileID: 8300000, guid: ae27c62065c798d4ba9d5af68173ef8d, type: 3}
   tell2Clips:
   - {fileID: 8300000, guid: 161946e382814b258aa11ecb302508c6, type: 3}
   - {fileID: 8300000, guid: ab44d8dfb3ac4c2cb8f3645d5165f245, type: 3}
@@ -26,11 +33,9 @@ MonoBehaviour:
   tellVolumeDb: -4
   minTellLowPassHz: 5000
   damage: 20
-  requiresFacing: 0
+  requiresFacing: 1
   reachShape: 0
   reachUnits: 3
-  perfectResultClips:
-  - {fileID: 8300000, guid: b0f9647bb9f1414899ce34a1896f4d0a, type: 3}
-  partialResultClips:
-  - {fileID: 8300000, guid: b0f9647bb9f1414899ce34a1896f4d0a, type: 3}
+  perfectResultClips: []
+  partialResultClips: []
   resultVolumeDb: -4

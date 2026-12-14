@@ -44,11 +44,12 @@ namespace Sightless.EditorTools
 
         // Authoring seeds for new assets only (spec A); the assets are the source of truth afterwards.
         private const float ELDER_PITCH = 0.8f; // GDD 3.6: the Master's blip 20 % lower
-        private static readonly (CombatResponse response, string weapon, string cue)[] WEAPON_SEEDS =
+        // DEV-28: matched by the attack's name; {hits} words per number of hits, from 1.
+        private static readonly (string attackName, string weapon, string cue, string[] hits)[] WEAPON_SEEDS =
         {
-            (CombatResponse.Parry, "Saber", "blade leaving the sheath"),
-            (CombatResponse.Dodge, "Spear", "spinning spear"),
-            (CombatResponse.Strike, "Darts", "jingling darts"),
+            ("Saber", "Saber", "blade leaving the sheath", new[] { "one slash", "two slashes", "three slashes" }),
+            ("Spear", "Spear", "spinning spear", new[] { "one thrust", "two thrusts" }),
+            ("Darts", "Darts", "jingling darts", new[] { "one throw", "two throws", "three throws" }),
         };
 
         /// <summary>Imports the real table into the real assets.</summary>
@@ -126,9 +127,22 @@ namespace Sightless.EditorTools
 
         private static void SeedVocabulary(DialogueVocabulary v)
         {
-            foreach ((CombatResponse response, string weapon, string cue) in WEAPON_SEEDS)
-                if (!v.TryGetWeapon(response, out _))
-                    v.Weapons.Add(new DialogueVocabulary.WeaponWords { response = response, weapon = weapon, cue = cue });
+            foreach ((string attackName, string weapon, string cue, string[] hits) in WEAPON_SEEDS)
+            {
+                if (v.TryGetWeapon(attackName, out _)) continue;
+                // An entry from before DEV-28 (matched by response) has no attack name yet: complete it, keep its words.
+                int old = v.Weapons.FindIndex(w => string.IsNullOrEmpty(w.attackName) && w.weapon == weapon);
+                if (old >= 0)
+                {
+                    DialogueVocabulary.WeaponWords w = v.Weapons[old];
+                    w.attackName = attackName;
+                    if (w.hitsWords == null || w.hitsWords.Length == 0) w.hitsWords = (string[])hits.Clone();
+                    v.Weapons[old] = w;
+                }
+                else
+                    v.Weapons.Add(new DialogueVocabulary.WeaponWords
+                        { attackName = attackName, weapon = weapon, cue = cue, hitsWords = (string[])hits.Clone() });
+            }
             if (string.IsNullOrEmpty(v.Left)) v.Left = "left";
             if (string.IsNullOrEmpty(v.Right)) v.Right = "right";
         }

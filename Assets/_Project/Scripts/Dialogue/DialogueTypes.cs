@@ -30,11 +30,11 @@ namespace Sightless.Dialogue
     /// <summary>The action a key hint teaches (the part of the <c>hint</c> column before the colon).</summary>
     public enum HintAction
     {
-        /// <summary>Parry (against Saber).</summary>
+        /// <summary>Parry (against every ordinary weapon, DEV-28).</summary>
         Parry = 0,
-        /// <summary>Dodge (against Spear).</summary>
+        /// <summary>Dodge (against a boss's dangerous attack).</summary>
         Dodge = 1,
-        /// <summary>Strike (against Darts).</summary>
+        /// <summary>Strike (no attack is answered by it since DEV-28; kept for the hint column).</summary>
         Strike = 2,
         /// <summary>Jump.</summary>
         Jump = 3,

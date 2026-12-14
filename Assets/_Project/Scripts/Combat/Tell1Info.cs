@@ -4,7 +4,7 @@ namespace Sightless.Combat
 {
     /// <summary>
     /// A Tell 1 that started sounding (DEV-06 spec D, <see cref="CombatDirector.Tell1Started"/>): who, which attack (its
-    /// <see cref="AttackSpec.CorrectResponse"/> says the weapon: Parry = Saber, Dodge = Spear, Strike = Darts), from which
+    /// <see cref="AttackSpec.Name"/> says the weapon: "Saber", "Spear", "Darts"; DEV-28), from which
     /// side of the player (fixed when the combo was planned), and the cue's dsp start time.
     /// </summary>
     public readonly struct Tell1Info
