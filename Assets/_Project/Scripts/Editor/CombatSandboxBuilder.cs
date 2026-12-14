@@ -515,7 +515,7 @@ namespace Sightless.EditorTools
             return room;
         }
 
-        private static void Hazard(Transform parent, string name, HazardKind kind, Vector2 center, Vector2 size)
+        internal static void Hazard(Transform parent, string name, HazardKind kind, Vector2 center, Vector2 size)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
@@ -527,7 +527,7 @@ namespace Sightless.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static void AssistZone(Transform parent, string name, Vector2 center, Vector2 size)
+        internal static void AssistZone(Transform parent, string name, Vector2 center, Vector2 size)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
