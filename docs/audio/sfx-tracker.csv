@@ -92,7 +92,7 @@ A090,sfx_calib_bell.wav,ui,Chuông kiểm tra trái/phải,pan hẳn một bên,
 A091,sfx_calib_tick.wav,ui,Tick đo độ trễ (8 tiếng),transient rất gọn,P0,AUD-04,Chưa tìm,,,,,
 A092,sfx_blackblade_draw.wav,tell,Black Blade: tiếng rút đao chung (giống Saber Tell 1),,P1,AUD-08,Chưa tìm,,,,,đề xuất AUD-08 nếu còn giờ
 A093,sfx_blackblade_triple.wav,tell,Black Blade: nhánh 3 nhát,,P1,AUD-08,Chưa tìm,,,,,
-A094,sfx_teapot_boil.wav,presence,"Ấm trà ẩn: tiếng sôi nhỏ, lặp",loop; tìm bằng tai,P1,,Chưa tìm,,,,,DEV-24 (S4)
+A094,sfx_teapot_boil.wav,presence,"Ấm trà ẩn: tiếng sôi nhỏ, lặp","loop; tìm bằng tai; to hết cỡ trong 3 u, im ở 14 u",P1,DEV-14,Chưa tìm,,,,,"đang dùng placeholder sfx_teapot_boil_ph (DEV-14): bọt sôi + tiếng xì tổng hợp, vòng lặp 1.95 s (trước: DEV-24, S4)"
 A095,bgm_menu.ogg,bgm,Nhạc menu,"drone trầm, không tiếng gõ",P0,,Chưa tìm,,,,,chưa có task
 A096,bgm_hub.ogg,bgm,Nhạc Hub,"drone trầm, không tiếng gõ",P0,,Chưa tìm,,,,,chưa có task
 A097,bgm_area.ogg,bgm,Nhạc chung cho 3 khu,"drone trầm, không tiếng gõ",P0,,Chưa tìm,,,,,chưa có task
@@ -121,3 +121,4 @@ A119,sfx_dream_wake.wav,player,"Tỉnh lại ở Ash Shrine sau vòng lặp gi�
 A120,sfx_shrine_touch.wav,ui,"Đi ngang qua Shrine lần đầu trong vòng: chuông nhỏ, Shrine sáng lên",pan 0,P0,DEV-14,Chưa tìm,,,,,"đang dùng placeholder sfx_shrine_touch_ph (DEV-14): chuông tổng hợp 880 Hz + họa âm, 0.9 s"
 A121,sfx_door_open.wav,ui,"Cửa đường tắt mở từ phía mở được (mở vĩnh viễn)",pan 0,P0,DEV-14,Chưa tìm,,,,,"đang dùng placeholder sfx_door_open_ph (DEV-14): tiếng cót két gỗ tổng hợp + tiếng đập nhẹ, 0.7 s"
 A122,sfx_door_locked.wav,ui,"Cửa đường tắt bị đẩy từ phía khóa: lạch cạch (tối đa 1 lần / 1.5 s)",pan 0,P0,DEV-14,Chưa tìm,,,,,"đang dùng placeholder sfx_door_locked_ph (DEV-14): 3 tiếng gõ gỗ + tiếng chốt kim loại, 0.32 s"
+A123,sfx_teapot_pickup.wav,player,"Nhặt ấm trà: Tea tối đa +1",pan 0,P1,DEV-14,Chưa tìm,,,,,"đang dùng placeholder sfx_teapot_pickup_ph (DEV-14): tiếng nắp kim loại + chuông đi lên, 0.7 s"
