@@ -25,10 +25,9 @@ namespace Sightless.World
     [DisallowMultipleComponent]
     public sealed class DreamLoop : MonoBehaviour, IDreamLoop
     {
-        [Tooltip("Feet position the Disciple wakes at (the Ash Shrine's stand point).")]
-        [SerializeField] private Transform wakePoint;
-        [Tooltip("Id of the Ash Shrine: always touched, never forgotten.")]
-        [SerializeField] private string ashShrineId = "ash";
+        [Tooltip("The Shrines of the area, any order (the menu sorts them by their map order). Exactly one should be the " +
+                 "Ash Shrine: the Disciple wakes at its stand point.")]
+        [SerializeField] private Shrine[] shrines = Array.Empty<Shrine>();
         [Tooltip("Every room of the area: all are reset on waking.")]
         [SerializeField] private RoomTracker rooms;
         [SerializeField] private CombatDirector combat;
@@ -41,8 +40,21 @@ namespace Sightless.World
         private DreamLoopState _state;
         private readonly List<IDreamResettable> _extra = new List<IDreamResettable>();
 
-        /// <summary>What the loop remembers (valid after Awake).</summary>
-        public DreamLoopState State => _state ??= new DreamLoopState(ashShrineId);
+        /// <summary>What the loop remembers (made on first use: only the Ash Shrine touched).</summary>
+        public DreamLoopState State => _state ??= new DreamLoopState(AshShrine != null ? AshShrine.Id : null);
+        /// <summary>The Shrines of the area.</summary>
+        public IReadOnlyList<Shrine> Shrines => shrines;
+
+        /// <summary>The Ash Shrine (the first Shrine of that kind), or null.</summary>
+        public Shrine AshShrine
+        {
+            get
+            {
+                foreach (Shrine s in shrines)
+                    if (s != null && s.Kind == ShrineKind.Ash) return s;
+                return null;
+            }
+        }
         /// <summary>The rooms of the area.</summary>
         public RoomTracker Rooms => rooms;
 
@@ -52,6 +64,7 @@ namespace Sightless.World
         private void Awake()
         {
             _ = State;
+            if (AshShrine == null) Debug.LogError("[DreamLoop] no Ash Shrine: a death with no Tea left goes back to the room's door.", this);
             foreach (MonoBehaviour m in resettables)
                 if (m != null && !(m is IDreamResettable))
                     Debug.LogError($"[DreamLoop] {m.name}: listed as resettable but does not implement IDreamResettable.", this);
@@ -63,14 +76,27 @@ namespace Sightless.World
             if (r != null && !_extra.Contains(r)) _extra.Add(r);
         }
 
-        /// <summary>Sets the wake point (tests, builders).</summary>
-        public void SetWakePoint(Transform point) => wakePoint = point;
+        /// <summary>Sets the Shrines (tests, builders). Call before the state is first used.</summary>
+        public void SetShrines(Shrine[] value)
+        {
+            shrines = value ?? Array.Empty<Shrine>();
+            _state = null;
+        }
+
+        /// <summary>The Shrine with this id, or null.</summary>
+        public Shrine FindShrine(string id)
+        {
+            foreach (Shrine s in shrines)
+                if (s != null && s.Id == id) return s;
+            return null;
+        }
 
         /// <inheritdoc />
         public bool TryGetWakePoint(out Vector2 feet)
         {
-            feet = wakePoint != null ? (Vector2)wakePoint.position : Vector2.zero;
-            return wakePoint != null && isActiveAndEnabled;
+            Shrine ash = AshShrine;
+            feet = ash != null ? ash.StandPoint : Vector2.zero;
+            return ash != null && isActiveAndEnabled;
         }
 
         /// <inheritdoc />

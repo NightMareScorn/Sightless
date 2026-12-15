@@ -29,7 +29,6 @@ namespace Sightless.Tests.World
         private Room _roomA, _roomB;
         private RoomTracker _tracker;
         private DreamLoop _loop;
-        private Transform _wake;
 
         private sealed class Resettable : IDreamResettable
         {
@@ -54,11 +53,12 @@ namespace Sightless.Tests.World
             _tracker = Make("Tracker", 0f).AddComponent<RoomTracker>();
             _tracker.SetRooms(new[] { _roomA, _roomB });
 
-            _wake = Make("Wake", -20f).transform;
+            Shrine ash = Make("Ash Shrine", -20f).AddComponent<Shrine>();
+            ash.Configure("ash", "Ash Shrine", 0, ShrineKind.Ash);
             _loop = Make("Dream Loop", 0f).AddComponent<DreamLoop>();
             Assign(_loop, "rooms", _tracker);
             Assign(_loop, "combat", _director);
-            _loop.SetWakePoint(_wake);
+            _loop.SetShrines(new[] { ash });
             Call(_loop, "Awake");
         }
 
@@ -128,7 +128,7 @@ namespace Sightless.Tests.World
         }
 
         [Test]
-        public void TryGetWakePoint_GivesTheWakePoint()
+        public void TryGetWakePoint_GivesTheAshShrinesStandPoint()
         {
             Assert.IsTrue(_loop.TryGetWakePoint(out Vector2 feet));
             Assert.AreEqual(new Vector2(-20f, 0f), feet);
