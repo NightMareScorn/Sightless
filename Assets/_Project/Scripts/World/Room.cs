@@ -24,7 +24,8 @@ namespace Sightless.World
         [SerializeField] private Transform entry;
         [Tooltip("Enemies of this room: brought back at full health where they started when the room resets.")]
         [SerializeField] private RhythmEnemy[] enemies = Array.Empty<RhythmEnemy>();
-        [Tooltip("A boss room: death sends the player to the Shrine before the boss door (GDD 2.7; DEV-12, not built yet).")]
+        [Tooltip("A boss room (kept for the boss door, DEV-15). Death there follows the usual rule (DEV-14): Tea left, in " +
+                 "place; none, the dream wake at the Ash Shrine.")]
         [SerializeField] private bool isBossRoom;
 
         private CameraRoom _bounds;

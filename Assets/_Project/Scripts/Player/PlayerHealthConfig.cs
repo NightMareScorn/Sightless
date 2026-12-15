@@ -28,6 +28,14 @@ namespace Sightless.Player
         [Tooltip("No enemy plays a new Tell 1 until this long after the respawn (s): the Disciple appears and draws.")]
         [SerializeField, Min(0f)] private float enemyHoldSeconds = 1.5f;
 
+        [Header("Dream loop (GDD 2.7; DEV-14, decided 14/12)")]
+        [Tooltip("No Tea left in a scene with a dream loop: after the death time the screen darkens for this long (s).")]
+        [SerializeField, Min(0f)] private float dreamFadeOutSeconds = 0.6f;
+        [Tooltip("Fully black; the area is reset and the Disciple moved to the Ash Shrine at its start (s).")]
+        [SerializeField, Min(0f)] private float dreamBlackSeconds = 0.3f;
+        [Tooltip("The screen lightens on the Ash Shrine (s). The respawn invulnerability and enemy hold start after it.")]
+        [SerializeField, Min(0f)] private float dreamFadeInSeconds = 0.6f;
+
         [Header("Pits and spikes (GDD 2.6, 2.7)")]
         [Tooltip("Frozen and hidden before the move to SafeGround (s).")]
         [SerializeField, Min(0f)] private float hazardReturnSeconds = 0.5f;
@@ -69,6 +77,9 @@ namespace Sightless.Player
             HazardReturnSeconds = hazardReturnSeconds,
             HazardInvulnerableSeconds = hazardInvulnerableSeconds,
             TeaLockSeconds = tea.LockSeconds,
+            DreamFadeOutSeconds = dreamFadeOutSeconds,
+            DreamBlackSeconds = dreamBlackSeconds,
+            DreamFadeInSeconds = dreamFadeInSeconds,
         };
     }
 }

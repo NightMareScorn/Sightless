@@ -405,6 +405,105 @@ namespace Sightless.Tests.Player
             Assert.IsFalse(_director.IsPlayerInvulnerable);
         }
 
+        // ---------- DEV-14: the dream wake ----------
+
+        private sealed class FakeDreamLoop : IDreamLoop
+        {
+            public Vector2 Wake = new Vector2(-40f, 0f);
+            public int Resets;
+            public int TeaAtReset = -1;
+            public PlayerHealth Health;
+
+            public bool TryGetWakePoint(out Vector2 feet)
+            {
+                feet = Wake;
+                return true;
+            }
+
+            public void WakeReset()
+            {
+                Resets++;
+                if (Health != null) TeaAtReset = Health.Model.TeaCharges;
+            }
+        }
+
+        [Test]
+        public void NoTea_WithADreamLoop_ResetsOnTheBlackScreen_AndWakesAtTheAshShrine_Full()
+        {
+            var loop = new FakeDreamLoop { Health = _health };
+            _health.SetDreamLoop(loop);
+            _player.transform.position = new Vector3(5f, 0f, 0f);
+            _health.SetTeaCharges(0);
+
+            _health.TakeDamage(100, T);
+            At(T + 1.59);
+            Assert.AreEqual(0, loop.Resets, "not before the screen is black");
+            At(T + 1.6);
+
+            Assert.AreEqual(1, loop.Resets);
+            Assert.AreEqual(new Vector2(-40f, 0f), (Vector2)_player.transform.position);
+            Assert.AreEqual(100, _health.Model.Current);
+            Assert.AreEqual(2, _health.Model.TeaCharges, "full Tea");
+            Assert.IsTrue(_health.ControlsLocked, "still locked while the screen lightens");
+            At(T + 2.5);
+            Assert.IsFalse(_health.ControlsLocked);
+            Assert.AreEqual(1, loop.Resets, "reset once");
+        }
+
+        [Test]
+        public void NoTea_WithADreamLoop_RefillsToTheRaisedMaximum()
+        {
+            _health.SetDreamLoop(new FakeDreamLoop());
+            _health.Model.SetMaxTeaCharges(3);
+            _health.SetTeaCharges(0);
+
+            _health.TakeDamage(100, T);
+            At(T + 1.6);
+
+            Assert.AreEqual(3, _health.Model.TeaCharges);
+        }
+
+        [Test]
+        public void TeaLeft_WithADreamLoop_RespawnsInPlace_WithoutAReset()
+        {
+            var loop = new FakeDreamLoop();
+            _health.SetDreamLoop(loop);
+            _player.transform.position = new Vector3(2f, 0f, 0f);
+
+            _health.TakeDamage(100, T);
+            At(T + 1.0);
+
+            Assert.AreEqual(0, loop.Resets);
+            Assert.AreEqual(1, _health.Model.TeaCharges);
+            Assert.AreEqual(2f, _player.transform.position.x, 1e-5f);
+        }
+
+        [Test]
+        public void DreamWake_HoldsEnemyCombos_UntilTheScreenIsLightPlusOneAndAHalf()
+        {
+            _health.SetDreamLoop(new FakeDreamLoop());
+            _health.SetTeaCharges(0);
+
+            _health.TakeDamage(100, T);
+
+            Assert.AreEqual(T + 2.5 + 1.5, _director.CombosHeldUntil, EPS);
+        }
+
+        [Test]
+        public void Override_WinsOverTheDreamLoop()
+        {
+            var loop = new FakeDreamLoop();
+            _health.SetDreamLoop(loop);
+            _health.SetRespawnOverride(new FixedPoint { Point = new Vector2(61f, 1f) });
+            _health.SetTeaCharges(0);
+
+            _health.TakeDamage(100, T);
+            At(T + 1.0);
+
+            Assert.AreEqual(RespawnKind.Checkpoint, _health.Life.PendingRespawn.Kind);
+            Assert.AreEqual(0, loop.Resets);
+        }
+
         // ---------- LD-01: checkpoint respawn (the Prologue), scripted health, camera shake ----------
 
         private sealed class FixedPoint : IRespawnOverride

@@ -7,10 +7,16 @@ namespace Sightless.Player
     {
         /// <summary>Tea left at death: back where it died (SafeGround after a pit or spikes), one charge used, enemies kept.</summary>
         InPlace,
-        /// <summary>No Tea left: back at the room's door, the room is reset (every enemy back, full health).</summary>
+        /// <summary>
+        /// No Tea left in a scene without a dream loop (the sandboxes): back at the room's door, the room is reset (every
+        /// enemy back, full health).
+        /// </summary>
         RoomEntry,
-        /// <summary>Died in a boss room: the Shrine before the boss door (DEV-12). Not built yet: acts as <see cref="RoomEntry"/>.</summary>
-        BossShrine,
+        /// <summary>
+        /// No Tea left in a scene with a dream loop (GDD 2.7, DEV-14): the screen darkens, the whole area is reset and the
+        /// Disciple wakes at the Ash Shrine with full health and full Tea. A boss room follows the same rule.
+        /// </summary>
+        DreamWake,
         /// <summary>
         /// A point given by the level (the Prologue, GDD 5.2; LD-01 spec F): moved there, full health, Tea refilled, no
         /// charge used, the room not reset (the level resets its own enemies).
@@ -28,9 +34,11 @@ namespace Sightless.Player
         /// <summary>True when the respawn uses a Tea charge.</summary>
         public bool ConsumesTea => Kind == RespawnKind.InPlace;
         /// <summary>True when the room is reset (enemies back at full health where they started).</summary>
-        public bool ResetsRoom => Kind == RespawnKind.RoomEntry || Kind == RespawnKind.BossShrine;
-        /// <summary>True when Tea is refilled to its maximum (a <see cref="RespawnKind.Checkpoint"/>).</summary>
-        public bool RefillsTea => Kind == RespawnKind.Checkpoint;
+        public bool ResetsRoom => Kind == RespawnKind.RoomEntry;
+        /// <summary>True when every room of the area is reset (a <see cref="RespawnKind.DreamWake"/>).</summary>
+        public bool ResetsArea => Kind == RespawnKind.DreamWake;
+        /// <summary>True when Tea is refilled to its maximum (a <see cref="RespawnKind.Checkpoint"/> or a <see cref="RespawnKind.DreamWake"/>).</summary>
+        public bool RefillsTea => Kind == RespawnKind.Checkpoint || Kind == RespawnKind.DreamWake;
         /// <summary>True when the player is moved (not for an in-place respawn after an enemy hit).</summary>
         public readonly bool Moves;
 
@@ -46,7 +54,11 @@ namespace Sightless.Player
         public override string ToString() => $"{Kind} at ({Position.x:0.0}, {Position.y:0.0})";
     }
 
-    /// <summary>The respawn rule of GDD 2.7 (decided 09/12/2026, replaces "replay from the room door"), as a pure function.</summary>
+    /// <summary>
+    /// The respawn rule of GDD 2.7 (decided 09/12/2026; dream loop DEV-14, 14/12/2026), as a pure function. Tea left: in
+    /// place (SafeGround after a hazard), one charge used. None: wake at the Ash Shrine when the scene has a dream loop,
+    /// otherwise the room's door. A boss room has no rule of its own.
+    /// </summary>
     public static class RespawnRules
     {
         /// <summary>Decides the respawn for a death.</summary>
@@ -55,12 +67,14 @@ namespace Sightless.Player
         /// <param name="deathPoint">Where the Disciple stood.</param>
         /// <param name="safePoint">The SafeGround point chosen for that hazard (used only when <paramref name="diedToHazard"/>).</param>
         /// <param name="roomEntry">The door of the current room.</param>
-        /// <param name="isBossRoom">Died in a boss room (GDD 2.7: back to the Shrine; DEV-12).</param>
+        /// <param name="dreamWakePoint">The Ash Shrine's wake point when the scene has a dream loop, else null.</param>
         public static RespawnPlan Decide(int teaChargesAtDeath, bool diedToHazard, Vector2 deathPoint, Vector2 safePoint,
-            Vector2 roomEntry, bool isBossRoom)
+            Vector2 roomEntry, Vector2? dreamWakePoint = null)
         {
-            if (isBossRoom) return new RespawnPlan(RespawnKind.BossShrine, roomEntry, true); // TODO(DEV-12): the Shrine
-            if (teaChargesAtDeath <= 0) return new RespawnPlan(RespawnKind.RoomEntry, roomEntry, true);
+            if (teaChargesAtDeath <= 0)
+                return dreamWakePoint.HasValue
+                    ? new RespawnPlan(RespawnKind.DreamWake, dreamWakePoint.Value, true)
+                    : new RespawnPlan(RespawnKind.RoomEntry, roomEntry, true);
             return diedToHazard
                 ? new RespawnPlan(RespawnKind.InPlace, safePoint, true)
                 : new RespawnPlan(RespawnKind.InPlace, deathPoint, false);

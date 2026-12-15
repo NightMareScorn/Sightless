@@ -23,6 +23,11 @@ namespace Sightless.Player
         Respawned,
         /// <summary>The hazard return time is over: move to <see cref="PlayerLifeModel.PendingSafePoint"/> now.</summary>
         ReturnedToSafeGround,
+        /// <summary>
+        /// A <see cref="RespawnKind.DreamWake"/> reached the black screen (DEV-14): reset the area, move to the Ash Shrine
+        /// and refill now. The death phase goes on (screen fading in); <see cref="Respawned"/> comes at its end.
+        /// </summary>
+        DreamReset,
     }
 
     /// <summary>Durations of <see cref="PlayerLifeModel"/> (GDD 2.6, 2.7; DEV-08, decided 09/12/2026).</summary>
@@ -41,6 +46,12 @@ namespace Sightless.Player
         public float HazardInvulnerableSeconds;
         /// <summary>Standing still while drinking Tea (s). 0.4.</summary>
         public float TeaLockSeconds;
+        /// <summary>Dream wake (DEV-14): the screen darkens after the death time (s). 0.6.</summary>
+        public float DreamFadeOutSeconds;
+        /// <summary>Dream wake: fully black; the area is reset at its start (s). 0.3.</summary>
+        public float DreamBlackSeconds;
+        /// <summary>Dream wake: the screen lightens on the Ash Shrine (s). 0.6.</summary>
+        public float DreamFadeInSeconds;
 
         /// <summary>The values decided on 09/12/2026.</summary>
         public static LifeTimings Default => new LifeTimings
@@ -51,7 +62,18 @@ namespace Sightless.Player
             HazardReturnSeconds = 0.5f,
             HazardInvulnerableSeconds = 1.0f,
             TeaLockSeconds = 0.4f,
+            DreamFadeOutSeconds = 0.6f,
+            DreamBlackSeconds = 0.3f,
+            DreamFadeInSeconds = 0.6f,
         };
+
+        /// <summary>Death time to the black screen of a dream wake (s): death + fade out.</summary>
+        public double DreamResetDelay => Seconds(DeathSeconds) + Seconds(DreamFadeOutSeconds);
+        /// <summary>The whole death phase of a dream wake (s): death + fade out + black + fade in.</summary>
+        public double DreamWakeSeconds => DreamResetDelay + Seconds(DreamBlackSeconds) + Seconds(DreamFadeInSeconds);
+
+        /// <summary>A tuning value in seconds as a double, without the float's tail (0.6f → 0.6, not 0.6000000238).</summary>
+        public static double Seconds(float value) => Math.Round(value, 6);
     }
 
     /// <summary>
@@ -66,6 +88,11 @@ namespace Sightless.Player
     /// <item><see cref="BeginHazardReturn"/>: <see cref="LifeTimings.HazardReturnSeconds"/> locked and invulnerable, then
     /// <see cref="LifeEvent.ReturnedToSafeGround"/>, then invulnerable for max(what was left, <see cref="LifeTimings.HazardInvulnerableSeconds"/>).
     /// Enemies are not held.</item>
+    /// <item>A <see cref="RespawnKind.DreamWake"/> death (DEV-14, GDD 2.7) lasts longer: death time, then
+    /// <see cref="LifeTimings.DreamFadeOutSeconds"/> darkening, <see cref="LifeTimings.DreamBlackSeconds"/> black (at its
+    /// start <see cref="LifeEvent.DreamReset"/>), <see cref="LifeTimings.DreamFadeInSeconds"/> lightening; then
+    /// <see cref="LifeEvent.Respawned"/>. Locked and invulnerable throughout; the 3 s invulnerability and the 1.5 s enemy
+    /// hold count from the end of the fade in. <see cref="ScreenDarkness"/> gives the fade.</item>
     /// </list>
     /// Phase ends are measured from the phase start, not from the frame that noticed them, so a long frame does not
     /// stretch the invulnerability.
@@ -91,6 +118,13 @@ namespace Sightless.Player
         public double LastRespawnTime { get; private set; } = double.NegativeInfinity;
         /// <summary>The respawn decided at death (valid while Dying and in the Tick that returns Respawned).</summary>
         public RespawnPlan PendingRespawn { get; private set; }
+        /// <summary>The black-screen time of a dream wake (NaN when the death is not one).</summary>
+        public double DreamResetAt { get; private set; } = double.NaN;
+        /// <summary>True from <see cref="LifeEvent.DreamReset"/> until the respawn (the Disciple is at the Ash Shrine).</summary>
+        public bool DreamResetDone { get; private set; }
+        /// <summary>True while dying towards a dream wake.</summary>
+        public bool IsDreamWaking => State == LifeState.Dying && PendingRespawn.Kind == RespawnKind.DreamWake;
+
         /// <summary>The SafeGround point of a hazard return (valid while HazardReturn and in the Tick that returns ReturnedToSafeGround).</summary>
         public Vector2 PendingSafePoint { get; private set; }
 
@@ -114,6 +148,24 @@ namespace Sightless.Player
         public bool IsAppearing(double now) =>
             State == LifeState.Alive && now >= LastRespawnTime && now < LastRespawnTime + Timings.EnemyHoldSeconds;
 
+        /// <summary>
+        /// How dark the screen is at <paramref name="now"/>, 0..1 (DEV-14): rises over the fade out after the death time of a
+        /// dream wake, 1 while black, falls over the fade in. 0 otherwise.
+        /// </summary>
+        public float ScreenDarkness(double now)
+        {
+            if (!IsDreamWaking) return 0f;
+            double fadeOut = LifeTimings.Seconds(Timings.DreamFadeOutSeconds);
+            double fadeIn = LifeTimings.Seconds(Timings.DreamFadeInSeconds);
+            double outStart = DreamResetAt - fadeOut;
+            if (now < outStart) return 0f;
+            if (now < DreamResetAt) return fadeOut <= 0.0 ? 1f : (float)((now - outStart) / fadeOut);
+            double inStart = DreamResetAt + LifeTimings.Seconds(Timings.DreamBlackSeconds);
+            if (now < inStart) return 1f;
+            if (fadeIn <= 0.0) return 0f;
+            return (float)Math.Max(0.0, Math.Min(1.0, 1.0 - (now - inStart) / fadeIn));
+        }
+
         /// <summary>A drink started at <paramref name="now"/>: the controls lock for the Tea lock time.</summary>
         public void StartDrink(double now) => _drinkLockUntil = now + Timings.TeaLockSeconds;
 
@@ -122,7 +174,10 @@ namespace Sightless.Player
         {
             if (State == LifeState.Dying) return false;
             State = LifeState.Dying;
-            StateEndsAt = now + Timings.DeathSeconds;
+            bool dream = plan.Kind == RespawnKind.DreamWake;
+            StateEndsAt = now + (dream ? Timings.DreamWakeSeconds : Timings.DeathSeconds);
+            DreamResetAt = dream ? now + Timings.DreamResetDelay : double.NaN;
+            DreamResetDone = false;
             _drinkLockUntil = double.NegativeInfinity;
             InvulnerableUntil = double.NegativeInfinity;
             EnemiesHeldUntil = StateEndsAt + Timings.EnemyHoldSeconds;
@@ -144,6 +199,11 @@ namespace Sightless.Player
         /// <summary>Ends the current phase when its time is up. Call every frame.</summary>
         public LifeEvent Tick(double now)
         {
+            if (State == LifeState.Dying && !DreamResetDone && !double.IsNaN(DreamResetAt) && now >= DreamResetAt - 1e-9)
+            {
+                DreamResetDone = true;
+                return LifeEvent.DreamReset; // the end, if also reached, comes at the next tick
+            }
             if (State == LifeState.Alive || now < StateEndsAt) return LifeEvent.None;
             double end = StateEndsAt;
             LifeState finished = State;
@@ -152,6 +212,7 @@ namespace Sightless.Player
             if (finished == LifeState.Dying)
             {
                 LastRespawnTime = end;
+                DreamResetAt = double.NaN;
                 InvulnerableUntil = end + Timings.RespawnInvulnerableSeconds;
                 return LifeEvent.Respawned;
             }
