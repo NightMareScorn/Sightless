@@ -512,6 +512,101 @@ namespace Sightless.EditorTools
             return map;
         }
 
+        /// <summary>
+        /// DEV-14 images at 2× (1280 × 720) of Sandbox/DreamLoopSandbox, rendered in edit mode: the two halves of the map, the
+        /// spike pit, the door with the drop hole and the teapot below, the wake at the Ash Shrine half way through the fade in
+        /// (darkness taken from the real <see cref="PlayerLifeModel"/> with PlayerHealthConfig's timings, drawn by the real
+        /// <see cref="Sightless.UI.ScreenFader"/>), and the Shrine menu at the Gate Shrine with all three Shrines touched.
+        /// Batchmode entry: <c>-executeMethod Sightless.EditorTools.EvidenceScreenshotCapture.CaptureDreamLoopFromCommandLine</c>.
+        /// </summary>
+        public static void CaptureDreamLoopFromCommandLine()
+        {
+            try
+            {
+                CaptureDreamLoop();
+                EditorApplication.Exit(0);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogException(e);
+                EditorApplication.Exit(1);
+            }
+        }
+
+        private static void CaptureDreamLoop()
+        {
+            var scene = EditorSceneManager.OpenScene(DreamLoopSandboxBuilder.SCENE_PATH, OpenSceneMode.Single);
+            Canvas hud = null, fade = null;
+            DreamLoop loop = null;
+            Sightless.UI.ShrineMenuView menu = null;
+            Sightless.UI.ScreenFader fader = null;
+            PlayerHealth health = null;
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                if (root.name == "HUD") hud = root.GetComponent<Canvas>();
+                if (root.name == "Screen fade") fade = root.GetComponent<Canvas>();
+                loop = loop != null ? loop : root.GetComponentInChildren<DreamLoop>(true);
+                menu = menu != null ? menu : root.GetComponentInChildren<Sightless.UI.ShrineMenuView>(true);
+                fader = fader != null ? fader : root.GetComponentInChildren<Sightless.UI.ScreenFader>(true);
+                health = health != null ? health : root.GetComponentInChildren<PlayerHealth>(true);
+            }
+            if (hud == null || fade == null || loop == null || menu == null || fader == null || health == null)
+                throw new System.InvalidOperationException("Run Sightless → Build Dream Loop Sandbox first.");
+            Transform player = health.transform;
+
+            Render("dev-14-map-left.png", new Vector2(40f, -1f), 22.5f);
+            Render("dev-14-map-right.png", new Vector2(118f, -1f), 22.5f);
+            player.position = new Vector3(47f, 0.01f, 0f);
+            Render("dev-14-spike-pit.png", new Vector2(52f, 2f), 5.625f, hud);
+            player.position = new Vector3(84f, 0.01f, 0f);
+            Render("dev-14-door-hole-teapot.png", new Vector2(70f, -5.5f), 9f, hud);
+
+            // Waking at the Ash Shrine, half way through the fade in.
+            Shrine ash = loop.AshShrine;
+            ash.SetLit(true); // as ShrineInteractor lights it at Start: the Ash Shrine is always touched
+            player.position = new Vector3(ash.StandPoint.x - 1.5f, ash.StandPoint.y + 0.01f, 0f); // the Shrine in sight
+            var config = AssetDatabase.LoadAssetAtPath<PlayerHealthConfig>("Assets/_Project/Data/Config/PlayerHealthConfig.asset");
+            var life = new PlayerLifeModel(config.Timings);
+            RespawnPlan plan = RespawnRules.Decide(0, false, new Vector2(31f, 0f), new Vector2(31f, 0f), new Vector2(17f, 0f),
+                ash.StandPoint);
+            life.BeginDeath(0.0, plan);
+            LifeTimings t = life.Timings;
+            double halfIn = life.DreamResetAt + t.DreamBlackSeconds + t.DreamFadeInSeconds * 0.5;
+            float darkness = life.ScreenDarkness(halfIn);
+            System.Func<float> source = () => darkness;
+            fader.AddSource(source);
+            Invoke(fader, "LateUpdate");
+            Render("dev-14-wake-half-black.png", new Vector2(ash.StandPoint.x + 2f, 3f), 5.625f, new[] { hud, fade });
+            fader.RemoveSource(source);
+            Invoke(fader, "LateUpdate");
+            Debug.Log($"[EvidenceScreenshotCapture] wake darkness {darkness:0.00} at {halfIn:0.00} s after death");
+
+            // The menu at the Gate Shrine, every Shrine touched and lit.
+            foreach (Shrine s in loop.Shrines)
+            {
+                loop.State.TouchShrine(s.Id);
+                s.SetLit(true);
+            }
+            Shrine gate = loop.FindShrine(DreamLoopSandboxBuilder.GATE_ID);
+            player.position = new Vector3(gate.StandPoint.x - 1.5f, gate.StandPoint.y + 0.01f, 0f); // the lit Shrine in sight
+            menu.Open(gate);
+            Render("dev-14-shrine-menu.png", new Vector2(gate.StandPoint.x, 3f), 5.625f, hud);
+            menu.Close();
+
+            // After the teapot (the real TeaUpgrade on the real model: HUD "× 3") and the door opened from the corridor.
+            Invoke(health, "Awake");
+            TeaUpgrade.Apply(health.Model);
+            foreach (Sightless.UI.TeaCounterView tea in hud.GetComponentsInChildren<Sightless.UI.TeaCounterView>(true))
+                Invoke(tea, "LateUpdate");
+            foreach (Teapot pot in Object.FindObjectsByType<Teapot>(FindObjectsInactive.Include)) pot.gameObject.SetActive(false);
+            ShortcutDoor door = Object.FindObjectsByType<ShortcutDoor>(FindObjectsInactive.Include)[0];
+            typeof(ShortcutDoor).GetMethod("Open", BindingFlags.Instance | BindingFlags.NonPublic)?.Invoke(door, new object[] { false });
+            player.position = new Vector3(82f, 0.01f, 0f);
+            Render("dev-14-door-open-tea3.png", new Vector2(80f, 3f), 5.625f, hud);
+
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        }
+
         private static void Render(string fileName, Vector2 center, float orthographicSize, Canvas hud = null) =>
             Render(fileName, center, orthographicSize, hud != null ? new[] { hud } : null);
 
