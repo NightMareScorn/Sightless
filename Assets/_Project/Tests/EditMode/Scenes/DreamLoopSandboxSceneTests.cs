@@ -89,6 +89,17 @@ namespace Sightless.Tests.Scenes
         }
 
         [Test]
+        public void EveryShrineDoorAndTeapotId_IsSetAndUnique()
+        {
+            string[] ids = All<Shrine>().Select(s => s.Id).Concat(All<ShortcutDoor>().Select(d => d.Id))
+                .Concat(All<Teapot>().Select(t => t.Id)).ToArray();
+
+            Assert.AreEqual(5, ids.Length);
+            Assert.IsTrue(ids.All(id => !string.IsNullOrEmpty(id)));
+            CollectionAssert.AllItemsAreUnique(ids, "the loop remembers things by id");
+        }
+
+        [Test]
         public void TheTeapot_IsOnTheLowerFloor_InItsOwnRoom()
         {
             Teapot pot = All<Teapot>().Single();
