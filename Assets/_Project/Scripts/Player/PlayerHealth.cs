@@ -22,6 +22,9 @@ namespace Sightless.Player
     /// <item>Death: 1.0 s frozen, every pending enemy attack cancelled, no new Tell 1 until respawn + 1.5 s; then the
     /// <see cref="RespawnRules"/> plan (Tea left: in place, −1 charge; none: the room's door and a room reset), full health,
     /// 3.0 s invulnerable, camera cut.</item>
+    /// <item>With a dream loop (<see cref="IDreamLoop"/>, DEV-14) no Tea left means a dream wake instead: the screen darkens,
+    /// on the black screen the area is reset and the Disciple moved to the Ash Shrine with full health and full Tea
+    /// (<see cref="DreamReset"/>), the screen lightens, then the usual respawn invulnerability and enemy hold.</item>
     /// <item>A level may give the respawn point instead (<see cref="IRespawnOverride"/>, the Prologue, LD-01): a
     /// <see cref="RespawnKind.Checkpoint"/> there, full health, Tea refilled, no room reset.</item>
     /// <item>Camera shake (GDD 2.10, <see cref="CombatShakeRules"/>): an enemy hit that took health shakes Hit, a Counter
@@ -54,6 +57,10 @@ namespace Sightless.Player
         [Tooltip("Optional: a level that gives the respawn point (the Prologue). Must implement IRespawnOverride.")]
         [OptionalReference]
         [SerializeField] private MonoBehaviour respawnOverride;
+        [Tooltip("Optional: the scene's dream loop (DEV-14): no Tea left wakes at the Ash Shrine. Must implement IDreamLoop. " +
+                 "Empty: no Tea left goes back to the room's door (the sandboxes).")]
+        [OptionalReference]
+        [SerializeField] private MonoBehaviour dreamLoop;
         [Tooltip("Placeholder look. Empty: the first SpriteRenderer under the player.")]
         [OptionalReference]
         [SerializeField] private SpriteRenderer body;
@@ -67,6 +74,7 @@ namespace Sightless.Player
         private PlayerLifeModel _life;
         private Func<bool> _invulnerable;
         private IRespawnOverride _respawnOverride;
+        private IDreamLoop _dreamLoop;
         private readonly System.Collections.Generic.List<Func<bool>> _controlLocks = new System.Collections.Generic.List<Func<bool>>();
         private Color _bodyColor = Color.white;
         private bool _bodyColorKnown;
@@ -90,6 +98,16 @@ namespace Sightless.Player
         public event Action Died;
         /// <summary>The death time ended and the player is back (the hook for the room-entry Echo, DEV-23).</summary>
         public event Action<RespawnPlan> Respawned;
+        /// <summary>
+        /// A dream wake reached the black screen (DEV-14): the area was reset and the Disciple moved to the Ash Shrine with
+        /// full health and Tea. The wake sound plays here. <see cref="Respawned"/> follows when the screen is light again.
+        /// </summary>
+        public event Action<RespawnPlan> DreamReset;
+        /// <summary>
+        /// A pit or spikes took effect (DEV-14 Q5): raised at the touch, also when it kills, and for a pit while
+        /// invulnerable (no damage, still back to SafeGround). Not raised for spikes ignored while invulnerable.
+        /// </summary>
+        public event Action<HazardKind> HazardHurt;
         /// <summary>The player was put back on SafeGround after a pit or spikes.</summary>
         public event Action<Vector2> ReturnedToSafeGround;
 
@@ -154,10 +172,22 @@ namespace Sightless.Player
                 if (_respawnOverride == null)
                     Debug.LogError($"[PlayerHealth] {respawnOverride.name}: respawnOverride does not implement IRespawnOverride.", this);
             }
+            if (dreamLoop != null && _dreamLoop == null)
+            {
+                _dreamLoop = dreamLoop as IDreamLoop;
+                if (_dreamLoop == null)
+                    Debug.LogError($"[PlayerHealth] {dreamLoop.name}: dreamLoop does not implement IDreamLoop.", this);
+            }
         }
 
         /// <summary>Sets (or clears, with null) the level that gives the respawn point.</summary>
         public void SetRespawnOverride(IRespawnOverride source) => _respawnOverride = source;
+
+        /// <summary>Sets (or clears, with null) the scene's dream loop (tests, builders).</summary>
+        public void SetDreamLoop(IDreamLoop loop) => _dreamLoop = loop;
+
+        /// <summary>How dark the screen is now for a dream wake, 0..1 (the screen fader reads it).</summary>
+        public float ScreenDarkness => _life != null ? _life.ScreenDarkness(Now) : 0f;
 
         private void OnEnable()
         {
@@ -208,6 +238,9 @@ namespace Sightless.Player
             {
                 case LifeEvent.Respawned:
                     Respawn(_life.PendingRespawn);
+                    break;
+                case LifeEvent.DreamReset:
+                    WakeInDream(_life.PendingRespawn);
                     break;
                 case LifeEvent.ReturnedToSafeGround:
                     FinishHazardReturn(_life.PendingSafePoint);
@@ -296,6 +329,7 @@ namespace Sightless.Player
             if (invulnerable && kind == HazardKind.Spikes && (config == null || config.InvulnerabilityBlocksSpikes)) return;
 
             Vector2 safe = rooms != null ? rooms.SafePointFor(feet) : feet;
+            HazardHurt?.Invoke(kind);
             if (invulnerable)
             {
                 Debug.Log($"[PlayerHealth] {kind} while invulnerable: no damage, back to SafeGround.", this);
@@ -321,10 +355,11 @@ namespace Sightless.Player
         private void BeginDeath(double now, bool diedToHazard, Vector2 safePoint)
         {
             Room room = rooms != null ? rooms.Current : null;
+            Vector2? wake = _dreamLoop != null && _dreamLoop.TryGetWakePoint(out Vector2 w) ? w : (Vector2?)null;
             RespawnPlan plan = _respawnOverride != null && _respawnOverride.TryGetRespawnPoint(out Vector2 checkpoint)
                 ? RespawnRules.Checkpoint(checkpoint)
                 : RespawnRules.Decide(_health.TeaCharges, diedToHazard, Feet, safePoint,
-                    room != null ? room.EntryPoint : Feet, room != null && room.IsBossRoom);
+                    room != null ? room.EntryPoint : Feet, wake);
             if (!_life.BeginDeath(now, plan)) return;
             _health.StopHealing();
             if (motor != null) motor.Freeze();
@@ -345,8 +380,6 @@ namespace Sightless.Player
             if (plan.RefillsTea) _health.SetTeaCharges(_health.MaxTeaCharges);
             if (plan.ResetsRoom)
             {
-                if (plan.Kind == RespawnKind.BossShrine)
-                    Debug.Log("[PlayerHealth] boss room: the Shrine is not built yet (DEV-12), back to the room's door.", this);
                 Room room = rooms != null ? rooms.Current : null;
                 if (room != null) room.ResetRoom(combat);
             }
@@ -356,6 +389,22 @@ namespace Sightless.Player
             if (gameCamera != null) gameCamera.CutToPlayer();
             Debug.Log($"[PlayerHealth] respawned: {plan}, Tea {_health.TeaCharges}.", this);
             Respawned?.Invoke(plan);
+        }
+
+        /// <summary>
+        /// The black screen of a dream wake (DEV-14): the area is reset, then full health and full Tea (the maximum, with the
+        /// teapot's charge), then the move to the Ash Shrine and a camera cut. Still frozen until the screen is light.
+        /// </summary>
+        private void WakeInDream(in RespawnPlan plan)
+        {
+            _dreamLoop?.WakeReset();
+            _health.RefillAll();
+            if (motor != null) motor.Teleport(plan.Position);
+            else transform.position = plan.Position;
+            if (rooms != null) rooms.UpdateRoom(plan.Position);
+            if (gameCamera != null) gameCamera.CutToPlayer();
+            Debug.Log($"[PlayerHealth] dream wake: area reset, at the Ash Shrine, Tea {_health.TeaCharges}.", this);
+            DreamReset?.Invoke(plan);
         }
 
         private void FinishHazardReturn(Vector2 point)
@@ -403,7 +452,7 @@ namespace Sightless.Player
             switch (_life.State)
             {
                 case LifeState.Dying:
-                    color = deadTint;
+                    if (!_life.DreamResetDone) color = deadTint; // after the dream reset: standing at the Ash Shrine
                     break;
                 case LifeState.HazardReturn:
                     visible = false;

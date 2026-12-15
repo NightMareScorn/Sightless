@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Sightless.Player;
+using Sightless.World;
 using UnityEngine;
 
 namespace Sightless.Audio
@@ -17,11 +18,17 @@ namespace Sightless.Audio
         Death,
         /// <summary>One low-health heartbeat.</summary>
         Heartbeat,
+        /// <summary>Waking at the Ash Shrine (DEV-14).</summary>
+        DreamWake,
+        /// <summary>Touching spikes (DEV-14).</summary>
+        SpikesHit,
+        /// <summary>Falling into a pit (DEV-14).</summary>
+        PitFall,
     }
 
     /// <summary>
     /// The sound half of the HUD (GDD 2.6, 3.4; DEV-08 spec C): Tea drink, empty flask on the last charge, "no" for a Tea
-    /// press that does nothing, death, and the heartbeat while health is low (<see cref="HeartbeatModel"/>). All centred
+    /// press that does nothing, death, the dream wake bell (DEV-14), and the heartbeat while health is low (<see cref="HeartbeatModel"/>). All centred
     /// (pan 0), played through the shared <see cref="AudioCueScheduler"/>. The recovery bell of the orange health is DEV-24.
     /// </summary>
     public sealed class PlayerVitalsAudio : MonoBehaviour
@@ -64,6 +71,8 @@ namespace Sightless.Audio
             health.Drank += OnTea;
             health.DrinkDenied += OnTea;
             health.Died += OnDied;
+            health.DreamReset += OnDreamReset;
+            health.HazardHurt += OnHazard;
         }
 
         private void OnDisable()
@@ -72,6 +81,8 @@ namespace Sightless.Audio
             health.Drank -= OnTea;
             health.DrinkDenied -= OnTea;
             health.Died -= OnDied;
+            health.DreamReset -= OnDreamReset;
+            health.HazardHurt -= OnHazard;
             StopHeartbeat();
         }
 
@@ -86,6 +97,13 @@ namespace Sightless.Audio
             StopHeartbeat();
             Play(PlayerSound.Death);
         }
+
+        private void OnDreamReset(RespawnPlan plan) => Play(PlayerSound.DreamWake);
+
+        /// <summary>The sound of a pit or spikes taking effect (DEV-14 Q5): two clearly different sounds.</summary>
+        public static PlayerSound SoundFor(HazardKind kind) => kind == HazardKind.Spikes ? PlayerSound.SpikesHit : PlayerSound.PitFall;
+
+        private void OnHazard(HazardKind kind) => Play(SoundFor(kind));
 
         private void Update()
         {
@@ -128,6 +146,15 @@ namespace Sightless.Audio
                     break;
                 case PlayerSound.Death:
                     scheduler.PlayNow(config.DeathClip, new CueMix(0f, config.DeathVolumeDb));
+                    break;
+                case PlayerSound.SpikesHit:
+                    scheduler.PlayNow(config.SpikesHitClip, new CueMix(0f, config.SpikesHitVolumeDb));
+                    break;
+                case PlayerSound.PitFall:
+                    scheduler.PlayNow(config.PitFallClip, new CueMix(0f, config.PitFallVolumeDb));
+                    break;
+                case PlayerSound.DreamWake:
+                    scheduler.PlayNow(config.DreamWakeClip, new CueMix(0f, config.DreamWakeVolumeDb));
                     break;
             }
         }

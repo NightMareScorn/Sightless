@@ -13,7 +13,7 @@ namespace Sightless.Tests.Player
         private static readonly Vector2 SAFE = new Vector2(15f, 0f);
         private static readonly Vector2 DOOR = new Vector2(-10f, 0f);
 
-        private static RespawnPlan InPlace => RespawnRules.Decide(1, false, DEATH, SAFE, DOOR, false);
+        private static RespawnPlan InPlace => RespawnRules.Decide(1, false, DEATH, SAFE, DOOR);
 
         [Test]
         public void Drinking_LocksControlsForPointFourSeconds()
@@ -97,7 +97,7 @@ namespace Sightless.Tests.Player
         public void HazardReturn_DuringRespawnInvulnerability_KeepsTheLongerOne()
         {
             var m = new PlayerLifeModel();
-            m.BeginDeath(T, RespawnRules.Decide(1, false, Vector2.zero, SAFE, Vector2.zero, false));
+            m.BeginDeath(T, RespawnRules.Decide(1, false, Vector2.zero, SAFE, Vector2.zero));
             m.Tick(T + 1.0); // invulnerable until T + 4.0
 
             m.BeginHazardReturn(T + 1.5, SAFE);
@@ -110,7 +110,7 @@ namespace Sightless.Tests.Player
         public void HazardReturn_NearTheEndOfInvulnerability_GivesAtLeastOneSecond()
         {
             var m = new PlayerLifeModel();
-            m.BeginDeath(T, RespawnRules.Decide(1, false, Vector2.zero, SAFE, Vector2.zero, false));
+            m.BeginDeath(T, RespawnRules.Decide(1, false, Vector2.zero, SAFE, Vector2.zero));
             m.Tick(T + 1.0); // invulnerable until T + 4.0
 
             m.BeginHazardReturn(T + 3.8, SAFE);
@@ -142,7 +142,7 @@ namespace Sightless.Tests.Player
         [Test]
         public void Rules_TeaLeft_RespawnsInPlace_UsingACharge()
         {
-            RespawnPlan p = RespawnRules.Decide(2, false, DEATH, SAFE, DOOR, false);
+            RespawnPlan p = RespawnRules.Decide(2, false, DEATH, SAFE, DOOR);
 
             Assert.AreEqual(RespawnKind.InPlace, p.Kind);
             Assert.AreEqual(DEATH, p.Position);
@@ -154,7 +154,7 @@ namespace Sightless.Tests.Player
         [Test]
         public void Rules_TeaLeft_DeathByHazard_RespawnsAtSafeGround()
         {
-            RespawnPlan p = RespawnRules.Decide(1, true, DEATH, SAFE, DOOR, false);
+            RespawnPlan p = RespawnRules.Decide(1, true, DEATH, SAFE, DOOR);
 
             Assert.AreEqual(RespawnKind.InPlace, p.Kind);
             Assert.AreEqual(SAFE, p.Position);
@@ -164,7 +164,7 @@ namespace Sightless.Tests.Player
         [Test]
         public void Rules_NoTea_GoesToTheDoor_AndResetsTheRoom()
         {
-            RespawnPlan p = RespawnRules.Decide(0, true, DEATH, SAFE, DOOR, false);
+            RespawnPlan p = RespawnRules.Decide(0, true, DEATH, SAFE, DOOR);
 
             Assert.AreEqual(RespawnKind.RoomEntry, p.Kind);
             Assert.AreEqual(DOOR, p.Position);
@@ -172,13 +172,73 @@ namespace Sightless.Tests.Player
             Assert.IsTrue(p.ResetsRoom);
         }
 
-        [Test]
-        public void Rules_BossRoom_IsTheShrineBranch()
-        {
-            RespawnPlan p = RespawnRules.Decide(2, false, DEATH, SAFE, DOOR, true);
+        private static readonly Vector2 ASH = new Vector2(-40f, 0f);
+        private static RespawnPlan Dream => RespawnRules.Decide(0, false, DEATH, SAFE, DOOR, ASH);
 
-            Assert.AreEqual(RespawnKind.BossShrine, p.Kind);
-            Assert.IsFalse(p.ConsumesTea);
+        [Test]
+        public void DreamWake_DarkensAfterTheDeathTime_ThenResetsOnTheBlackScreen()
+        {
+            var m = new PlayerLifeModel();
+
+            m.BeginDeath(T, Dream);
+
+            Assert.AreEqual(0f, m.ScreenDarkness(T + 0.99), 1e-5f, "the death time is not dark yet");
+            Assert.AreEqual(0.5f, m.ScreenDarkness(T + 1.3), 1e-4f, "half way through the 0.6 s fade out");
+            Assert.AreEqual(LifeEvent.None, m.Tick(T + 1.59));
+            Assert.AreEqual(LifeEvent.DreamReset, m.Tick(T + 1.6));
+            Assert.AreEqual(LifeEvent.None, m.Tick(T + 1.7), "the reset happens once");
+            Assert.AreEqual(1f, m.ScreenDarkness(T + 1.85), 1e-5f, "black for 0.3 s");
+            Assert.AreEqual(0.5f, m.ScreenDarkness(T + 2.2), 1e-4f, "half way through the 0.6 s fade in");
+        }
+
+        [Test]
+        public void DreamWake_StaysLockedAndProtectedUntilTheScreenIsLight()
+        {
+            var m = new PlayerLifeModel();
+            m.BeginDeath(T, Dream);
+            m.Tick(T + 1.6);
+
+            Assert.IsTrue(m.ControlsLocked(T + 2.49));
+            Assert.IsTrue(m.IsInvulnerable(T + 2.49));
+            Assert.AreEqual(LifeEvent.None, m.Tick(T + 2.49));
+            Assert.AreEqual(LifeEvent.Respawned, m.Tick(T + 2.5));
+            Assert.IsFalse(m.ControlsLocked(T + 2.5));
+            Assert.AreEqual(0f, m.ScreenDarkness(T + 2.5), 1e-5f);
+        }
+
+        [Test]
+        public void DreamWake_InvulnerabilityAndEnemyHold_CountFromTheEndOfTheFadeIn()
+        {
+            var m = new PlayerLifeModel();
+
+            m.BeginDeath(T, Dream);
+            m.Tick(T + 1.6);
+            m.Tick(T + 2.5);
+
+            Assert.AreEqual(T + 2.5 + 1.5, m.EnemiesHeldUntil, EPS);
+            Assert.IsTrue(m.IsInvulnerable(T + 2.5 + 2.99));
+            Assert.IsFalse(m.IsInvulnerable(T + 2.5 + 3.0 + EPS));
+        }
+
+        [Test]
+        public void DreamWake_ALongFrame_StillResetsBeforeTheRespawn()
+        {
+            var m = new PlayerLifeModel();
+            m.BeginDeath(T, Dream);
+
+            Assert.AreEqual(LifeEvent.DreamReset, m.Tick(T + 5.0));
+            Assert.AreEqual(LifeEvent.Respawned, m.Tick(T + 5.0));
+        }
+
+        [Test]
+        public void OrdinaryDeath_HasNoDarkness_AndNoDreamReset()
+        {
+            var m = new PlayerLifeModel();
+
+            m.BeginDeath(T, InPlace);
+
+            Assert.AreEqual(0f, m.ScreenDarkness(T + 0.9), 1e-5f);
+            Assert.AreEqual(LifeEvent.Respawned, m.Tick(T + 1.0));
         }
     }
 }
