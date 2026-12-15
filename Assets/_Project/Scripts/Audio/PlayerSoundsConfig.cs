@@ -24,6 +24,9 @@ namespace Sightless.Audio
         [Tooltip("Death (tracker A050).")]
         [SerializeField] private AudioClip deathClip;
         [SerializeField, Range(-40f, 6f)] private float deathVolumeDb = -4f;
+        [Tooltip("Waking at the Ash Shrine after the dream loop (DEV-14): a short deep bell, on the black screen.")]
+        [SerializeField] private AudioClip dreamWakeClip;
+        [SerializeField, Range(-40f, 6f)] private float dreamWakeVolumeDb = -6f;
         [Tooltip("Low-health heartbeat (tracker A031): low and quiet, never in the 1-8 kHz band of the tells (GDD 3.4).")]
         [SerializeField] private AudioClip heartbeatClip;
         [SerializeField, Range(-40f, 6f)] private float heartbeatVolumeDb = -14f;
@@ -50,6 +53,10 @@ namespace Sightless.Audio
         public AudioClip DeathClip => deathClip;
         /// <summary>Death volume (dB).</summary>
         public float DeathVolumeDb => deathVolumeDb;
+        /// <summary>Dream wake clip (DEV-14).</summary>
+        public AudioClip DreamWakeClip => dreamWakeClip;
+        /// <summary>Dream wake volume (dB).</summary>
+        public float DreamWakeVolumeDb => dreamWakeVolumeDb;
         /// <summary>Heartbeat clip.</summary>
         public AudioClip HeartbeatClip => heartbeatClip;
         /// <summary>Heartbeat volume (dB).</summary>
