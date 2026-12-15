@@ -23,6 +23,10 @@ MonoBehaviour:
   deathVolumeDb: -4
   dreamWakeClip: {fileID: 8300000, guid: e8369c672e4a489b89166756d5ec02a7, type: 3}
   dreamWakeVolumeDb: -6
+  spikesHitClip: {fileID: 8300000, guid: e2cebff9ac1c28b4e820862b52cc2166, type: 3}
+  spikesHitVolumeDb: -6
+  pitFallClip: {fileID: 8300000, guid: a9b5ad3aa03c8a540960c9c82cde9e47, type: 3}
+  pitFallVolumeDb: -6
   heartbeatClip: {fileID: 8300000, guid: 641fe529864c4054ab6958ccc99c7e34, type: 3}
   heartbeatVolumeDb: -14
   heartbeatIntervalSeconds: 0.8

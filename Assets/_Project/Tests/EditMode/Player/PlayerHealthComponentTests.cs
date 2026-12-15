@@ -293,6 +293,51 @@ namespace Sightless.Tests.Player
         }
 
         [Test]
+        public void SpikesThatKill_WithTeaLeft_WithADreamLoop_RespawnAtSafeGround_NotTheAshShrine()
+        {
+            var loop = new FakeDreamLoop();
+            _health.SetDreamLoop(loop);
+            _tracker.NoteTouched(1);
+            _health.TakeDamage(80, T);
+
+            _health.TouchHazard(HazardKind.Spikes, new Vector2(3f, 0f), T + 0.1);
+            At(T + 1.1);
+
+            Assert.AreEqual(SAFE_B, (Vector2)_player.transform.position);
+            Assert.AreEqual(1, _health.Model.TeaCharges);
+            Assert.AreEqual(0, loop.Resets);
+        }
+
+        [Test]
+        public void HazardHurt_IsRaisedForSpikesAndPits_AlsoWhenItKills()
+        {
+            var kinds = new List<HazardKind>();
+            _health.HazardHurt += k => kinds.Add(k);
+
+            _health.TouchHazard(HazardKind.Spikes, new Vector2(3f, 0f), T);
+            At(T + 2.0); // back and past the 1 s invulnerability
+            _health.TakeDamage(70, T + 2.0);
+            _health.TouchHazard(HazardKind.Pit, new Vector2(3f, -4f), T + 2.1);
+
+            CollectionAssert.AreEqual(new[] { HazardKind.Spikes, HazardKind.Pit }, kinds);
+            Assert.AreEqual(LifeState.Dying, _health.Life.State, "the pit killed");
+        }
+
+        [Test]
+        public void HazardHurt_WhileInvulnerable_SpikesSayNothing_APitStillSounds()
+        {
+            var kinds = new List<HazardKind>();
+            _health.TakeDamage(100, T);
+            At(T + 1.0); // respawned: 3 s invulnerable
+            _health.HazardHurt += k => kinds.Add(k);
+
+            _health.TouchHazard(HazardKind.Spikes, new Vector2(3f, 0f), T + 1.5);
+            _health.TouchHazard(HazardKind.Pit, new Vector2(3f, -4f), T + 1.6);
+
+            CollectionAssert.AreEqual(new[] { HazardKind.Pit }, kinds);
+        }
+
+        [Test]
         public void Tea_LocksControlsForPointFourSeconds_HealsOverOneSecond()
         {
             _health.TakeDamage(60, T);

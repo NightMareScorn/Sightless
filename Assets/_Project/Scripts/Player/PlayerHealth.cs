@@ -103,6 +103,11 @@ namespace Sightless.Player
         /// full health and Tea. The wake sound plays here. <see cref="Respawned"/> follows when the screen is light again.
         /// </summary>
         public event Action<RespawnPlan> DreamReset;
+        /// <summary>
+        /// A pit or spikes took effect (DEV-14 Q5): raised at the touch, also when it kills, and for a pit while
+        /// invulnerable (no damage, still back to SafeGround). Not raised for spikes ignored while invulnerable.
+        /// </summary>
+        public event Action<HazardKind> HazardHurt;
         /// <summary>The player was put back on SafeGround after a pit or spikes.</summary>
         public event Action<Vector2> ReturnedToSafeGround;
 
@@ -324,6 +329,7 @@ namespace Sightless.Player
             if (invulnerable && kind == HazardKind.Spikes && (config == null || config.InvulnerabilityBlocksSpikes)) return;
 
             Vector2 safe = rooms != null ? rooms.SafePointFor(feet) : feet;
+            HazardHurt?.Invoke(kind);
             if (invulnerable)
             {
                 Debug.Log($"[PlayerHealth] {kind} while invulnerable: no damage, back to SafeGround.", this);

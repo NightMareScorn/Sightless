@@ -26,6 +26,15 @@ namespace Sightless.World
         public HazardKind Kind => kind;
         /// <summary>The zone in world space.</summary>
         public Rect Bounds => ZoneOverlap.Centered(transform.position, size);
+        /// <summary>Zone size, u.</summary>
+        public Vector2 Size => size;
+
+        /// <summary>Sets the kind and size (<see cref="SpikeStrip"/>, builders).</summary>
+        public void Configure(HazardKind hazardKind, Vector2 zoneSize)
+        {
+            kind = hazardKind;
+            size = zoneSize;
+        }
 
         private void OnDrawGizmos()
         {
