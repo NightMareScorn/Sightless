@@ -24,12 +24,42 @@ namespace Sightless.Input
 
         private bool _paused;
         private bool _hasFocus = true;
+        private readonly System.Collections.Generic.List<Func<bool>> _pauseBlocks = new System.Collections.Generic.List<Func<bool>>();
 
         /// <summary>Raised when the pause state changes; argument is the new state.</summary>
         public event Action<bool> PausedChanged;
 
         /// <summary>True while paused (cursor visible).</summary>
         public bool Paused => _paused;
+
+        /// <summary>
+        /// Adds a source that keeps Esc / Start from toggling the pause while it returns true (DEV-14 Q8: while the Shrine
+        /// menu is open, Esc only closes the menu). Same pattern as <c>PlayerHealth.AddControlLock</c>.
+        /// </summary>
+        public void AddPauseBlock(Func<bool> source)
+        {
+            if (source != null && !_pauseBlocks.Contains(source)) _pauseBlocks.Add(source);
+        }
+
+        /// <summary>Removes a source added with <see cref="AddPauseBlock"/>.</summary>
+        public void RemovePauseBlock(Func<bool> source) => _pauseBlocks.Remove(source);
+
+        /// <summary>True while a source added with <see cref="AddPauseBlock"/> holds.</summary>
+        public bool IsPauseBlocked
+        {
+            get
+            {
+                for (int i = 0; i < _pauseBlocks.Count; i++)
+                    if (_pauseBlocks[i]()) return true;
+                return false;
+            }
+        }
+
+        /// <summary>Esc / Start pressed: toggles the pause unless a block holds (tests call it directly).</summary>
+        public void PressPauseToggle()
+        {
+            if (!IsPauseBlocked) SetPaused(!_paused);
+        }
 
         /// <summary>Sets the pause state and applies the cursor rule.</summary>
         public void SetPaused(bool paused)
@@ -69,7 +99,7 @@ namespace Sightless.Input
             Apply();
         }
 
-        private void OnPauseToggle(InputAction.CallbackContext ctx) => SetPaused(!_paused);
+        private void OnPauseToggle(InputAction.CallbackContext ctx) => PressPauseToggle();
 
         private void Apply()
         {
