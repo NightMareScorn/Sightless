@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea16d22d67d7739478c19ad67dd94deb, type: 3}
+  m_Name: WorldSoundsConfig
+  m_EditorClassIdentifier: Sightless.Runtime::Sightless.Audio.WorldSoundsConfig
+  shrineTouchClip: {fileID: 8300000, guid: 7a21b8085f89eae4688c226b8442fd83, type: 3}
+  shrineTouchVolumeDb: -8
+  shrineRefillClip: {fileID: 8300000, guid: a9e62f96e435d4141a2988e2924cab46, type: 3}
+  shrineRefillVolumeDb: -8
+  doorOpenClip: {fileID: 8300000, guid: 5ad63e03f99f29e4c9c098fee29fa561, type: 3}
+  doorOpenVolumeDb: -6
+  doorLockedClip: {fileID: 8300000, guid: 915f4a65866623b49880c148ac191466, type: 3}
+  doorLockedVolumeDb: -8
+  teapotBoilClip: {fileID: 8300000, guid: 3974d1f518e11524ba6db6c995ead48c, type: 3}
+  teapotBoilVolumeDb: -10
+  teapotPickupClip: {fileID: 8300000, guid: 608302c4db7bfa04294b6e09026746f6, type: 3}
+  teapotPickupVolumeDb: -6
