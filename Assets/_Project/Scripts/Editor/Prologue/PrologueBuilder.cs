@@ -57,6 +57,7 @@ namespace Sightless.EditorTools.Prologue
         private const string PROLOGUE_CONFIG_PATH = "Assets/_Project/Data/Config/PrologueConfig.asset";
         private const string FIRE_PATH = "Assets/_Project/Audio/Ambience/amb_prologue_fire.ogg";
         // White, so a placeholder takes its palette colour as is (the grey block would darken it).
+        private const string NEXT_SCENE = "Area1"; // loaded after P8-05 (LD-02)
         private const string WHITE_BLOCK_PATH = "Assets/_Project/Art/Placeholders/ph_block_white.png";
         // ART-05 Prologue props and VFX.
         private const string BEAM_SPRITE_PATH = "Assets/_Project/Art/Props/Prologue/prop_beam_burnt.png";
@@ -699,6 +700,9 @@ namespace Sightless.EditorTools.Prologue
             var screen = go.AddComponent<PrologueEndScreen>();
             B.SetRef(screen, "black", black);
             B.SetRef(screen, "endText", text);
+            var so = new SerializedObject(screen);
+            so.FindProperty("nextScene").stringValue = NEXT_SCENE;
+            so.ApplyModifiedPropertiesWithoutUndo();
             return screen;
         }
 
