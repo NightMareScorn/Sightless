@@ -29,7 +29,7 @@ namespace Sightless.World
     /// <summary>
     /// A strip of spikes (DEV-14 spec E; GDD 2.6): place it with this object at the bottom centre of the strip, on the floor,
     /// and set <see cref="Tiles"/>. It sizes its <see cref="HazardZone"/> (Spikes, tiles × 0.5 u) and draws the spike tile
-    /// repeated (SpriteRenderer Tiled, placeholder tile_spikes_ph until ART-08). No solid collider: the rules of DEV-08
+    /// repeated (SpriteRenderer Tiled, tile_spikes). No solid collider: the rules of DEV-08
     /// (−20, back to SafeGround) apply. Prefab: Prefabs/World/Hazard_Spikes.prefab; place it under a <see cref="Room"/>.
     /// </summary>
     [ExecuteAlways]

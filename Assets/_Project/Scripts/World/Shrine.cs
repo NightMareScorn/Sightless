@@ -25,7 +25,7 @@ namespace Sightless.World
         [Tooltip("Touch zone, u: a box this wide and tall standing on this object's position. GDD: 2 × 3.")]
         [SerializeField] private Vector2 zoneSize = new Vector2(2f, 3f);
 
-        [Header("Placeholder look")]
+        [Header("Look")]
         [OptionalReference]
         [SerializeField] private SpriteRenderer body;
         [OptionalReference]

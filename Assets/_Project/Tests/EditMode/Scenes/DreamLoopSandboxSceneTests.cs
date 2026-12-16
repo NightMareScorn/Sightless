@@ -111,6 +111,58 @@ namespace Sightless.Tests.Scenes
         }
 
         [Test]
+        public void ShrinesDoorAndTeapot_UseTheArea1Art_StandingOnTheirFloor()
+        {
+            const string DIR = "Assets/_Project/Art/Props/Area1/";
+            void AssertBody(Component prop, string file)
+            {
+                var body = prop.transform.Find("Body").GetComponent<SpriteRenderer>();
+                Assert.AreEqual(DIR + file, AssetDatabase.GetAssetPath(body.sprite), prop.name);
+                Assert.AreEqual(prop.transform.position.y, body.bounds.min.y, 1e-4f, $"{prop.name} stands on its floor");
+            }
+            void AssertFrames(Component prop, string first, string second, string file)
+            {
+                var so = new SerializedObject(prop);
+                Assert.AreEqual($"{file}_0", so.FindProperty(first).objectReferenceValue.name);
+                Assert.AreEqual($"{file}_1", so.FindProperty(second).objectReferenceValue.name);
+            }
+
+            foreach (Shrine s in All<Shrine>())
+            {
+                AssertBody(s, "prop_shrine.png");
+                AssertFrames(s, "unlitSprite", "litSprite", "prop_shrine");
+            }
+            ShortcutDoor door = All<ShortcutDoor>().Single();
+            AssertBody(door, "prop_shortcut_door.png");
+            AssertFrames(door, "closedSprite", "openSprite", "prop_shortcut_door");
+            AssertBody(All<Teapot>().Single(), "prop_teapot.png");
+        }
+
+        [Test]
+        public void TheArea1Background_IsThereOnce_OnTheUpperFloor_NotUnderTheCamera()
+        {
+            ParallaxBackground background = All<ParallaxBackground>().Single();
+
+            Assert.IsNull(background.transform.parent);
+            Assert.AreEqual(Vector3.zero, background.transform.position);
+            Assert.AreEqual(-1f, background.GroundY, 1e-5f);
+            Assert.AreEqual(Solid("Floor (upper corridor)").yMin, background.Underground.bounds.max.y, 1e-3f,
+                "solid from the underside of the upper floor");
+            Assert.AreEqual("Assets/_Project/Prefabs/World/Background_Area1.prefab",
+                PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(background.gameObject));
+            Assert.AreEqual(1, All<Camera>().Count(c => c.CompareTag("MainCamera")), "the layers follow Camera.main");
+        }
+
+        [Test]
+        public void NoPlaceholderArtIsLeft_ExceptTheEPrompt()
+        {
+            string[] left = AssetDatabase.GetDependencies(SCENE, true)
+                .Where(p => p.StartsWith("Assets/_Project/Art/") && p.Contains("/_placeholder/")).ToArray();
+
+            CollectionAssert.AreEqual(new[] { "Assets/_Project/Art/UI/_placeholder/ui_prompt_e_ph.png" }, left);
+        }
+
+        [Test]
         public void TheSpikePit_IsFiveTilesOfSpikes_TwoDeep_WithSafeGroundOnBothEdges()
         {
             SpikeStrip strip = All<SpikeStrip>().Single();

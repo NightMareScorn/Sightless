@@ -607,10 +607,65 @@ namespace Sightless.EditorTools
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         }
 
+        /// <summary>
+        /// ART-08 images at 2× (1280 × 720) of Sandbox/DreamLoopSandbox with the Area 1 background, each from where GameCamera
+        /// rests in that room (clamped to the room), the parallax layers put in place for that camera and the scene's own
+        /// camera colour: the Ash Shrine lit, the Courtyard Shrine unlit with the closed door, the same view with the door open,
+        /// the spike pit, the teapot and the lower floor (solid Night, no sky), and two views 6 u apart to compare the layers.
+        /// Batchmode entry: <c>-executeMethod Sightless.EditorTools.EvidenceScreenshotCapture.CaptureArea1BackgroundFromCommandLine</c>.
+        /// </summary>
+        public static void CaptureArea1BackgroundFromCommandLine()
+        {
+            try
+            {
+                CaptureArea1Background();
+                EditorApplication.Exit(0);
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogException(e);
+                EditorApplication.Exit(1);
+            }
+        }
+
+        private static void CaptureArea1Background()
+        {
+            const float upperY = 4.625f, pitY = 2.625f, lowerY = -7.375f, half = 5.625f;
+            EditorSceneManager.OpenScene(DreamLoopSandboxBuilder.SCENE_PATH, OpenSceneMode.Single);
+            var background = Object.FindAnyObjectByType<ParallaxBackground>();
+            var loop = Object.FindAnyObjectByType<DreamLoop>();
+            var health = Object.FindAnyObjectByType<PlayerHealth>();
+            var door = Object.FindAnyObjectByType<ShortcutDoor>();
+            Camera main = Camera.main;
+            if (background == null || loop == null || health == null || door == null || main == null)
+                throw new System.InvalidOperationException("Run Sightless → Build Dream Loop Sandbox first.");
+
+            void Shot(string name, float playerX, float floorY, Vector2 camera)
+            {
+                health.transform.position = new Vector3(playerX, floorY + 0.01f, 0f);
+                background.Apply(camera);
+                Render($"art-08-{name}.png", camera, half, null, main.backgroundColor);
+            }
+
+            loop.AshShrine.SetLit(true); // as ShrineInteractor lights it at Start
+            Shot("ash-shrine-lit", 8f, 0f, new Vector2(7.5f, upperY));
+            Shot("courtyard-shrine-unlit-door-closed", 67f, 0f, new Vector2(70f, upperY));
+            Shot("spike-pit", 48f, 0f, new Vector2(52f, pitY));
+            Shot("teapot", 61.5f, -12f, new Vector2(62.5f, lowerY));
+            Shot("lower-floor", 82f, -12f, new Vector2(82f, lowerY));
+            Shot("parallax-x28", 28f, 0f, new Vector2(28f, upperY));
+            Shot("parallax-x34", 34f, 0f, new Vector2(34f, upperY));
+            typeof(ShortcutDoor).GetMethod("Open", BindingFlags.Instance | BindingFlags.NonPublic)?.Invoke(door, new object[] { false });
+            Shot("door-open", 77f, 0f, new Vector2(70f, upperY));
+
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        }
+
         private static void Render(string fileName, Vector2 center, float orthographicSize, Canvas hud = null) =>
             Render(fileName, center, orthographicSize, hud != null ? new[] { hud } : null);
 
-        private static void Render(string fileName, Vector2 center, float orthographicSize, Canvas[] canvases)
+        private static void Render(string fileName, Vector2 center, float orthographicSize, Canvas[] canvases,
+            Color? background = null)
         {
             var camGo = new GameObject("EvidenceCamera");
             var rt = new RenderTexture(WIDTH, HEIGHT, 24, RenderTextureFormat.ARGB32);
@@ -621,7 +676,7 @@ namespace Sightless.EditorTools
                 cam.orthographic = true;
                 cam.orthographicSize = orthographicSize;
                 cam.clearFlags = CameraClearFlags.SolidColor;
-                cam.backgroundColor = VOID;
+                cam.backgroundColor = background ?? VOID;
                 cam.targetTexture = rt;
                 if (canvases != null)
                 {
