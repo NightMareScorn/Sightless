@@ -38,6 +38,7 @@ namespace Sightless.EditorTools.Area1
         internal const string ASH_ID = "ash", COURTYARD_ID = "courtyard", GATE_ID = "gate";
         internal const string DOOR_ID = "door_r4_r11", TEAPOT_ID = "teapot_r7";
 
+        private const string VIGNETTE_SHADER_PATH = "Assets/_Project/Art/Shaders/VisionVignette.shader";
         private const string GROUND = "Ground", ONE_WAY = "OneWay", DECOR = "Decor";
         private const int DECOR_SORTING = 2, VIGNETTE_SORTING = -10;
         private const int SIDE_PADDING = 6;          // columns of stone past the map: the camera sees them
@@ -434,7 +435,7 @@ namespace Sightless.EditorTools.Area1
             canvas.sortingOrder = VIGNETTE_SORTING;
             RectTransform image = B.Stretch((RectTransform)go.transform, "Gradient", 0f);
             image.gameObject.AddComponent<RawImage>().raycastTarget = false;
-            image.gameObject.AddComponent<VisionVignette>();
+            B.SetRef(image.gameObject.AddComponent<VisionVignette>(), "shader", P.Need<Shader>(VIGNETTE_SHADER_PATH));
         }
 
         // ---------- helpers ----------

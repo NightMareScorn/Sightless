@@ -172493,8 +172493,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8e3068fca142b7544843ad95488bd459, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Sightless.Runtime::Sightless.UI.VisionVignette
-  clearRadius: 0.55
-  edgeAlpha: 0.6
+  clearRadius: 0.45
+  edgeAlpha: 0.8
+  shader: {fileID: 4800000, guid: ef343e3003fe81b409c6631129d74f16, type: 3}
 --- !u!114 &1437639365
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -204,6 +204,10 @@ namespace Sightless.Tests.Area1
             Assert.Less(hud, fade);
             Assert.Less(fade, boss);
             Assert.AreEqual(vignette, All<Canvas>().Min(c => c.sortingOrder));
+            VisionVignette sight = All<VisionVignette>().Single();
+            Assert.AreEqual(0.45f, sight.ClearRadius, EPS);
+            Assert.AreEqual(0.8f, sight.EdgeAlpha, EPS);
+            Assert.AreEqual("Sightless/UI/Vision Vignette", Field(sight, "shader").objectReferenceValue.name);
         }
 
         [Test]
