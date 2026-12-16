@@ -155,7 +155,7 @@ namespace Sightless.CameraRig
             if (cut) _lookDown.Reset(feet.y);
             LookDown = _lookDown.Step(feet.y, player.IsGrounded, player.Velocity.y,
                 config.LookDownMax, config.LookDownTrigger);
-            float roomOffset = _room >= 0 && rooms[_room] != null ? rooms[_room].TargetOffsetY : 0f;
+            float roomOffset = _room >= 0 && rooms[_room] != null ? rooms[_room].TargetOffsetAt(feet.y) : 0f;
             Vector2 target = feet + config.TargetOffset + new Vector2(0f, LookDown + roomOffset);
 
             if (cut)

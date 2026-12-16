@@ -291,12 +291,27 @@ namespace Sightless.Tests.Area1
             var config = (CameraConfig)Field(All<GameCamera>().Single(), "config").objectReferenceValue;
             Room room = RoomOf(id);
             float half = config.ViewHeight * 0.5f;
-            float offset = room.GetComponent<CameraRoom>().TargetOffsetY;
+            float offset = room.GetComponent<CameraRoom>().TargetOffsetAt(edgeY);
             float centre = Mathf.Clamp(edgeY + config.TargetOffset.y + offset, room.Bounds.yMin + half, room.Bounds.yMax - half);
 
             Assert.AreEqual(Area1Data.ROOMS.Single(r => r.Id == id).CameraOffsetY, offset, EPS);
             Assert.Less(centre - half, spikesY + 0.5f - SPIKES_SEEN, "the spikes (0.5 u tall)");
             Assert.Greater(centre + half, edgeY + HEAD + HEAD_ROOM, "the head");
+        }
+
+        [Test]
+        public void OnTheUpperFloorOfR9_TheCameraIsNotLowered_SoTheDartThrowerIsInTheFrame()
+        {
+            const float LOWER_FLOOR = -11f, FULL_JUMP = 6f, UPPER_FLOOR = -4f, BODY = 1.5f;
+            var config = (CameraConfig)Field(All<GameCamera>().Single(), "config").objectReferenceValue;
+            Room room = RoomOf("R9");
+            var camera = room.GetComponent<CameraRoom>();
+            float dart = room.Enemies.OfType<DartThrower>().Single().transform.position.y;
+
+            Assert.AreEqual(0f, camera.TargetOffsetAt(UPPER_FLOOR), EPS);
+            Assert.AreEqual(camera.TargetOffsetY, camera.TargetOffsetAt(LOWER_FLOOR + FULL_JUMP), EPS, "no jolt in a jump");
+            Assert.Greater(UPPER_FLOOR + config.TargetOffset.y + config.ViewHeight * 0.5f, dart + BODY);
+            Assert.AreEqual(-3.5f, RoomOf("R8").GetComponent<CameraRoom>().TargetOffsetAt(0f), EPS, "other rooms: at any height");
         }
 
         [Test]

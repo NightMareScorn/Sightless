@@ -167968,6 +167968,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Sightless.Runtime::Sightless.CameraRig.CameraRoom
   size: {x: 52, y: 23}
   targetOffsetY: -2.4
+  offsetOnlyBelow: 1
+  offsetBelowY: -4.5
 --- !u!1 &998064357
 GameObject:
   m_ObjectHideFlags: 0
