@@ -412,7 +412,7 @@ MonoBehaviour:
   - id: H1-02
     speaker: 1
     mode: 0
-    text: Your eyes failed you that night. Your ears did not.
+    text: Your eyes see only the swing now. Your ears must count the blows.
     locksControls: 1
     hint:
       present: 0
@@ -423,30 +423,8 @@ MonoBehaviour:
   - id: H1-03
     speaker: 1
     mode: 0
-    text: Come. I will teach you to listen.
+    text: Go. The courtyard gate is open.
     locksControls: 1
-    hint:
-      present: 0
-      action: 0
-      condition: 0
-      amount: 0
-    choiceLabels: []
-  - id: H1-04
-    speaker: 1
-    mode: 0
-    text: Not yet. Finish the Listening Hall first.
-    locksControls: 0
-    hint:
-      present: 0
-      action: 0
-      condition: 0
-      amount: 0
-    choiceLabels: []
-  - id: H1-05
-    speaker: 1
-    mode: 0
-    text: Rest here when you are hurt.
-    locksControls: 0
     hint:
       present: 0
       action: 0

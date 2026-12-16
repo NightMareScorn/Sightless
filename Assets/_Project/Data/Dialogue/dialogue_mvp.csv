@@ -35,10 +35,8 @@ P8-03,ELDER,TALK,Live… and listen.,yes,,,Elder ngã sau một nhát của The 
 P8-04,SYSTEM,TALK,"That night, the sect fell.",no,,,Màn hình đen,Chữ trắng giữa màn hình
 P8-05,SYSTEM,TALK,One student still breathed.,no,,,Sau P8-04,Chuyển sang Hub
 H1-01,MASTER,TALK,I found you in the ashes. Your sect is gone.,yes,,,Disciple tỉnh dậy,
-H1-02,MASTER,TALK,Your eyes failed you that night. Your ears did not.,yes,,,Sau H1-01,
-H1-03,MASTER,TALK,Come. I will teach you to listen.,yes,,,Sau H1-02; Master đi tới cửa Hall,
-H1-04,MASTER,TALK,Not yet. Finish the Listening Hall first.,no,,,Bấm E ở cửa Area 1 khi chưa qua 4 trạm,
-H1-05,MASTER,TALK,Rest here when you are hurt.,no,,,Lần đầu đến gần Shrine chính,Giới thiệu Shrine nạp máu và Tea
+H1-02,MASTER,TALK,Your eyes see only the swing now. Your ears must count the blows.,yes,,,Sau H1-01,
+H1-03,MASTER,TALK,Go. The courtyard gate is open.,yes,,,Sau H1-02; cổng sân mở,
 L0-01,MASTER,TALK,This is the Closed-Eye Sword.,yes,,,"Cửa Hall, lần đầu",
 L0-02,MASTER,TALK,"The less you see, the stronger you strike.",yes,,,Sau L0-01,
 L0-03,MASTER,TALK,Close your eyes. Let your ears see for you.,yes,,,Sau L0-02; màn hình tối hẳn,Câu mẫu GDD 7.3; từ đây nhắm mắt cả game

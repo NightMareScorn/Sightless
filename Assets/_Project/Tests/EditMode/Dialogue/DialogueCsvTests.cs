@@ -8,7 +8,7 @@ using UnityEngine;
 namespace Sightless.Tests.Dialogue
 {
     /// <summary>
-    /// DEV-06 spec A: the committed table reads whole (79 lines with LD-01's P0-02 and P7-05 and DEV-28's S2-03 and S2-04, ids unique, speakers / modes valid, every hint parses,
+    /// DEV-06 spec A: the committed table reads whole (77 lines with LD-01's P0-02 and P7-05 and DEV-28's S2-03 and S2-04, ids unique, speakers / modes valid, every hint parses,
     /// every CHOICE but S1-01 has two labels) and the CSV reader handles quotes, commas, BOM and CRLF.
     /// </summary>
     public class DialogueCsvTests
@@ -30,7 +30,7 @@ namespace Sightless.Tests.Dialogue
         {
             List<DialogueLine> lines = LoadTable(out List<string> errors);
             CollectionAssert.IsEmpty(errors, string.Join("\n", errors));
-            Assert.AreEqual(79, lines.Count);
+            Assert.AreEqual(77, lines.Count);
         }
 
         [Test]
@@ -63,11 +63,11 @@ namespace Sightless.Tests.Dialogue
             List<DialogueLine> lines = LoadTable(out _);
             Assert.AreEqual(11, lines.Count(l => l.Speaker == DialogueSpeakerId.System));
             Assert.AreEqual(33, lines.Count(l => l.Speaker == DialogueSpeakerId.Elder));
-            Assert.AreEqual(35, lines.Count(l => l.Speaker == DialogueSpeakerId.Master));
+            Assert.AreEqual(33, lines.Count(l => l.Speaker == DialogueSpeakerId.Master));
             Assert.AreEqual(6, lines.Count(l => l.Mode == DialogueMode.Choice));
             Assert.AreEqual(7, lines.Count(l => l.Mode == DialogueMode.Teach));
             Assert.AreEqual(18, lines.Count(l => l.Mode == DialogueMode.Call));
-            Assert.AreEqual(48, lines.Count(l => l.Mode == DialogueMode.Talk));
+            Assert.AreEqual(46, lines.Count(l => l.Mode == DialogueMode.Talk));
         }
 
         [Test]
@@ -125,6 +125,11 @@ namespace Sightless.Tests.Dialogue
         {
             List<DialogueLine> lines = LoadTable(out _);
             Assert.IsTrue(Line(lines, "H1-01").LocksControls);
+            // LD-02: the Master's opening, three locked lines; H1-04 and H1-05 are gone with the Hub.
+            Assert.AreEqual("Your eyes see only the swing now. Your ears must count the blows.", Line(lines, "H1-02").Text);
+            Assert.AreEqual("Go. The courtyard gate is open.", Line(lines, "H1-03").Text);
+            Assert.IsTrue(Line(lines, "H1-02").LocksControls && Line(lines, "H1-03").LocksControls);
+            Assert.IsFalse(lines.Any(l => l.Id == "H1-04" || l.Id == "H1-05"));
             Assert.IsFalse(Line(lines, "P2-03").LocksControls);
             Assert.AreEqual(DialogueMode.Call, Line(lines, "P2-03").Mode);
             Assert.AreEqual(DialogueSpeakerId.Elder, Line(lines, "P2-03").Speaker);
