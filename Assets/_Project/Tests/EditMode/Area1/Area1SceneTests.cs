@@ -1,0 +1,319 @@
+using System.Linq;
+using System.Reflection;
+using NUnit.Framework;
+using Sightless.CameraRig;
+using Sightless.Combat;
+using Sightless.Dialogue;
+using Sightless.EditorTools.Area1;
+using Sightless.Enemies;
+using Sightless.Player;
+using Sightless.UI;
+using Sightless.World;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.Tilemaps;
+
+namespace Sightless.Tests.Area1
+{
+    /// <summary>
+    /// LD-02: the committed Area1 scene. Checks what must stay true after edits by hand: third in the build list, 20 enemies
+    /// with their lead, patrol and gate, every enemy in one room, three Shrines in menu order, spikes with SafeGround and help,
+    /// the arena and the Ash gate, the canvases' order, one background, no sandbox debug layer.
+    /// </summary>
+    public class Area1SceneTests
+    {
+        private const string SCENE = "Assets/_Project/Scenes/Area1.unity";
+        private const float EPS = 1e-3f;
+
+        [SetUp]
+        public void SetUp() => EditorSceneManager.OpenScene(SCENE, OpenSceneMode.Single);
+
+        [TearDown]
+        public void TearDown() => EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+        private static T[] All<T>() where T : Component =>
+            SceneManager.GetActiveScene().GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<T>(true)).ToArray();
+
+        private static SerializedProperty Field(Object o, string name) => new SerializedObject(o).FindProperty(name);
+
+        private static Room RoomOf(string id) => All<Room>().Single(r => r.name.StartsWith(id + " "));
+
+        [Test]
+        public void BuildList_HasArea1Third_AfterThePrologue()
+        {
+            EditorBuildSettingsScene[] scenes = EditorBuildSettings.scenes;
+
+            Assert.AreEqual("Assets/_Project/Scenes/Prologue.unity", scenes[1].path);
+            Assert.AreEqual(SCENE, scenes[2].path);
+            Assert.IsTrue(scenes[2].enabled);
+        }
+
+        [Test]
+        public void TwentyEnemies_EachWithTheLeadOfItsRoom_AndAUniqueName()
+        {
+            RhythmEnemy[] enemies = All<RhythmEnemy>();
+
+            Assert.AreEqual(7, enemies.OfType<SaberBandit>().Count());
+            Assert.AreEqual(7, enemies.OfType<Spearman>().Count());
+            Assert.AreEqual(6, enemies.OfType<DartThrower>().Count());
+            CollectionAssert.AllItemsAreUnique(enemies.Select(e => e.name), "the name seeds the hit counts");
+            foreach (RhythmEnemy e in enemies)
+            {
+                Room room = All<Room>().Single(r => r.Enemies.Contains(e));
+                Assert.AreEqual(Area1Data.LeadOf(room.name.Split(' ')[0]), e.LeadTimeSeconds, EPS, e.name);
+                StringAssert.DoesNotContain("Prologue", AssetDatabase.GetAssetPath(e.Rhythm));
+                StringAssert.DoesNotContain("Prologue", AssetDatabase.GetAssetPath(e.Profile));
+                Assert.IsFalse(e.IsHeld, e.name);
+            }
+        }
+
+        [Test]
+        public void EveryLead_IsLongerThanTell2_SoTheSoundsFit()
+        {
+            foreach (RhythmEnemy e in All<RhythmEnemy>())
+                Assert.Greater(e.LeadTimeSeconds, e.Attack.Tell2OffsetSeconds, e.name);
+        }
+
+        [Test]
+        public void SabersAndSpearmen_PatrolAroundTheirStart_DartThrowersStandAndNeedALineOfSight()
+        {
+            foreach (RhythmEnemy e in All<RhythmEnemy>())
+            {
+                EnemyAi ai = e.GetComponent<EnemyAi>();
+                Assert.AreEqual(e is DartThrower, ai == null, e.name);
+                Assert.AreEqual(e is DartThrower, e.GetComponent<LineOfSightGate>() != null, e.name);
+                if (ai == null) continue;
+                float min = Field(ai, "patrolMinX").floatValue, max = Field(ai, "patrolMaxX").floatValue;
+                Assert.Less(min, max, e.name);
+                Assert.That(e.transform.position.x, Is.InRange(min, max), e.name);
+            }
+        }
+
+        [Test]
+        public void TheSceneHasTheRoomsOfTheTable_SmallestFirst()
+        {
+            Room[] rooms = All<RoomTracker>().Single().Rooms.ToArray();
+
+            Assert.AreEqual(Area1Data.ROOMS.Length, rooms.Length);
+            float[] areas = rooms.Select(r => r.Bounds.width * r.Bounds.height).ToArray();
+            CollectionAssert.IsOrdered(areas);
+            foreach (Area1Room r in Area1Data.ROOMS)
+            {
+                Rect b = RoomOf(r.Id).Bounds;
+                Assert.AreEqual(r.Bounds.center, b.center, r.Id);
+                Assert.AreEqual(r.Bounds.size, b.size, r.Id);
+            }
+        }
+
+        [Test]
+        public void ThreeShrines_AshCourtyardGate_InMenuOrder()
+        {
+            DreamLoop loop = All<DreamLoop>().Single();
+
+            CollectionAssert.AreEqual(new[] { "ash", "courtyard", "gate" }, loop.Shrines.OrderBy(s => s.Order).Select(s => s.Id));
+            CollectionAssert.AreEqual(new[] { ShrineKind.Ash, ShrineKind.Waypoint, ShrineKind.Rest },
+                loop.Shrines.OrderBy(s => s.Order).Select(s => s.Kind));
+            Assert.AreEqual(new Vector2(122.5f, 9f), loop.FindShrine("courtyard").StandPoint);
+            Assert.AreEqual(new Vector2(384.5f, -4f), loop.FindShrine("gate").StandPoint);
+            Assert.IsTrue(loop.TryGetWakePoint(out Vector2 wake));
+            Assert.AreEqual(new Vector2(-9.5f, 0f), wake);
+            Assert.AreSame(loop, Field(All<PlayerHealth>().Single(), "dreamLoop").objectReferenceValue);
+        }
+
+        [Test]
+        public void DoorsAndTeapot_HaveUniqueIds_AndStandWhereTheMapSays()
+        {
+            ShortcutDoor door = All<ShortcutDoor>().Single();
+            Teapot pot = All<Teapot>().Single();
+            CourtyardGate gate = All<CourtyardGate>().Single();
+
+            CollectionAssert.AllItemsAreUnique(new[] { door.Id, gate.Id });
+            Assert.AreEqual(DoorSide.Right, door.OpenSide);
+            Assert.AreEqual(Rect.MinMaxRect(137f, 9f, 138f, 12f), door.Bounds);
+            Assert.AreEqual(new Vector3(77.5f, -8f, 0f), pot.transform.position);
+            Assert.AreSame(RoomOf("R7"), pot.GetComponentInParent<Room>());
+        }
+
+        [Test]
+        public void EverySpikeStrip_HasSafeGround_AndAnAssistZoneAroundIt_InItsRoom()
+        {
+            SpikeStrip[] strips = All<SpikeStrip>();
+
+            Assert.AreEqual(11, strips.Length);
+            foreach (SpikeStrip s in strips)
+            {
+                Room room = s.GetComponentInParent<Room>();
+                Rect zone = s.Zone.Bounds;
+                Assert.IsTrue(room.Hazards.Contains(s.Zone), s.name);
+                Assert.IsTrue(room.AssistZones.Any(a => a.Bounds.xMin < zone.xMin && a.Bounds.xMax > zone.xMax
+                    && a.Bounds.yMax > zone.yMax), $"assist at {zone}");
+                Assert.IsTrue(room.SafeGrounds.Any(g => g.Point.x < zone.xMin), $"SafeGround left of {zone}");
+                foreach (SafeGround g in room.SafeGrounds)
+                    Assert.IsFalse(zone.Overlaps(new Rect(g.Point.x - 0.3f, g.Point.y, 0.6f, 1.6f)), $"{g.name} on spikes");
+            }
+        }
+
+        [Test]
+        public void TheArena_HasTwoOpenDoors_AndComesBackWithTheDreamLoop()
+        {
+            ArenaLock arena = All<ArenaLock>().Single();
+            SerializedProperty doors = Field(arena, "doors");
+            LockDoor[] lockDoors = { (LockDoor)doors.GetArrayElementAtIndex(0).objectReferenceValue,
+                (LockDoor)doors.GetArrayElementAtIndex(1).objectReferenceValue };
+
+            Assert.AreEqual(new Vector3(194.5f, 9f, 0f), lockDoors[0].transform.position);
+            Assert.AreEqual(new Vector3(241.5f, 4f, 0f), lockDoors[1].transform.position);
+            Assert.IsTrue(lockDoors.All(d => !d.IsClosed && !d.GetComponent<BoxCollider2D>().enabled));
+            Assert.AreEqual(Rect.MinMaxRect(195f, 4f, 241f, 19f), arena.Arena);
+            Assert.AreEqual(3, ((Room)Field(arena, "room").objectReferenceValue).Enemies.Count);
+            SerializedProperty list = Field(All<DreamLoop>().Single(), "resettables");
+            Assert.AreEqual(1, list.arraySize);
+            Assert.AreSame(arena, list.GetArrayElementAtIndex(0).objectReferenceValue);
+            Tilemap ground = All<Tilemap>().Single(t => t.name == "Ground");
+            Assert.IsTrue(ground.HasTile(new Vector3Int(194, 12, 0)), "the lintel: no way over the closed left door");
+        }
+
+        [Test]
+        public void TheAshShrine_HasTheMaster_AClosedGate_AndTheOpening()
+        {
+            LockDoor gate = All<CourtyardGate>().Single().GetComponent<LockDoor>();
+            NpcTalkDriver master = All<NpcTalkDriver>().Single();
+
+            Assert.IsTrue(gate.IsClosed && gate.GetComponent<BoxCollider2D>().enabled);
+            Assert.AreEqual(new Vector3(0.5f, 0f, 0f), gate.transform.position);
+            Assert.AreEqual(new Vector3(-4.5f, 0f, 0f), master.transform.position);
+            Assert.IsEmpty(master.GetComponentsInChildren<Collider2D>(true), "nothing blocks or hits the Master");
+            Assert.IsTrue(master.GetComponentInChildren<SpriteRenderer>().flipX, "faces left");
+            Assert.AreEqual(1, All<Area1Intro>().Length);
+            Assert.AreEqual(-12.5f, All<PlayerHealth>().Single().transform.position.x, EPS, "the Disciple lies at W");
+        }
+
+        [Test]
+        public void TheVignette_IsUnderEveryOtherCanvas_AndTheBossLineOverTheFade()
+        {
+            Canvas Of<T>() where T : Component => All<T>().First().GetComponentInParent<Canvas>(true);
+            int vignette = Of<VisionVignette>().sortingOrder;
+            int hud = Of<HealthBarView>().sortingOrder;
+            int fade = Of<ScreenFader>().sortingOrder;
+            int boss = GameObject.Find("Boss door message").GetComponent<Canvas>().sortingOrder;
+
+            Assert.AreEqual(1, All<VisionVignette>().Length);
+            Assert.Less(vignette, hud);
+            Assert.Less(hud, fade);
+            Assert.Less(fade, boss);
+            Assert.AreEqual(vignette, All<Canvas>().Min(c => c.sortingOrder));
+        }
+
+        [Test]
+        public void TheBossDoor_IsAtTheMapsG_InItsOwnRoom()
+        {
+            BossDoor door = All<BossDoor>().Single();
+
+            Assert.AreEqual(new Vector3(400.5f, -4f, 0f), door.transform.position);
+            Assert.AreSame(RoomOf("R14"), door.GetComponentInParent<Room>());
+        }
+
+        [Test]
+        public void OneBackground_NotUnderTheCamera_SolidBelowTheLowestFloor()
+        {
+            ParallaxBackground background = All<ParallaxBackground>().Single();
+
+            Assert.IsNull(background.transform.parent);
+            Assert.AreEqual(-5f, background.GroundY, EPS);
+            Assert.AreEqual(0f, background.transform.position.y, EPS);
+        }
+
+        [Test]
+        public void TheCamera_SlidesBetweenRooms()
+        {
+            Assert.AreEqual(0.35f, Field(All<GameCamera>().Single(), "roomBlendSeconds").floatValue, EPS);
+        }
+
+        [Test]
+        public void Tiles_AreAshStone_AndTheDecorHasNoCollider()
+        {
+            Tilemap ground = All<Tilemap>().Single(t => t.name == "Ground");
+            Tilemap oneWay = All<Tilemap>().Single(t => t.name == "OneWay");
+            Tilemap decor = All<Tilemap>().Single(t => t.name == "Decor");
+
+            Assert.AreEqual("tile_courtyard_ash_solid", ground.GetTile(new Vector3Int(5, -1, 0)).name);
+            Assert.IsTrue(oneWay.GetComponent<PlatformEffector2D>().useOneWay);
+            Assert.IsTrue(oneWay.GetComponent<CompositeCollider2D>().usedByEffector);
+            Assert.IsNull(decor.GetComponent<Collider2D>());
+            Assert.Greater(decor.GetUsedTilesCount(), 3, "columns and ropes");
+        }
+
+        [Test]
+        public void TheElder_DoesNotCallTheWeapons()
+        {
+            CollectionAssert.IsEmpty(All<CombatCallouts>(), "the Elder's \"Saber!\" belongs to the Prologue");
+        }
+
+        [Test]
+        public void NoSandboxKeysOrReadouts()
+        {
+            string[] debug = All<MonoBehaviour>().Where(m => m != null).Select(m => m.GetType().Name)
+                .Where(n => n.Contains("Sandbox") || n.Contains("Readout") || n.Contains("DebugKeys")).ToArray();
+
+            CollectionAssert.IsEmpty(debug);
+        }
+    }
+
+    /// <summary>LD-02, plan Q7: which beams hang by ropes, and from what.</summary>
+    public class Area1RopesTests
+    {
+        private static Area1Map Map(params string[] rowsFromTheTop)
+        {
+            string text = string.Empty;
+            for (int i = 0; i < rowsFromTheTop.Length; i++)
+                text += $"{rowsFromTheTop.Length - 1 - i,4} {rowsFromTheTop[i]}\n";
+            return Area1Map.Parse(text);
+        }
+
+        private static Vector2Int At(int column, int row) => new Vector2Int(Area1Map.FIRST_X + column, row);
+
+        [Test]
+        public void AFreeBeam_HangsByBothEnds_FromTheStoneAbove()
+        {
+            var ropes = Area1Ropes.Plan(Map("#######", "#.....#", "#.....#", "#.===.#", "#.....#", "#######"));
+
+            Assert.AreEqual(6, ropes.Count);
+            foreach (int x in new[] { 2, 4 })
+            {
+                Assert.AreEqual(Area1RopePiece.Knot, ropes[At(x, 2)]);
+                Assert.AreEqual(Area1RopePiece.Rope, ropes[At(x, 3)]);
+                Assert.AreEqual(Area1RopePiece.Hook, ropes[At(x, 4)]);
+            }
+        }
+
+        [Test]
+        public void AnEndInTheWall_OrABeamOnAColumn_HasNoRope()
+        {
+            var inWall = Area1Ropes.Plan(Map("######", "#....#", "#....#", "#===.#", "######"));
+            CollectionAssert.AreEquivalent(new[] { At(3, 1), At(3, 2), At(3, 3) }, inWall.Keys);
+
+            CollectionAssert.IsEmpty(Area1Ropes.Plan(Map("#######", "#.....#", "#.===.#", "#..!..#", "#######")));
+        }
+
+        [Test]
+        public void ABeamUnderAnother_HangsFromIt_TheRopeGoingThrough()
+        {
+            var ropes = Area1Ropes.Plan(Map("#####", "#...#", "#.==.", "#...#", "#.==.", "#...#", "#####"));
+
+            Assert.AreEqual(Area1RopePiece.Knot, ropes[At(2, 2)]);
+            Assert.AreEqual(Area1RopePiece.Rope, ropes[At(2, 4)], "knot of the upper beam and hook of the lower one");
+            Assert.AreEqual(Area1RopePiece.Hook, ropes[At(2, 5)]);
+        }
+
+        [Test]
+        public void TheMap_HasRopesOnlyInFreeCells()
+        {
+            Area1Map map = Area1Map.Load();
+
+            foreach (Vector2Int c in Area1Ropes.Plan(map).Keys)
+                Assert.IsFalse(map.Ground.Contains(c) || map.Columns.Contains(c), $"rope at {c}");
+        }
+    }
+}

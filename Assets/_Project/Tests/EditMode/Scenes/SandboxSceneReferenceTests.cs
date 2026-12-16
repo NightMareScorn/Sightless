@@ -22,13 +22,14 @@ namespace Sightless.Tests.Scenes
     {
         private const string SANDBOX_DIR = "Assets/_Project/Scenes/Sandbox";
         private const string PROLOGUE = "Assets/_Project/Scenes/Prologue.unity";
+        private const string AREA1 = "Assets/_Project/Scenes/Area1.unity";
 
         private static IEnumerable<string> SandboxScenes() =>
             AssetDatabase.FindAssets("t:Scene", new[] { SANDBOX_DIR })
                 .Select(AssetDatabase.GUIDToAssetPath)
                 .OrderBy(p => p, StringComparer.Ordinal);
 
-        private static IEnumerable<string> ScannedScenes() => SandboxScenes().Append(PROLOGUE);
+        private static IEnumerable<string> ScannedScenes() => SandboxScenes().Append(PROLOGUE).Append(AREA1);
 
         [TearDown]
         public void TearDown()

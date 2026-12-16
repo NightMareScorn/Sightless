@@ -429,7 +429,7 @@ namespace Sightless.EditorTools.Prologue
             return elder;
         }
 
-        private static Animator AddAnimator(SpriteRenderer body, NpcAnimatorBuilder.CharacterSpec spec)
+        internal static Animator AddAnimator(SpriteRenderer body, NpcAnimatorBuilder.CharacterSpec spec)
         {
             var animator = body.gameObject.AddComponent<Animator>();
             animator.runtimeAnimatorController = NpcAnimatorBuilder.Controller(spec);
