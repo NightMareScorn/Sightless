@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: defb1631a00cd3148accf694b586a8ea
+guid: a8b087a730fa4e74dba17df291c1f702
 TextureImporter:
   internalIDToNameTable: []
   externalObjects: {}
@@ -110,7 +110,7 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: prop_shortcut_door_ph_0
+      name: prop_shortcut_door_0
       rect:
         serializedVersion: 2
         x: 0
@@ -125,14 +125,14 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 89b594bedffef2246a1aed20347392c3
-      internalID: -881132360
+      spriteID: 01e13f90435a83b4088d684afdf6f050
+      internalID: -1801283365
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: prop_shortcut_door_ph_1
+      name: prop_shortcut_door_1
       rect:
         serializedVersion: 2
         x: 32
@@ -147,8 +147,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: 0
       bones: []
-      spriteID: 2dcd3e14ceb7d774b8cf660a8bbf8d73
-      internalID: -1844966791
+      spriteID: 7c80bdc3b1873324d9ac766bd434f11d
+      internalID: -1604960332
       vertices: []
       indices: 
       edges: []
@@ -157,7 +157,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 16ed783e17229e749bbe00ba46bbe5a3
+    spriteID: 25f8121d06ac8a1458fd61d3be106b2c
     internalID: 0
     vertices: []
     indices: 
@@ -167,8 +167,8 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      prop_shortcut_door_ph_0: -881132360
-      prop_shortcut_door_ph_1: -1844966791
+      prop_shortcut_door_0: -1801283365
+      prop_shortcut_door_1: -1604960332
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

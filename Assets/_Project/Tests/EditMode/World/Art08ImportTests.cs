@@ -9,7 +9,7 @@ namespace Sightless.Tests.World
     /// <summary>
     /// ART-08: the Area 1 backgrounds import at 16 PPU (one background pixel is two game pixels), Single, pivot Bottom, Wrap
     /// Repeat; their bottom row is the Night of the solid blocks drawn under them, so replacing an image cannot show a seam.
-    /// The spikes keep the pivot of the placeholder they replace (Center), 32 PPU.
+    /// The spikes and props keep the pivot of the placeholders they replace (Center), 32 PPU.
     /// </summary>
     public class Art08ImportTests
     {
@@ -51,6 +51,12 @@ namespace Sightless.Tests.World
         [Test]
         public void Spikes_AreOneCenterTile() =>
             AssertSheet(ART + "Tiles/Area1/tile_spikes.png", 1, new Vector2(32f, 32f), CENTER, 32f, TextureWrapMode.Clamp);
+
+        [TestCase("prop_shrine", 2, 64)]
+        [TestCase("prop_shortcut_door", 2, 96)]
+        [TestCase("prop_teapot", 1, 32)]
+        public void Prop_IsSlicedInto32PxFrames_PivotCenter(string file, int frames, int height) =>
+            AssertSheet($"{ART}Props/Area1/{file}.png", frames, new Vector2(32f, height), CENTER, 32f, TextureWrapMode.Clamp);
 
         [TestCase(FAR)]
         [TestCase(MID)]

@@ -31,7 +31,7 @@ namespace Sightless.World
         [OptionalReference]
         [SerializeField] private AudioCueScheduler scheduler;
 
-        [Header("Placeholder look")]
+        [Header("Look")]
         [OptionalReference]
         [SerializeField] private SpriteRenderer body;
         [OptionalReference]

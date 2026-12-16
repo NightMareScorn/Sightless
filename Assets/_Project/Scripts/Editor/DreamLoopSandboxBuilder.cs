@@ -41,9 +41,9 @@ namespace Sightless.EditorTools
         internal const string SCENE_PATH = "Assets/_Project/Scenes/Sandbox/DreamLoopSandbox.unity";
         /// <summary>Sounds of Shrines, doors and the teapot (DEV-14), created on first build.</summary>
         internal const string WORLD_SOUNDS_PATH = "Assets/_Project/Data/Config/WorldSoundsConfig.asset";
-        private const string SHRINE_SPRITE_PATH = "Assets/_Project/Art/Props/_placeholder/prop_shrine_ph.png";
-        private const string DOOR_SPRITE_PATH = "Assets/_Project/Art/Props/_placeholder/prop_shortcut_door_ph.png";
-        private const string TEAPOT_SPRITE_PATH = "Assets/_Project/Art/Props/_placeholder/prop_teapot_ph.png";
+        private const string SHRINE_SPRITE_PATH = "Assets/_Project/Art/Props/Area1/prop_shrine.png";
+        private const string DOOR_SPRITE_PATH = "Assets/_Project/Art/Props/Area1/prop_shortcut_door.png";
+        private const string TEAPOT_SPRITE_PATH = "Assets/_Project/Art/Props/Area1/prop_teapot.png";
         private const string PROMPT_SPRITE_PATH = "Assets/_Project/Art/UI/_placeholder/ui_prompt_e_ph.png";
 
         /// <summary>Ids used by the scene (the loop remembers things by them).</summary>
@@ -298,7 +298,7 @@ namespace Sightless.EditorTools
             var shrine = go.AddComponent<Shrine>();
             shrine.Configure(id, name, order, kind);
 
-            SpriteRenderer body = SpriteChild(go.transform, "Body (placeholder)", new Vector2(0f, 1f), sprites[0], unlit, 2);
+            SpriteRenderer body = SpriteChild(go.transform, "Body", new Vector2(0f, 1f), sprites[0], unlit, 2);
             SpriteRenderer e = SpriteChild(go.transform, "E prompt (placeholder)", new Vector2(0f, 2.6f), prompt, unlit, 20);
             e.enabled = false;
             B.SetRef(shrine, "body", body);
@@ -318,7 +318,7 @@ namespace Sightless.EditorTools
             go.AddComponent<BoxCollider2D>();
             var door = go.AddComponent<ShortcutDoor>();
             door.Configure(DOOR_ID, DoorSide.Right);
-            SpriteRenderer body = SpriteChild(go.transform, "Body (placeholder)", new Vector2(0f, 1.5f), sprites[0], unlit, 3);
+            SpriteRenderer body = SpriteChild(go.transform, "Body", new Vector2(0f, 1.5f), sprites[0], unlit, 3);
             B.SetRef(door, "loop", loop);
             B.SetRef(door, "sensor", sensor);
             B.SetRef(door, "input", reader);
@@ -338,7 +338,7 @@ namespace Sightless.EditorTools
             go.transform.position = new Vector3(TEAPOT_X, LOWER_Y, 0f);
             var pot = go.AddComponent<Teapot>();
             pot.Configure(TEAPOT_ID);
-            SpriteChild(go.transform, "Body (placeholder)", new Vector2(0f, 0.5f), sprite, unlit, 3);
+            SpriteChild(go.transform, "Body", new Vector2(0f, 0.5f), sprite, unlit, 3);
             var boil = go.AddComponent<AudioSource>();
             boil.playOnAwake = false;
             boil.loop = true;
