@@ -177,6 +177,18 @@ namespace Sightless.EditorTools
             return background;
         }
 
+        /// <summary>
+        /// A still block over <paramref name="area"/> that hides the sky in a room under the ground: colour and sorting of the
+        /// Underground block.
+        /// </summary>
+        public static SpriteRenderer PlaceNight(Transform parent, string name, Rect area)
+        {
+            SpriteRenderer night = B.Box(parent, name, area.center, area.size, Need<Sprite>(WHITE_BLOCK_PATH),
+                Need<Material>(B.UNLIT_MATERIAL_PATH), UNDERGROUND_SORTING);
+            night.color = NIGHT;
+            return night;
+        }
+
         private static T Need<T>(string path) where T : UnityEngine.Object
         {
             var asset = AssetDatabase.LoadAssetAtPath<T>(path);

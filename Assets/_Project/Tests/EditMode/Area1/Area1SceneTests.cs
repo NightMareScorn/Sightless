@@ -230,6 +230,33 @@ namespace Sightless.Tests.Area1
         }
 
         [Test]
+        public void CaveRooms_AreFilledWithNight_BehindTheTiles_AndNoOtherRoomLosesItsSky()
+        {
+            SpriteRenderer under = All<ParallaxBackground>().Single().Underground;
+            SpriteRenderer[] nights = All<SpriteRenderer>().Where(s => s.name.StartsWith("Night ")).ToArray();
+
+            CollectionAssert.AreEquivalent(Area1Data.CAVE_ROOMS.Select(id => $"Night {id}"), nights.Select(n => n.name));
+            foreach (SpriteRenderer n in nights)
+            {
+                Rect room = RoomOf(n.name.Substring("Night ".Length)).Bounds;
+                Assert.AreEqual(under.sortingOrder, n.sortingOrder, n.name);
+                Assert.AreEqual(under.sortingLayerID, n.sortingLayerID, n.name);
+                Assert.AreEqual(under.color, n.color, n.name);
+                Assert.That(n.bounds.min.x, Is.LessThanOrEqualTo(room.xMin + EPS), n.name);
+                Assert.That(n.bounds.min.y, Is.LessThanOrEqualTo(room.yMin + EPS), n.name);
+                Assert.That(n.bounds.max.x, Is.GreaterThanOrEqualTo(room.xMax - EPS), n.name);
+                Assert.That(n.bounds.max.y, Is.GreaterThanOrEqualTo(room.yMax - EPS), n.name);
+            }
+            Area1Map map = Area1Map.Load();
+            foreach (Area1Room r in Area1Data.ROOMS.Where(r => !Area1Data.CAVE_ROOMS.Contains(r.Id)))
+            for (int x = r.XMin; x <= r.XMax; x++)
+            for (int y = Mathf.Max(r.YMin, -4); y <= r.YMax; y++) // below -5 the background is Night anyway
+                if (!map.IsGround(x, y))
+                    Assert.IsFalse(nights.Any(n => n.bounds.Contains(new Vector3(x + 0.5f, y + 0.5f, n.transform.position.z))),
+                        $"{r.Id} ({x}, {y})");
+        }
+
+        [Test]
         public void TheCamera_SlidesBetweenRooms()
         {
             Assert.AreEqual(0.35f, Field(All<GameCamera>().Single(), "roomBlendSeconds").floatValue, EPS);

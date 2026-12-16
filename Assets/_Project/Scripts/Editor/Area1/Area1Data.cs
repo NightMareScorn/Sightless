@@ -95,6 +95,13 @@ namespace Sightless.EditorTools.Area1
             new Area1Room("R14", "Gate of The Gatekeeper", 397, 402, -4, 1),
         };
 
+        /// <summary>
+        /// Rooms under the ground where no sky may show: a Night block fills each one behind the tiles. The well (R5) and the
+        /// ruins (R9) are covered up to the floor of the room above, so the edge hides in the hole. R8 lies wholly under the
+        /// background's own Underground block and needs none.
+        /// </summary>
+        public static readonly string[] CAVE_ROOMS = { "R5", "R6", "R7", "R9" };
+
         /// <summary>The rooms with enemies, in the order the player meets them: the lead shortens along it.</summary>
         public static readonly string[] LEAD_ROOMS =
             { "R1", "R2", "R3", "R5", "R6", "R8", "R9", "R10", "R12", "R15", "R16" };

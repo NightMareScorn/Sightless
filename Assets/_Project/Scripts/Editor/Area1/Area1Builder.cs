@@ -99,6 +99,7 @@ namespace Sightless.EditorTools.Area1
             B.BuildMainCamera(spawn);
             BuildTiles(map);
             WorldPrefabBuilder.PlaceBackground(Vector2.zero, BACKGROUND_GROUND_Y);
+            BuildCaveNight();
             B.CombatCore core = B.BuildCombatCore(scene, spawn, strikeConfig, judgement, audio, block, unlit,
                 strikeDebugVisual: false);
             if (core.Motor == null) throw new InvalidOperationException("Area 1 needs the Player prefab.");
@@ -252,6 +253,14 @@ namespace Sightless.EditorTools.Area1
             foreach (KeyValuePair<Vector2Int, Area1RopePiece> c in Area1Ropes.Plan(map))
                 decor.SetTile(new Vector3Int(c.Key.x, c.Key.y, 0),
                     c.Value == Area1RopePiece.Hook ? hook : c.Value == Area1RopePiece.Knot ? knot : rope);
+        }
+
+        /// <summary>No sky in the rooms under the ground (<see cref="Area1Data.CAVE_ROOMS"/>).</summary>
+        private static void BuildCaveNight()
+        {
+            Transform root = new GameObject("Cave night").transform;
+            foreach (Area1Room r in Area1Data.ROOMS)
+                if (Area1Data.CAVE_ROOMS.Contains(r.Id)) WorldPrefabBuilder.PlaceNight(root, $"Night {r.Id}", r.Bounds);
         }
 
         // ---------- enemies, spikes ----------
