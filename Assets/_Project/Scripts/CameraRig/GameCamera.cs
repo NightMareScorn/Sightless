@@ -9,7 +9,8 @@ namespace Sightless.CameraRig
     /// The gameplay camera (GDD 2.10, GD-07): moves the transform it is on (a passive Cinemachine
     /// camera, or a Camera) every LateUpdate. Follows the Disciple with <see cref="FollowCameraModel"/>
     /// (Dead Cells-style spring; no vertical dead zone while standing), stays inside the current
-    /// <see cref="CameraRoom"/>, cuts on a room change or teleport, lowers the target while falling (<see cref="FallLookDown"/>) and adds
+    /// <see cref="CameraRoom"/>, cuts on a teleport and on a room change (or slides to the next room over
+    /// <c>roomBlendSeconds</c>, LD-02), lowers the target while falling (<see cref="FallLookDown"/>) and adds
     /// shake and bump (<see cref="CameraShakeModel"/>). The final position is snapped to whole
     /// pixels. All tuning lives in <see cref="CameraConfig"/> and is re-read every frame, so the
     /// asset can be tuned in Play mode.
@@ -30,6 +31,9 @@ namespace Sightless.CameraRig
         [SerializeField] private PlayerMotor player;
         [Tooltip("Rooms in this scene. The camera stays inside the one that contains the Disciple.")]
         [SerializeField] private CameraRoom[] rooms = Array.Empty<CameraRoom>();
+        [Tooltip("Seconds to slide to the next room when the Disciple walks or falls into it. 0 = cut. A teleport, a respawn "
+            + "and a wake always cut.")]
+        [SerializeField, Min(0f)] private float roomBlendSeconds;
         [Tooltip("Settings \"Screen shake\": 0, 0.5 or 1.")]
         [SerializeField, Range(0f, 1f)] private float shakeIntensity = 1f;
 
@@ -37,6 +41,8 @@ namespace Sightless.CameraRig
         private readonly CameraShakeModel _shake = new CameraShakeModel();
         private readonly FallLookDown _lookDown = new FallLookDown();
         private readonly CameraHoldBlend _hold = new CameraHoldBlend();
+        private readonly CameraRoomSlide _slide = new CameraRoomSlide();
+        private Vector2 _shown;
         private Vector2 _holdFocus;
         private FollowCameraModel _follow;
         private int _room = -1;
@@ -139,8 +145,9 @@ namespace Sightless.CameraRig
             Vector2 feet = player.transform.position;
 
             int room = CameraRoomSelector.Select(_roomRects, _room, feet);
-            bool cut = !_started || room != _room
-                || (feet - _lastFeet).sqrMagnitude > config.CutDistance * config.CutDistance;
+            bool jump = !_started || (feet - _lastFeet).sqrMagnitude > config.CutDistance * config.CutDistance;
+            bool slide = !jump && room != _room && roomBlendSeconds > 0f;
+            bool cut = jump || room != _room;
             _room = room;
             _lastFeet = feet;
             Rect? bounds = _room >= 0 ? _roomRects[_room] : (Rect?)null;
@@ -148,16 +155,24 @@ namespace Sightless.CameraRig
             if (cut) _lookDown.Reset(feet.y);
             LookDown = _lookDown.Step(feet.y, player.IsGrounded, player.Velocity.y,
                 config.LookDownMax, config.LookDownTrigger);
-            Vector2 target = feet + config.TargetOffset + new Vector2(0f, LookDown);
+            float roomOffset = _room >= 0 && rooms[_room] != null ? rooms[_room].TargetOffsetY : 0f;
+            Vector2 target = feet + config.TargetOffset + new Vector2(0f, LookDown + roomOffset);
 
             if (cut)
             {
                 _follow.SnapTo(target, bounds); // no glide across the dark
-                _hold.Snap();
+                if (slide) _slide.Begin(_shown - _follow.Focus, roomBlendSeconds);
+                else
+                {
+                    _slide.Cancel();
+                    _hold.Snap();
+                }
                 _started = true;
             }
             Vector2 focus = _follow.Step(target, feet, bounds, Time.deltaTime);
             Lag = target - focus;
+            focus += _slide.Step(Time.deltaTime);
+            _shown = focus;
             float holdWeight = _hold.Step(Time.deltaTime);
             if (holdWeight > 0f) focus = Vector2.LerpUnclamped(focus, _holdFocus, holdWeight);
 

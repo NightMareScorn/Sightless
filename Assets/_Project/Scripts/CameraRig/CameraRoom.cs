@@ -12,6 +12,12 @@ namespace Sightless.CameraRig
         [Tooltip("Room size, u, walls included. Centred on this object.")]
         [SerializeField] private Vector2 size = new Vector2(20f, 11.25f);
 
+        [Tooltip("Moves the followed point in this room, u (below 0 = look lower, so a deep pit is seen from its edge).")]
+        [SerializeField] private float targetOffsetY;
+
+        /// <summary>Added to the height of the followed point in this room (u).</summary>
+        public float TargetOffsetY => targetOffsetY;
+
         /// <summary>Room rectangle in world space.</summary>
         public Rect Bounds
         {
