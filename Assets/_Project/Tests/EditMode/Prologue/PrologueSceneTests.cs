@@ -78,6 +78,15 @@ namespace Sightless.Tests.Prologue
         }
 
         [Test]
+        public void TheEnd_LoadsArea1_AnEnabledSceneOfTheBuildList()
+        {
+            string next = One<PrologueEndScreen>().NextScene;
+
+            Assert.AreEqual("Area1", next);
+            Assert.IsTrue(EditorBuildSettings.scenes.Any(s => s.enabled && s.path.EndsWith($"/{next}.unity")));
+        }
+
+        [Test]
         public void Tilemaps_GroundAndOneWay_OneWayThroughAnEffector()
         {
             Tilemap ground = Map("Ground");

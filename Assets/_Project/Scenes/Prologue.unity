@@ -9435,7 +9435,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e739be0b5c3d0e146b04ea52f33ffdd1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Sightless.Runtime::Sightless.Prologue.PrologueEndScreen
-  nextScene: 
+  nextScene: Area1
   black: {fileID: 1193230645}
   endText: {fileID: 416944961}
   endMessage: "Prologue complete \u2014 Hub not built yet (DEV-12)\nR: play again"

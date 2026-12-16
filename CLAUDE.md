@@ -82,6 +82,10 @@ See `docs/COLLABORATIVE-DESIGN-PRINCIPLE.md` for full protocol and examples.
 - If a hook or a permission prompt stops a commit, say so and wait; never work around it
   (for example through PowerShell).
 
+## Evidence screenshots (owner decision 16/12/2026, overrides coding-standards.md)
+- Do not take, retake or review evidence screenshots, and do not build copies of the repo to check builders. Verify with EditMode tests and a short text note in the report; the owner playtests by hand.
+- After a scene is built once, fix it by editing the scene directly; do not keep the builder in sync unless the prompt asks.
+
 ## Coding Standards
 
 @.claude/docs/coding-standards.md

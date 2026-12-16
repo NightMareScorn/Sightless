@@ -143,9 +143,9 @@ namespace Sightless.Tests.Dialogue
         [Test]
         public void CallDuringBox_BothShown()
         {
-            _runner.Play("H1-04");
+            _runner.Play("L5-01");
             _runner.PlayCall("P2-03");
-            Assert.AreEqual("H1-04", _runner.Sequence.Current.Id);
+            Assert.AreEqual("L5-01", _runner.Sequence.Current.Id);
             Assert.AreEqual("P2-03", _runner.Call.Current.Id);
         }
 
@@ -177,7 +177,7 @@ namespace Sightless.Tests.Dialogue
             _runner.Play("H1-03");
             int before = _blips.PlayedCount;
             Run(3.0);
-            Assert.AreEqual(BlipRule.Count("Come. I will teach you to listen.", 2), _blips.PlayedCount - before);
+            Assert.AreEqual(BlipRule.Count("Go. The courtyard gate is open.", 2), _blips.PlayedCount - before);
             Assert.AreEqual(1.0f, _blips.LastPitch, 0.05f + 1e-5f, "Master around 1.0");
         }
 

@@ -12,6 +12,19 @@ namespace Sightless.CameraRig
         [Tooltip("Room size, u, walls included. Centred on this object.")]
         [SerializeField] private Vector2 size = new Vector2(20f, 11.25f);
 
+        [Tooltip("Moves the followed point in this room, u (below 0 = look lower, so a deep pit is seen from its edge).")]
+        [SerializeField] private float targetOffsetY;
+        [Tooltip("On: the offset works only while the feet are under the height below (the lower floor of a two-storey room).")]
+        [SerializeField] private bool offsetOnlyBelow;
+        [Tooltip("World height of the feet, u. Used only when the box above is ticked.")]
+        [SerializeField] private float offsetBelowY;
+
+        /// <summary>Added to the height of the followed point in this room (u).</summary>
+        public float TargetOffsetY => targetOffsetY;
+
+        /// <summary>The offset for feet at this height: none on the upper floor of a room that limits it (u).</summary>
+        public float TargetOffsetAt(float feetY) => offsetOnlyBelow && feetY >= offsetBelowY ? 0f : targetOffsetY;
+
         /// <summary>Room rectangle in world space.</summary>
         public Rect Bounds
         {
