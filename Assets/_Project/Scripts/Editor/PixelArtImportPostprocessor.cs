@@ -21,11 +21,15 @@ namespace Sightless.EditorTools
     /// deprecated); sprites are named <c>&lt;file&gt;_&lt;i&gt;</c>, row-major from the top-left, and
     /// keep their sprite IDs across reimports so animation clips and tiles stay linked. In a <c>tile_</c> sheet a fully
     /// transparent cell gets no sprite (ART-06 props sheet); the other cells keep their index in the name.
+    /// <c>bg_</c> (ART-08 parallax backgrounds) is the exception: 16 PPU (one background pixel is two game pixels), always
+    /// Single, pivot Bottom, Wrap Repeat.
     /// </summary>
     public sealed class PixelArtImportPostprocessor : AssetPostprocessor
     {
         private const string ART_ROOT = "Assets/_Project/Art/";
         private const int PPU = 32;
+        private const string BACKGROUND_PREFIX = "bg_";
+        private const int BACKGROUND_PPU = 16;
 
         private readonly struct SheetRule
         {
@@ -61,7 +65,7 @@ namespace Sightless.EditorTools
         };
 
         /// <summary>Bump when the rules change so Unity reimports the affected textures.</summary>
-        public override uint GetVersion() => 2;
+        public override uint GetVersion() => 3;
 
         private void OnPreprocessTexture()
         {
@@ -70,13 +74,14 @@ namespace Sightless.EditorTools
             string file = Path.GetFileNameWithoutExtension(assetPath);
             if (file == "palette") return; // colour reference, not game art
 
+            bool background = file.StartsWith(BACKGROUND_PREFIX, StringComparison.Ordinal);
             var importer = (TextureImporter)assetImporter;
             importer.textureType = TextureImporterType.Sprite;
-            importer.spritePixelsPerUnit = PPU;
+            importer.spritePixelsPerUnit = background ? BACKGROUND_PPU : PPU;
             importer.filterMode = FilterMode.Point;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.mipmapEnabled = false;
-            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.wrapMode = background ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
             importer.sRGBTexture = true;
             importer.isReadable = false;
             importer.alphaIsTransparency = true;
@@ -95,6 +100,7 @@ namespace Sightless.EditorTools
             settings.spriteMeshType = SpriteMeshType.FullRect;
             settings.spriteMode = (int)(multiple ? SpriteImportMode.Multiple : SpriteImportMode.Single);
             if (rule.HasValue && !multiple) settings.spriteAlignment = (int)rule.Value.Alignment;
+            if (background) settings.spriteAlignment = (int)SpriteAlignment.BottomCenter;
             importer.SetTextureSettings(settings);
 
             if (multiple)
