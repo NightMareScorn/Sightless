@@ -36,6 +36,7 @@ namespace Sightless.World
         [SerializeField] private SpriteRenderer body;
         [OptionalReference]
         [SerializeField] private Sprite closedSprite;
+        [Tooltip("Empty: nothing is drawn while open.")]
         [OptionalReference]
         [SerializeField] private Sprite openSprite;
 
@@ -125,6 +126,7 @@ namespace Sightless.World
             _collider.enabled = !IsOpen;
             if (body == null) return;
             Sprite s = IsOpen ? openSprite : closedSprite;
+            body.enabled = !IsOpen || openSprite != null;
             if (s != null) body.sprite = s;
         }
 

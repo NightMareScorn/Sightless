@@ -176,6 +176,31 @@ namespace Sightless.Tests.Area1
         }
 
         [Test]
+        public void OpenDoors_AreEmptyWays_AndTheBossDoorLooksClosed()
+        {
+            foreach (LockDoor d in All<LockDoor>())
+            {
+                var body = (SpriteRenderer)Field(d, "body").objectReferenceValue;
+                d.SetClosed(false);
+                Assert.IsFalse(body.enabled, $"{d.name}, open");
+                d.SetClosed(true);
+                Assert.IsTrue(body.enabled, $"{d.name}, closed");
+                Assert.AreEqual("prop_shortcut_door_0", body.sprite.name);
+            }
+            Assert.AreEqual(3, All<LockDoor>().Length);
+
+            ShortcutDoor shortcut = All<ShortcutDoor>().Single();
+            var panel = (SpriteRenderer)Field(shortcut, "body").objectReferenceValue;
+            Assert.IsTrue(panel.enabled);
+            shortcut.Model.ForceOpen();
+            typeof(ShortcutDoor).GetMethod("Apply", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(shortcut, null);
+            Assert.IsFalse(panel.enabled, "shortcut, open");
+
+            SpriteRenderer boss = All<BossDoor>().Single().transform.Find("Frame").GetComponent<SpriteRenderer>();
+            Assert.AreEqual("prop_shortcut_door_0", boss.sprite.name);
+        }
+
+        [Test]
         public void TheAshShrine_HasTheMaster_AClosedGate_AndTheOpening()
         {
             LockDoor gate = All<CourtyardGate>().Single().GetComponent<LockDoor>();

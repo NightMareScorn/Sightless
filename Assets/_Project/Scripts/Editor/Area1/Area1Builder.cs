@@ -167,8 +167,9 @@ namespace Sightless.EditorTools.Area1
 
             // Shortcut, teapot.
             Vector2Int doorCell = map.DoorCells.OrderBy(c => c.y).First();
-            Door(rooms["R4"].transform, DOOR_ID, new Vector2(doorCell.x + 0.5f, doorCell.y), loop, sensor, core.Reader, sounds,
-                core.Scheduler, doorSprites, unlit);
+            ShortcutDoor shortcut = Door(rooms["R4"].transform, DOOR_ID, new Vector2(doorCell.x + 0.5f, doorCell.y), loop, sensor,
+                core.Reader, sounds, core.Scheduler, doorSprites, unlit);
+            B.SetRef(shortcut, "openSprite", null); // open = an empty way: the open sprite is a 3 px line seen from the side
             TeapotAt(rooms["R7"].transform, TEAPOT_ID, map.One('T'), loop, health, sensor, sounds, audio, core.Scheduler,
                 teapotSprite, unlit);
 
@@ -191,7 +192,7 @@ namespace Sightless.EditorTools.Area1
             B.SetRef(intro, "gate", gate);
 
             BuildBossDoor(rooms["R14"].transform, map.One('G'), health, sensor, core.Reader, fader, dialogue.Runner,
-                doorSprites[1], prompt, unlit);
+                doorSprites[0], prompt, unlit);
 
             EditorSceneManager.SaveScene(scene, SCENE_PATH);
             AddToBuildList();
@@ -360,10 +361,9 @@ namespace Sightless.EditorTools.Area1
             go.transform.position = feet;
             go.AddComponent<BoxCollider2D>();
             var door = go.AddComponent<LockDoor>();
-            B.SetRef(door, "body", SpriteChild(go.transform, "Body", new Vector2(0f, 1.5f), sprites[closed ? 0 : 1], unlit, 3));
+            B.SetRef(door, "body", SpriteChild(go.transform, "Body", new Vector2(0f, 1.5f), sprites[0], unlit, 3));
             B.SetRef(door, "closedSprite", sprites[0]);
-            B.SetRef(door, "openSprite", sprites[1]);
-            door.SetClosed(closed);
+            door.SetClosed(closed); // no open sprite: an open door is an empty way
             return door;
         }
 

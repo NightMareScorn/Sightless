@@ -4,8 +4,8 @@ using UnityEngine;
 namespace Sightless.World
 {
     /// <summary>
-    /// A wooden door someone else opens and closes (LD-02: the two arena doors, the courtyard gate): solid while closed, a
-    /// dark frame with no collider while open. Stands on this object's position (bottom centre). Unlike
+    /// A wooden door someone else opens and closes (LD-02: the two arena doors, the courtyard gate): solid while closed, no
+    /// collider while open, when it shows its open sprite, or nothing when it has none (an empty way through). Stands on this object's position (bottom centre). Unlike
     /// <see cref="ShortcutDoor"/> it has no rule of its own.
     /// </summary>
     [RequireComponent(typeof(BoxCollider2D))]
@@ -20,6 +20,7 @@ namespace Sightless.World
         [SerializeField] private SpriteRenderer body;
         [OptionalReference]
         [SerializeField] private Sprite closedSprite;
+        [Tooltip("Empty: nothing is drawn while open.")]
         [OptionalReference]
         [SerializeField] private Sprite openSprite;
 
@@ -43,8 +44,10 @@ namespace Sightless.World
             box.size = size;
             box.offset = new Vector2(0f, size.y * 0.5f);
             box.enabled = closed;
+            if (body == null) return;
             Sprite s = closed ? closedSprite : openSprite;
-            if (body != null && s != null) body.sprite = s;
+            body.enabled = closed || openSprite != null;
+            if (s != null) body.sprite = s;
         }
 
         private void OnDrawGizmos()
