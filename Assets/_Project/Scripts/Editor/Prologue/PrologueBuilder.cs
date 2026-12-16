@@ -269,7 +269,7 @@ namespace Sightless.EditorTools.Prologue
             oneWayComposite.usedByEffector = true;
             oneWay.gameObject.AddComponent<PlatformEffector2D>().useOneWay = true;
 
-            PaintColumns(Layer(gridGo.transform, DECOR, DECOR_SORTING), map);
+            PaintColumns(Layer(gridGo.transform, DECOR, DECOR_SORTING), map.Columns);
         }
 
         /// <summary>
@@ -277,17 +277,17 @@ namespace Sightless.EditorTools.Prologue
         /// COLUMN_FOOT, the rest COLUMN_SHAFT, and the beam cell above the top one gets COLUMN_HEAD (its empty top 8 px are
         /// the beam's). Plain tiles without collider (art bible §6: scenery never reads as an obstacle).
         /// </summary>
-        internal static void PaintColumns(Tilemap decor, PrologueMap map)
+        internal static void PaintColumns(Tilemap decor, HashSet<Vector2Int> columns)
         {
             var head = Need<TileBase>(CourtyardRuleTileBuilder.COLUMN_HEAD_PATH);
             var shaft = Need<TileBase>(CourtyardRuleTileBuilder.COLUMN_SHAFT_PATH);
             var foot = Need<TileBase>(CourtyardRuleTileBuilder.COLUMN_FOOT_PATH);
             decor.ClearAllTiles();
-            foreach (Vector2Int c in map.Columns)
+            foreach (Vector2Int c in columns)
             {
-                bool lowest = !map.Columns.Contains(c + Vector2Int.down);
+                bool lowest = !columns.Contains(c + Vector2Int.down);
                 decor.SetTile(new Vector3Int(c.x, c.y, 0), lowest ? foot : shaft);
-                if (!map.Columns.Contains(c + Vector2Int.up)) decor.SetTile(new Vector3Int(c.x, c.y + 1, 0), head);
+                if (!columns.Contains(c + Vector2Int.up)) decor.SetTile(new Vector3Int(c.x, c.y + 1, 0), head);
             }
         }
 
@@ -449,7 +449,7 @@ namespace Sightless.EditorTools.Prologue
         /// first idle frame (SpriteMeasure). A death body, sibling of the enemy (the enemy
         /// is switched off when it dies), plays the Death clip where it fell.
         /// </summary>
-        private static void DressEnemy(RhythmEnemy enemy, Transform parent, Material unlit)
+        internal static void DressEnemy(RhythmEnemy enemy, Transform parent, Material unlit)
         {
             NpcAnimatorBuilder.CharacterSpec spec = SpecOf(enemy);
             var so = new SerializedObject(enemy);
@@ -531,7 +531,7 @@ namespace Sightless.EditorTools.Prologue
             return cut >= 0 && int.TryParse(spriteName.Substring(cut + 1), out int i) ? i : 0;
         }
 
-        private static SpriteRenderer SpriteChild(Transform parent, string name, Vector2 localPosition, Sprite sprite,
+        internal static SpriteRenderer SpriteChild(Transform parent, string name, Vector2 localPosition, Sprite sprite,
             Material unlit, int order)
         {
             var go = new GameObject(name);
@@ -583,7 +583,7 @@ namespace Sightless.EditorTools.Prologue
         /// The Dart Thrower's darts in flight: vfx_dart_flight looping at 12 fps on its dartVisual (the DartThrower flips
         /// it to the flight direction). Replaces the sandbox's grey block.
         /// </summary>
-        private static void DressDarts(RhythmEnemy thrower, Material unlit)
+        internal static void DressDarts(RhythmEnemy thrower, Material unlit)
         {
             var so = new SerializedObject(thrower);
             var visual = so.FindProperty("dartVisual").objectReferenceValue as Transform;

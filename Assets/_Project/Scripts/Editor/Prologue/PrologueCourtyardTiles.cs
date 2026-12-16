@@ -69,7 +69,7 @@ namespace Sightless.EditorTools.Prologue
 
             Tilemap decor = Find(grid, PrologueBuilder.DECOR);
             if (decor == null) decor = PrologueBuilder.Layer(grid.transform, PrologueBuilder.DECOR, PrologueBuilder.DECOR_SORTING);
-            PrologueBuilder.PaintColumns(decor, map);
+            PrologueBuilder.PaintColumns(decor, map.Columns);
 
             ground.RefreshAllTiles();
             oneWay.RefreshAllTiles();
