@@ -16,8 +16,8 @@ namespace Sightless.EditorTools.Area1
 
     /// <summary>
     /// Where ropes hang (LD-02, plan Q7): a beam with no column under it hangs by its two end cells, from the stone or the
-    /// beam straight above. An end set in a wall needs none, and neither does a rope that would be longer than
-    /// <see cref="MAX_LENGTH"/>.
+    /// first beam straight above, and never runs on through it. An end set in a wall needs none. An end with nothing over it
+    /// in its own room (a hole in the ceiling), or only farther than <see cref="MAX_LENGTH"/>, gets none.
     /// </summary>
     public static class Area1Ropes
     {
@@ -46,6 +46,7 @@ namespace Sightless.EditorTools.Area1
 
         private static void Hang(Area1Map map, Dictionary<Vector2Int, Area1RopePiece> cells, Vector2Int end)
         {
+            int ceiling = Area1Data.RoomAt(end.x, end.y).YMax + 1; // the slab over the room: a beam may lie in it
             int top = end.y + 1; // becomes the cell of the hook
             while (top - end.y <= MAX_LENGTH)
             {
@@ -53,14 +54,20 @@ namespace Sightless.EditorTools.Area1
                 if (map.IsGround(end.x, top + 1)) break;                    // hooked under the stone
                 top++;
             }
-            if (top - end.y > MAX_LENGTH || map.IsGround(end.x, top)) return;
+            if (top - end.y > MAX_LENGTH || top > ceiling || map.IsGround(end.x, top)) return;
             Put(cells, end, Area1RopePiece.Knot);
             for (int y = end.y + 1; y < top; y++) Put(cells, new Vector2Int(end.x, y), Area1RopePiece.Rope);
             Put(cells, new Vector2Int(end.x, top), Area1RopePiece.Hook);
         }
 
-        /// <summary>A knot and a hook in one cell (a beam hanging under the end of another): the rope goes on through.</summary>
-        private static void Put(Dictionary<Vector2Int, Area1RopePiece> cells, Vector2Int cell, Area1RopePiece piece) =>
-            cells[cell] = cells.TryGetValue(cell, out Area1RopePiece old) && old != piece ? Area1RopePiece.Rope : piece;
+        /// <summary>
+        /// A knot and a hook in one cell (a beam hanging under the end of another): the hook shows, so the lower rope starts at
+        /// the beam and the upper one ends there.
+        /// </summary>
+        private static void Put(Dictionary<Vector2Int, Area1RopePiece> cells, Vector2Int cell, Area1RopePiece piece)
+        {
+            if (piece == Area1RopePiece.Knot && cells.TryGetValue(cell, out Area1RopePiece old) && old == Area1RopePiece.Hook) return;
+            cells[cell] = piece;
+        }
     }
 }

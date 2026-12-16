@@ -299,6 +299,12 @@ namespace Sightless.Tests.Area1
             Assert.IsTrue(oneWay.GetComponent<CompositeCollider2D>().usedByEffector);
             Assert.IsNull(decor.GetComponent<Collider2D>());
             Assert.Greater(decor.GetUsedTilesCount(), 3, "columns and ropes");
+            for (int x = 119; x <= 136; x++)
+            for (int y = 8; y <= 15; y++)
+                Assert.IsFalse(decor.HasTile(new Vector3Int(x, y, 0)), $"rope in R4 at ({x}, {y})");
+            foreach (Vector3Int c in decor.cellBounds.allPositionsWithin)
+                if (oneWay.HasTile(c) && decor.HasTile(c))
+                    Assert.AreNotEqual("tile_courtyard_rope", decor.GetTile(c).name, $"a rope runs through the beam at {c}");
         }
 
         [Test]
@@ -354,13 +360,25 @@ namespace Sightless.Tests.Area1
         }
 
         [Test]
-        public void ABeamUnderAnother_HangsFromIt_TheRopeGoingThrough()
+        public void ABeamUnderAnother_HangsFromIt_TheRopeStoppingThere()
         {
             var ropes = Area1Ropes.Plan(Map("#####", "#...#", "#.==.", "#...#", "#.==.", "#...#", "#####"));
 
             Assert.AreEqual(Area1RopePiece.Knot, ropes[At(2, 2)]);
-            Assert.AreEqual(Area1RopePiece.Rope, ropes[At(2, 4)], "knot of the upper beam and hook of the lower one");
+            Assert.AreEqual(Area1RopePiece.Hook, ropes[At(2, 4)], "the lower rope starts at the upper beam");
             Assert.AreEqual(Area1RopePiece.Hook, ropes[At(2, 5)]);
+        }
+
+        [Test]
+        public void TheMap_HasNoRopeThroughABeam_NorOutOfTheWell()
+        {
+            Area1Map map = Area1Map.Load();
+            var ropes = Area1Ropes.Plan(map);
+
+            Assert.IsNotEmpty(ropes);
+            foreach (var c in ropes)
+                Assert.IsFalse(c.Value == Area1RopePiece.Rope && map.OneWay.Contains(c.Key), $"through the beam at {c.Key}");
+            Assert.IsFalse(ropes.Keys.Any(c => c.x >= 119 && c.x <= 136 && c.y >= 8), "ropes in R4, through its floor");
         }
 
         [Test]
