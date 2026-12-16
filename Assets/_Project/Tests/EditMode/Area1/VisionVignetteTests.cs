@@ -109,6 +109,30 @@ namespace Sightless.Tests.Area1
             Assert.Less(longest, 12);
         }
 
+        [Test]
+        public void Shader_OverASkyOfItsOwnColour_StaysWithinOneLevel()
+        {
+            if (SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null) Assert.Ignore("needs a graphics device");
+            const int W = 640, H = 360, PATCH = 16;
+            const float LEVELS = 0.75f; // blending in hardware is itself only right to about half a level this dark
+            Color32 sky = HudPalette.Void;
+            Color32[] px = Draw(sky, W, H);
+
+            for (int py = 0; py + PATCH <= H; py += PATCH)
+            for (int at = 0; at + PATCH <= W; at += PATCH)
+            {
+                Vector3 mean = Vector3.zero;
+                for (int y = 0; y < PATCH; y++)
+                for (int x = 0; x < PATCH; x++)
+                {
+                    Color32 c = px[(py + y) * W + at + x];
+                    mean += new Vector3(c.r, c.g, c.b) / (PATCH * PATCH);
+                }
+                Vector3 off = mean - new Vector3(sky.r, sky.g, sky.b);
+                Assert.Less(Mathf.Max(Mathf.Abs(off.x), Mathf.Abs(off.y), Mathf.Abs(off.z)), LEVELS, $"a ring at ({at}, {py}): {off}");
+            }
+        }
+
         private static float Over(byte source, byte under, float alpha)
         {
             if (QualitySettings.activeColorSpace != ColorSpace.Linear) return Mathf.Lerp(under, source, alpha);

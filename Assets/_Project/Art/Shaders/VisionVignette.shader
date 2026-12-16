@@ -1,6 +1,6 @@
 // The Disciple's narrow sight (LD-02): the same curve as VisionVignette.DarknessAt, worked out per pixel.
 // A dark gradient over a dark scene only has a dozen 8-bit levels, so it shows as rings whatever the texture: each pixel
-// adds a noise of less than one level, which breaks the rings and cannot be seen on bright pixels.
+// gets a noise of about half a level up or down, which breaks the rings and cannot be seen on bright pixels.
 Shader "Sightless/UI/Vision Vignette"
 {
     Properties
@@ -27,11 +27,11 @@ Shader "Sightless/UI/Vision Vignette"
             #include "UnityCG.cginc"
 
             #define CORNER 1.41421356
-            // One 8-bit level of the dark tones, in the colour space the blend is done in.
+            // One 8-bit level of the dark tones (blue is the brightest), in the colour space the blend is done in.
             #ifdef UNITY_COLORSPACE_GAMMA
-                #define LEVEL (1.0 / 255.0)
+                #define LEVEL float3(0.0039, 0.0039, 0.0039)
             #else
-                #define LEVEL 0.0004
+                #define LEVEL float3(0.0005, 0.0005, 0.0007)
             #endif
 
             fixed4 _Color;
@@ -61,8 +61,10 @@ Shader "Sightless/UI/Vision Vignette"
                 #else
                     float a = 1.0 - GammaToLinearSpaceExact(1.0 - dark);
                 #endif
-                float noise = Noise(floor(i.pos.xy)) * LEVEL * saturate(dark * 20.0);
-                return float4(_Color.rgb * a + noise, a);
+                // Centred on 0, so the mean stays right; never more than the colour it is added to, as a negative one is cut.
+                float3 colour = _Color.rgb * a;
+                float3 noise = (Noise(floor(i.pos.xy)) - 0.5) * min(LEVEL, 2.0 * colour);
+                return float4(colour + noise, a);
             }
             ENDCG
         }
