@@ -77,14 +77,14 @@ namespace Sightless.EditorTools.Area1
             new Area1Room("R0", "Courtyard gate", 1, 14, 0, 7),
             new Area1Room("R1", "Front yard", 15, 38, 0, 8),
             new Area1Room("R2", "Training yard", 39, 68, 0, 14),
-            // The pit is 6 u deep: without the offset its spikes stay under the view from the edge.
+            // Offsets: the pits of R3, R8 and R9 are 6 to 8 u deep, and their spikes must be seen from the edge.
             new Area1Room("R3", "Burnt corridor", 69, 118, 9, 19, pit: 3, cameraOffsetY: -1.5f),
             new Area1Room("R4", "Courtyard Shrine", 119, 136, 9, 15),
             new Area1Room("R5", "Sunken well", 124, 140, -18, 7),
             new Area1Room("R6", "Branch A: spike columns", 86, 121, -14, -4),
             new Area1Room("R7", "Branch A: tea store", 74, 85, -8, -2),
-            new Area1Room("R8", "Broken bridge", 141, 180, -18, -6, pit: -26),
-            new Area1Room("R9", "Two-storey ruins", 181, 230, -11, 2, pit: -18),
+            new Area1Room("R8", "Broken bridge", 141, 180, -18, -6, pit: -26, cameraOffsetY: -3.5f),
+            new Area1Room("R9", "Two-storey ruins", 181, 230, -11, 2, pit: -18, cameraOffsetY: -2.4f),
             new Area1Room("R10", "Arena", 195, 240, 4, 18),
             new Area1Room("R11", "Shortcut", 138, 194, 9, 12),
             new Area1Room("R12", "Low corridor", 241, 264, 4, 6),

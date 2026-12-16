@@ -281,6 +281,24 @@ namespace Sightless.Tests.Area1
                         $"{r.Id} ({x}, {y})");
         }
 
+        // Feet on the edge of the pit, row of its spikes.
+        [TestCase("R3", 9f, 3f)]
+        [TestCase("R8", -18f, -26f)]
+        [TestCase("R9", -11f, -18f)]
+        public void FromTheEdgeOfADeepPit_TheSpikesAndTheHeadAreInTheFrame(string id, float edgeY, float spikesY)
+        {
+            const float HEAD = 1.7f, HEAD_ROOM = 1f, SPIKES_SEEN = 0.4f;
+            var config = (CameraConfig)Field(All<GameCamera>().Single(), "config").objectReferenceValue;
+            Room room = RoomOf(id);
+            float half = config.ViewHeight * 0.5f;
+            float offset = room.GetComponent<CameraRoom>().TargetOffsetY;
+            float centre = Mathf.Clamp(edgeY + config.TargetOffset.y + offset, room.Bounds.yMin + half, room.Bounds.yMax - half);
+
+            Assert.AreEqual(Area1Data.ROOMS.Single(r => r.Id == id).CameraOffsetY, offset, EPS);
+            Assert.Less(centre - half, spikesY + 0.5f - SPIKES_SEEN, "the spikes (0.5 u tall)");
+            Assert.Greater(centre + half, edgeY + HEAD + HEAD_ROOM, "the head");
+        }
+
         [Test]
         public void TheCamera_SlidesBetweenRooms()
         {
