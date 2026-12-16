@@ -8,7 +8,7 @@ namespace Sightless.EditorTools
 {
     /// <summary>
     /// Builds the level prefabs: Prefabs/World/Hazard_Spikes.prefab (a <see cref="SpikeStrip"/> with its
-    /// <see cref="HazardZone"/> child and its tiled sprite child, placeholder tile_spikes_ph until ART-08) and
+    /// <see cref="HazardZone"/> child and its tiled sprite child, tile_spikes) and
     /// Prefabs/World/Background_Area1.prefab (ART-08: a <see cref="ParallaxBackground"/> with two layers). Rebuilt every time;
     /// never edit the prefabs by hand. Menu: Sightless → Build World Prefabs.
     /// </summary>
@@ -16,8 +16,8 @@ namespace Sightless.EditorTools
     {
         /// <summary>The spikes prefab.</summary>
         internal const string SPIKES_PREFAB_PATH = "Assets/_Project/Prefabs/World/Hazard_Spikes.prefab";
-        /// <summary>The placeholder spike tile (32 × 32).</summary>
-        internal const string SPIKES_TILE_PATH = "Assets/_Project/Art/Tiles/_placeholder/tile_spikes_ph.png";
+        /// <summary>The spike tile (32 × 32).</summary>
+        internal const string SPIKES_TILE_PATH = "Assets/_Project/Art/Tiles/Area1/tile_spikes.png";
         /// <summary>Tiles of the prefab as saved (each instance sets its own).</summary>
         private const int DEFAULT_TILES = 4;
 

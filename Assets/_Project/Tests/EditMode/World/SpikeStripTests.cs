@@ -51,12 +51,13 @@ namespace Sightless.Tests.World
         }
 
         [Test]
-        public void Prefab_UsesThePlaceholderSpikeTile()
+        public void Prefab_UsesTheSpikeTile_ItsBottomOnTheFloor()
         {
             var strip = AssetDatabase.LoadAssetAtPath<GameObject>(PREFAB).GetComponent<SpikeStrip>();
 
             Assert.IsNotNull(strip.Sprite.sprite);
-            Assert.AreEqual("tile_spikes_ph", strip.Sprite.sprite.name);
+            Assert.AreEqual("Assets/_Project/Art/Tiles/Area1/tile_spikes.png", AssetDatabase.GetAssetPath(strip.Sprite.sprite));
+            Assert.AreEqual(strip.transform.position.y, strip.Sprite.bounds.min.y, 1e-4f);
         }
 
         [Test]
