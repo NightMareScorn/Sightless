@@ -149,7 +149,8 @@ namespace Sightless.EditorTools
             float width = ParallaxMath.TiledWidth(VIEW_WIDTH, sprite.bounds.size.x);
             image.size = new Vector2(width, sprite.bounds.size.y);
 
-            SpriteRenderer fill = B.Box(go.transform, "Fill (Night)", new Vector2(0f, -FILL_HEIGHT * 0.5f),
+            // Named after its layer: names must be unique for a rebuilt prefab to keep its file ids.
+            SpriteRenderer fill = B.Box(go.transform, $"Fill under {name}", new Vector2(0f, -FILL_HEIGHT * 0.5f),
                 new Vector2(width, FILL_HEIGHT), white, unlit, fillOrder);
             fill.color = NIGHT;
 

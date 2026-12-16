@@ -139,6 +139,21 @@ namespace Sightless.Tests.Scenes
         }
 
         [Test]
+        public void TheArea1Background_IsThereOnce_OnTheUpperFloor_NotUnderTheCamera()
+        {
+            ParallaxBackground background = All<ParallaxBackground>().Single();
+
+            Assert.IsNull(background.transform.parent);
+            Assert.AreEqual(Vector3.zero, background.transform.position);
+            Assert.AreEqual(-1f, background.GroundY, 1e-5f);
+            Assert.AreEqual(Solid("Floor (upper corridor)").yMin, background.Underground.bounds.max.y, 1e-3f,
+                "solid from the underside of the upper floor");
+            Assert.AreEqual("Assets/_Project/Prefabs/World/Background_Area1.prefab",
+                PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(background.gameObject));
+            Assert.AreEqual(1, All<Camera>().Count(c => c.CompareTag("MainCamera")), "the layers follow Camera.main");
+        }
+
+        [Test]
         public void NoPlaceholderArtIsLeft_ExceptTheEPrompt()
         {
             string[] left = AssetDatabase.GetDependencies(SCENE, true)

@@ -18,7 +18,7 @@ namespace Sightless.EditorTools
 {
     /// <summary>
     /// Builds Sandbox/DreamLoopSandbox (DEV-14 spec F): the dream loop, the Shrines, a shortcut door, the teapot and spikes,
-    /// in greybox tiles. Upper floor top at y 0, lower floor top at y −12 (12 u: a jump and a double jump reach 6 u, so the
+    /// in greybox tiles, before the Area 1 background (ART-08; solid Night below the upper floor). Upper floor top at y 0, lower floor top at y −12 (12 u: a jump and a double jump reach 6 u, so the
     /// hole cannot be climbed back). Left to right, one <see cref="Room"/> each:
     /// <list type="number">
     /// <item><b>Ash Shrine</b> (x 0–16): no enemy, where the Disciple starts and wakes.</item>
@@ -53,6 +53,7 @@ namespace Sightless.EditorTools
         private const float TOP = 11f;           // top of every upper room (no ceiling: 11 u is out of reach)
         private const float LOWER_Y = -12f;      // lower floor top
         private const float BOTTOM = -13f;
+        private const float GROUND_Y = -1f;      // underside of the upper floor: no sky below it
 
         // Rooms (xMin, yMin, xMax, yMax).
         private static readonly Rect ASH_ROOM = Rect.MinMaxRect(-1f, -1f, 16f, TOP);
@@ -106,6 +107,7 @@ namespace Sightless.EditorTools
 
             B.BuildMainCamera(SPAWN);
             BuildLevel(block, unlit);
+            WorldPrefabBuilder.PlaceBackground(Vector2.zero, GROUND_Y);
 
             B.CombatCore core = B.BuildCombatCore(scene, SPAWN, strikeConfig, judgement, audio, block, unlit,
                 strikeDebugVisual: true);
