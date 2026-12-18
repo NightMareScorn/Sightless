@@ -3,6 +3,7 @@ using NUnit.Framework;
 using Sightless.Audio;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Tilemaps;
 
 namespace Sightless.Tests.Audio
 {
@@ -62,6 +63,44 @@ namespace Sightless.Tests.Audio
                 foreach (float x in new[] { 150.5f, 161.5f, 172.5f, 175.5f })
                     Assert.AreEqual(PresenceSurface.Stone, probe.At(new Vector3(x, -18f, 0f)), $"ledge or gap x {x}");
                 Assert.IsNotEmpty(scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<SurfaceZone>(true)));
+            }
+            finally { EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); }
+        }
+
+        [Test]
+        public void Area1_R8Bridge_ShowsTheBeam_OverASolidNonOneWayDeck_AndLedgeEndsStayStone()
+        {
+            var scene = EditorSceneManager.OpenScene("Assets/_Project/Scenes/Area1.unity", OpenSceneMode.Single);
+            try
+            {
+                Physics2D.SyncTransforms();
+                Tilemap ground = Object.FindObjectsByType<Tilemap>(FindObjectsInactive.Include).Single(t => t.name == "Ground");
+                Tilemap oneWay = Object.FindObjectsByType<Tilemap>(FindObjectsInactive.Include).Single(t => t.name == "OneWay");
+                Tilemap deck = Object.FindObjectsByType<Tilemap>(FindObjectsInactive.Include).Single(t => t.name == "R8 bridge deck");
+                Assert.IsNull(deck.GetComponent<Collider2D>(), "the beam drawing has no collider");
+                Assert.IsNull(deck.GetComponent<PlatformEffector2D>());
+                var probe = new SurfaceProbe();
+                var cells = Enumerable.Range(153, 7).Concat(Enumerable.Range(164, 8)).ToArray();
+                int shown = 0;
+                foreach (Vector3Int c in deck.cellBounds.allPositionsWithin) if (deck.HasTile(c)) shown++;
+                Assert.AreEqual(cells.Length, shown, "only the deck cells show the beam");
+                foreach (int x in cells)
+                {
+                    var cell = new Vector3Int(x, -19, 0);
+                    Assert.AreEqual("tile_courtyard_oneway", deck.GetTile(cell).name, $"beam at {x}");
+                    Assert.AreEqual(Tile.ColliderType.Grid, ground.GetColliderType(cell), $"solid at {x}");
+                    Assert.IsNull(ground.GetSprite(cell), $"no stone drawn at {x}");
+                    Assert.IsFalse(oneWay.HasTile(cell), $"not a one-way cell at {x}");
+                    RaycastHit2D hit = Physics2D.RaycastAll(new Vector2(x + 0.5f, -17.5f), Vector2.down, 2f).FirstOrDefault(h => !h.collider.isTrigger);
+                    Assert.IsNotNull(hit.collider, $"floor at {x}");
+                    Assert.IsFalse(SurfaceProbe.IsOneWay(hit.collider), $"not one-way at {x}");
+                    Assert.AreEqual(-18f, hit.point.y, 0.01f, $"top height at {x}");
+                    Assert.AreEqual(PresenceSurface.Wood, probe.At(new Vector3(x + 0.5f, -18f, 0f)), $"wood at {x}");
+                }
+                foreach (int x in new[] { 148, 172, 173 })
+                    Assert.AreEqual("tile_courtyard_ash_solid", ground.GetTile(new Vector3Int(x, -19, 0)).name, $"ledge stone at {x}");
+                Assert.AreNotEqual(ground.GetSprite(new Vector3Int(173, -19, 0)), ground.GetSprite(new Vector3Int(172, -19, 0)),
+                    "the ledge end at 172 is an end piece, not an interior tile");
             }
             finally { EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); }
         }
