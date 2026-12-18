@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using Sightless.Calibration;
+using Sightless.Settings;
 using UnityEngine;
 
 namespace Sightless.UI.Menu
@@ -21,6 +23,13 @@ namespace Sightless.UI.Menu
         void Exit();
     }
 
+    /// <summary>A page that sometimes keeps the menu sounds (cursor move, confirm) quiet, such as the calibration while it listens.</summary>
+    public interface IMenuSoundControl
+    {
+        /// <summary>False while the page must hear nothing but its own sounds.</summary>
+        bool PlaysMenuSounds { get; }
+    }
+
     /// <summary>
     /// Runs a stack of <see cref="IMenuPage"/>s on one <see cref="MenuScreen"/> with one <see cref="MenuInput"/>. The pause menu is
     /// one host; the main menu (DEV-17) can be another and reuse the Settings and calibration pages.
@@ -30,6 +39,7 @@ namespace Sightless.UI.Menu
         private readonly Stack<IMenuPage> _pages = new Stack<IMenuPage>();
         private MenuInput _input;
         private MenuScreen _screen;
+        private AudioSource _ui;
 
         /// <summary>The screen the pages draw on.</summary>
         public MenuScreen Screen => _screen != null ? _screen : _screen = MenuScreen.Create(transform);
@@ -63,8 +73,16 @@ namespace Sightless.UI.Menu
             {
                 if (_input != null) return _input;
                 _input = new MenuInput();
-                _input.Moved += (x, y) => Current?.Move(x, y);
-                _input.Confirmed += () => Current?.Confirm();
+                _input.Moved += (x, y) =>
+                {
+                    PlayMenuSound(confirm: false);
+                    Current?.Move(x, y);
+                };
+                _input.Confirmed += () =>
+                {
+                    PlayMenuSound(confirm: true);
+                    Current?.Confirm();
+                };
                 _input.Backed += OnBack;
                 return _input;
             }
@@ -110,6 +128,23 @@ namespace Sightless.UI.Menu
             Input.Disable();
             if (_screen != null) _screen.Hide();
             Closed?.Invoke();
+        }
+
+        private void PlayMenuSound(bool confirm)
+        {
+            if (Current is IMenuSoundControl control && !control.PlaysMenuSounds) return;
+            MenuSoundsConfig sounds = MenuSoundsConfig.Load();
+            AudioClip clip = sounds == null ? null : confirm ? sounds.UiConfirm : sounds.UiMove;
+            if (clip == null) return;
+            if (_ui == null)
+            {
+                _ui = gameObject.AddComponent<AudioSource>();
+                _ui.playOnAwake = false;
+                _ui.spatialBlend = 0f;
+                _ui.ignoreListenerPause = true; // the menu is heard while the game is paused
+                _ui.outputAudioMixerGroup = AudioRoutes.Master;
+            }
+            _ui.PlayOneShot(clip);
         }
 
         /// <summary>Esc (the input calls it; tests call it directly).</summary>

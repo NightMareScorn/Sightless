@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using Sightless.Calibration;
+using Sightless.Core.Timing;
 using Sightless.Input;
 using Sightless.Player;
 using Sightless.Settings;
@@ -92,8 +94,13 @@ namespace Sightless.UI.Menu
 
         private IMenuPage CreateSettings() => new SettingsPage(GameSettings.Shared, CreateCalibration);
 
-        // The calibration page comes with the calibration flow.
-        private IMenuPage CreateCalibration() => null;
+        private IMenuPage CreateCalibration()
+        {
+            DspGameClock clock = TryGetComponent(out InputReader reader) ? reader.Clock : null;
+            if (clock == null) clock = FindFirstObjectByType<DspGameClock>();
+            if (clock == null) clock = gameObject.AddComponent<DspGameClock>();
+            return new CalibrationPage(GameSettings.Shared, clock);
+        }
 
         /// <summary>The first page: Resume, Settings, Calibrate.</summary>
         public sealed class RootPage : IMenuPage

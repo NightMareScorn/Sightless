@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 08276d3a21eb3cf4090088ac6c02ad46, type: 3}
+  m_Name: SightlessMenuSounds
+  m_EditorClassIdentifier: Sightless.Runtime::Sightless.Calibration.MenuSoundsConfig
+  uiMove: {fileID: 8300000, guid: f9ae921340d90954696f32f414f34b28, type: 3}
+  uiConfirm: {fileID: 8300000, guid: dd747ac1f9f4477478e9de06909f21a9, type: 3}
+  calibBell: {fileID: 8300000, guid: 53459c59701e34f459702fae871e61c2, type: 3}
+  calibTick: {fileID: 8300000, guid: 73b0430c95129d54f938dd6461c0c82e, type: 3}
+  calibCountIn: {fileID: 8300000, guid: 158a83aac57276d4b8280483f3fe59a2, type: 3}
