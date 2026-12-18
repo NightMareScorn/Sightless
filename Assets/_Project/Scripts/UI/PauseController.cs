@@ -11,7 +11,7 @@ namespace Sightless.UI
     /// Freezes the game while it is paused (DEV-11; <see cref="GameplayCursorLock"/> owns the pause state, Esc / Start toggle
     /// it, the pause menu sets it). While paused: <c>Time.timeScale</c> is 0 (movement, animation, physics, camera), the
     /// <see cref="GamePause"/> clocks stand still (every attack, beat and dialogue line on the dsp or unscaled clock), and
-    /// <c>AudioListener.pause</c> holds the game's sounds (menu sounds set <c>ignoreListenerPause</c>). After the resume
+    /// every playing game source is paused (menu sounds set <c>ignoreListenerPause</c> and keep playing; the dsp clock itself must keep running). After the resume
     /// everything goes on from where it stopped. Also keeps Esc from pausing while the Disciple is dead or being moved, a
     /// fade is on screen or the Shrine teleport runs.
     /// <para>
@@ -28,6 +28,7 @@ namespace Sightless.UI
         private ScreenFader _fader;
         private float _timeScaleBefore = 1f;
         private bool _frozen;
+        private readonly System.Collections.Generic.List<AudioSource> _pausedSources = new System.Collections.Generic.List<AudioSource>();
 
         /// <summary>True while the game is frozen by this component.</summary>
         public bool IsFrozen => _frozen;
@@ -49,14 +50,34 @@ namespace Sightless.UI
                 _timeScaleBefore = Time.timeScale > 0f ? Time.timeScale : 1f;
                 GamePause.Set(true);
                 Time.timeScale = 0f;
-                AudioListener.pause = true;
+                PauseGameSounds();
             }
             else
             {
                 GamePause.Set(false);
                 Time.timeScale = _timeScaleBefore;
-                AudioListener.pause = false;
+                ResumeGameSounds();
             }
+        }
+
+        // AudioListener.pause would also stop AudioSettings.dspTime, and with it the calibration's metronome and every
+        // dsp timer the menus use. So the game's sources are paused one by one and the dsp clock keeps running.
+        private void PauseGameSounds()
+        {
+            _pausedSources.Clear();
+            foreach (AudioSource s in FindObjectsByType<AudioSource>())
+            {
+                if (s.ignoreListenerPause || !s.isPlaying) continue;
+                s.Pause();
+                _pausedSources.Add(s);
+            }
+        }
+
+        private void ResumeGameSounds()
+        {
+            foreach (AudioSource s in _pausedSources)
+                if (s != null) s.UnPause();
+            _pausedSources.Clear();
         }
 
         private void Awake()
