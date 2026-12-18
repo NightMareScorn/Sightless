@@ -1,6 +1,7 @@
 using System;
 using Sightless.Core.Timing;
 using Sightless.UI;
+using Sightless.UI.Menu;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -132,7 +133,8 @@ namespace Sightless.Input
             if (lockCursorWhilePlaying && Application.isPlaying)
             {
                 if (!TryGetComponent(out GameplayCursorLock _)) gameObject.AddComponent<GameplayCursorLock>();
-                if (!TryGetComponent(out PauseController _)) gameObject.AddComponent<PauseController>(); // freeze + the menu (DEV-11)
+                if (!TryGetComponent(out PauseController _)) gameObject.AddComponent<PauseController>(); // freeze (DEV-11)
+                if (!TryGetComponent(out PauseMenu _)) gameObject.AddComponent<PauseMenu>(); // Resume / Settings / Calibrate
             }
 
             if (actions == null)
