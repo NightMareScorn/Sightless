@@ -14,6 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Sightless.Runtime::Sightless.Calibration.MenuSoundsConfig
   uiMove: {fileID: 8300000, guid: f9ae921340d90954696f32f414f34b28, type: 3}
   uiConfirm: {fileID: 8300000, guid: dd747ac1f9f4477478e9de06909f21a9, type: 3}
-  calibBell: {fileID: 8300000, guid: 53459c59701e34f459702fae871e61c2, type: 3}
-  calibTick: {fileID: 8300000, guid: 73b0430c95129d54f938dd6461c0c82e, type: 3}
-  calibCountIn: {fileID: 8300000, guid: 158a83aac57276d4b8280483f3fe59a2, type: 3}
+  calibBell: {fileID: 8300000, guid: 6fc285104b0c11742986e5ec75134e1f, type: 3}
+  calibTick: {fileID: 8300000, guid: 822dd9ae9acc55e4c8b84e2ad0dff497, type: 3}
+  calibCountIn: {fileID: 8300000, guid: f54ea0d27da431b44a18e0ed1e872d5b, type: 3}

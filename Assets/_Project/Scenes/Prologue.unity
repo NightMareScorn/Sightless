@@ -11395,10 +11395,10 @@ MonoBehaviour:
     bell: {fileID: 8300000, guid: ce8bf5fa96fb0ac49aba54934e3772df, type: 3}
     beamCrack: {fileID: 8300000, guid: ae3627f206245824aacdf39bad6909db, type: 3}
     beamFall: {fileID: 8300000, guid: 689a471a0d0721a469b826908044130b, type: 3}
-    hitTaken: {fileID: 8300000, guid: 9ef8508d7e3b2cc4d9be17b2aa3e2c79, type: 3}
-    flute: {fileID: 8300000, guid: e19bd4ceabd89024c959fc5af6eaf001, type: 3}
+    hitTaken: {fileID: 8300000, guid: 96f8a125e74dbc741a4950a7f0e90074, type: 3}
+    flute: {fileID: 8300000, guid: 4a84e6b877788ab4593e2b1fe1dcedc5, type: 3}
     slash: {fileID: 8300000, guid: 7fdb8a3306c5a2d4a9d868e00f80cb9d, type: 3}
-    elderFall: {fileID: 8300000, guid: 3322ac80e55fa6540bafba6b3a95e500, type: 3}
+    elderFall: {fileID: 8300000, guid: bbd9daae6dd81c84eb271466ea039e03, type: 3}
 --- !u!82 &797501624
 AudioSource:
   m_ObjectHideFlags: 0
@@ -11408,7 +11408,7 @@ AudioSource:
   m_GameObject: {fileID: 797501621}
   m_Enabled: 1
   serializedVersion: 4
-  OutputAudioMixerGroup: {fileID: 2893566585685313521, guid: 576f0117f71c2384d99bcba15d9fe792, type: 2}
+  OutputAudioMixerGroup: {fileID: 1659978497320033000, guid: 576f0117f71c2384d99bcba15d9fe792, type: 2}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 0}
   m_PlayOnAwake: 0
@@ -12346,7 +12346,7 @@ AudioSource:
   m_GameObject: {fileID: 1019379871}
   m_Enabled: 1
   serializedVersion: 4
-  OutputAudioMixerGroup: {fileID: 2893566585685313521, guid: 576f0117f71c2384d99bcba15d9fe792, type: 2}
+  OutputAudioMixerGroup: {fileID: 1659978497320033000, guid: 576f0117f71c2384d99bcba15d9fe792, type: 2}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 0}
   m_PlayOnAwake: 0
@@ -13969,7 +13969,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Sightless.Runtime::Sightless.Audio.AudioCueScheduler
   initialVoices: 8
   maxVoices: 24
-  output: {fileID: 2893566585685313521, guid: 576f0117f71c2384d99bcba15d9fe792, type: 2}
   lateWarningSeconds: 0
 --- !u!114 &1364954981
 MonoBehaviour:

@@ -22,10 +22,10 @@ MonoBehaviour:
   tell1ByHits:
   - hits: 2
     clips:
-    - {fileID: 8300000, guid: 53bd13455b7f0434ca191c3ad6c2e7d0, type: 3}
+    - {fileID: 8300000, guid: fce64797c41d5b34bb33f2aeaa38ee49, type: 3}
   - hits: 3
     clips:
-    - {fileID: 8300000, guid: 856200d032d3def4ba047ab8f5315fcb, type: 3}
+    - {fileID: 8300000, guid: 48d251b8149e56443a5b49121be71e7c, type: 3}
   tell2Clips:
   - {fileID: 8300000, guid: 1d3163225ac21db4892d226cbe09e238, type: 3}
   - {fileID: 8300000, guid: ed69962135dcbc1499ab6ee04d37173b, type: 3}
@@ -33,5 +33,10 @@ MonoBehaviour:
   tellVolumeDb: -4
   minTellLowPassHz: 2000
   damage: 20
+  requiresFacing: 1
   reachShape: 0
   reachUnits: 2
+  maxRangeUnits: 0
+  perfectResultClips: []
+  partialResultClips: []
+  resultVolumeDb: -4

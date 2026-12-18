@@ -16,13 +16,13 @@ namespace Sightless.Tests.Combat
         private const string ATTACKS = "Assets/_Project/Data/Attacks/";
 
         [TestCase("Attack_Saber.asset", "Rhythm_SaberBandit.asset", 1, "sfx_saber_tell1_a")]
-        [TestCase("Attack_Saber.asset", "Rhythm_SaberBandit.asset", 2, "sfx_saber_tell1_n2_ph")]
-        [TestCase("Attack_Saber.asset", "Rhythm_SaberBandit.asset", 3, "sfx_saber_tell1_n3_ph")]
-        [TestCase("Attack_Spear.asset", "Rhythm_Spearman.asset", 1, "sfx_spear_tell1_n1_ph")]
-        [TestCase("Attack_Spear.asset", "Rhythm_Spearman.asset", 2, "sfx_spear_tell1_n2_ph")]
+        [TestCase("Attack_Saber.asset", "Rhythm_SaberBandit.asset", 2, "sfx_saber_tell1_n2")]
+        [TestCase("Attack_Saber.asset", "Rhythm_SaberBandit.asset", 3, "sfx_saber_tell1_n3")]
+        [TestCase("Attack_Spear.asset", "Rhythm_Spearman.asset", 1, "sfx_spear_tell1_n1")]
+        [TestCase("Attack_Spear.asset", "Rhythm_Spearman.asset", 2, "sfx_spear_tell1_n2")]
         [TestCase("Attack_Darts.asset", "Rhythm_DartThrower.asset", 1, "sfx_darts_tell1")]
-        [TestCase("Attack_Darts.asset", "Rhythm_DartThrower.asset", 2, "sfx_darts_tell1_n2_ph")]
-        [TestCase("Attack_Darts.asset", "Rhythm_DartThrower.asset", 3, "sfx_darts_tell1_n3_ph")]
+        [TestCase("Attack_Darts.asset", "Rhythm_DartThrower.asset", 2, "sfx_darts_tell1_n2")]
+        [TestCase("Attack_Darts.asset", "Rhythm_DartThrower.asset", 3, "sfx_darts_tell1_n3")]
         public void EveryHitCountOfItsRhythm_HasItsOwnTell1(string attackFile, string rhythmFile, int hits, string firstClip)
         {
             var attack = Load<AttackDefinition>(attackFile);

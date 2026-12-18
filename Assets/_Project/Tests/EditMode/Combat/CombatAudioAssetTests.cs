@@ -45,20 +45,23 @@ namespace Sightless.Tests.Combat
             AssertFilled(cfg.PartialClips, PARTIAL_VARIANTS, "partialClips");
             AssertFilled(cfg.WhiffClips, WHIFF_VARIANTS, "whiffClips");
             Assert.IsNotNull(cfg.EarlyWhiffClip, "earlyWhiffClip");
-            Assert.IsNotNull(cfg.HitTakenClip, "hitTakenClip");
+            AssertFilled(cfg.HitTakenClips, 2, "hitTakenClips");
             AssertFilled(cfg.StaggerClips, STAGGER_VARIANTS, "staggerClips");
-            Assert.AreEqual("sfx_hit_taken_ph", cfg.HitTakenClip.name, "S7: hit taken placeholder");
+            Assert.AreEqual("sfx_hit_a", cfg.HitTakenClips[0].name, "AUD-04: the real hit sounds");
+            Assert.AreEqual("sfx_hit_b", cfg.HitTakenClips[1].name);
         }
 
         [Test]
-        public void StrikeSounds_AreThePlaceholders_ConnectWhenItHurts_GuardedAtZero()
+        public void StrikeSounds_AreTheRealClips_ConnectWhenItHurts_GuardedAtZero()
         {
-            // DEV-07 S7 (tracker A105, A106; real sounds in AUD-04).
+            // DEV-07 S7 (tracker A105, A106); the real clips came with AUD-04.
             var cfg = AssetDatabase.LoadAssetAtPath<CombatAudioConfig>(AUDIO_CONFIG_PATH);
-            AssertFilled(cfg.StrikeConnectClips, 1, "strikeConnectClips");
-            AssertFilled(cfg.StrikeGuardedClips, 1, "strikeGuardedClips");
-            Assert.AreEqual("sfx_strike_connect_ph", cfg.StrikeConnectClips[0].name);
-            Assert.AreEqual("sfx_strike_guarded_ph", cfg.StrikeGuardedClips[0].name);
+            AssertFilled(cfg.StrikeConnectClips, 2, "strikeConnectClips");
+            AssertFilled(cfg.StrikeGuardedClips, 2, "strikeGuardedClips");
+            Assert.AreEqual("sfx_strike_connect_a", cfg.StrikeConnectClips[0].name);
+            Assert.AreEqual("sfx_strike_connect_b", cfg.StrikeConnectClips[1].name);
+            Assert.AreEqual("sfx_strike_guarded_a", cfg.StrikeGuardedClips[0].name);
+            Assert.AreEqual("sfx_strike_guarded_b", cfg.StrikeGuardedClips[1].name);
 
             var opening = new StrikeOutcome(10, false, VulnerabilityState.Opening);
             var counter = new StrikeOutcome(35, true, VulnerabilityState.Staggered);

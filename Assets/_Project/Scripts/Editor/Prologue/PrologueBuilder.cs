@@ -216,10 +216,10 @@ namespace Sightless.EditorTools.Prologue
             SetClip(so, "sounds.bell", $"{B.PLACEHOLDER_DIR}/sfx_prologue_bell_ph.wav");
             SetClip(so, "sounds.beamCrack", $"{B.PLACEHOLDER_DIR}/sfx_beam_crack_ph.wav");
             SetClip(so, "sounds.beamFall", $"{B.PLACEHOLDER_DIR}/sfx_beam_fall_ph.wav");
-            SetClip(so, "sounds.hitTaken", $"{B.PLACEHOLDER_DIR}/sfx_hit_taken_ph.wav");
-            SetClip(so, "sounds.flute", $"{B.PLACEHOLDER_DIR}/sfx_prologue_flute_ph.wav");
+            SetClip(so, "sounds.hitTaken", $"{B.SFX_DIR}/sfx_hit_a.wav");
+            SetClip(so, "sounds.flute", $"{B.SFX_DIR}/sfx_prologue_flute.wav");
             SetClip(so, "sounds.slash", $"{B.SFX_DIR}/sfx_whiff_a.wav");
-            SetClip(so, "sounds.elderFall", $"{B.PLACEHOLDER_DIR}/sfx_elder_fall_ph.wav");
+            SetClip(so, "sounds.elderFall", $"{B.SFX_DIR}/sfx_elder_fall.wav");
             so.ApplyModifiedPropertiesWithoutUndo();
             B.SetRef(health, "respawnOverride", director);
 
