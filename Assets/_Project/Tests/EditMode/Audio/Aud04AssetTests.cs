@@ -164,10 +164,10 @@ namespace Sightless.Tests.Audio
             {
                 platform.GetComponent<PlatformEffector2D>().useOneWay = true;
                 twoWay.GetComponent<PlatformEffector2D>().useOneWay = false;
-                Assert.IsFalse(EnemyPresenceAudio.IsOneWay(plain.GetComponent<Collider2D>()));
-                Assert.IsTrue(EnemyPresenceAudio.IsOneWay(platform.GetComponent<Collider2D>()));
-                Assert.IsFalse(EnemyPresenceAudio.IsOneWay(twoWay.GetComponent<Collider2D>()));
-                Assert.IsFalse(EnemyPresenceAudio.IsOneWay(null));
+                Assert.IsFalse(SurfaceProbe.IsOneWay(plain.GetComponent<Collider2D>()));
+                Assert.IsTrue(SurfaceProbe.IsOneWay(platform.GetComponent<Collider2D>()));
+                Assert.IsFalse(SurfaceProbe.IsOneWay(twoWay.GetComponent<Collider2D>()));
+                Assert.IsFalse(SurfaceProbe.IsOneWay(null));
             }
             finally
             {
