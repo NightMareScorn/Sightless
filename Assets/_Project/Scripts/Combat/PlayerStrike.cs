@@ -58,6 +58,12 @@ namespace Sightless.Combat
         /// <summary>True during the whole Counter (GDD 2.5).</summary>
         public bool IsInvulnerable => _model != null && _model.IsInvulnerable;
 
+        /// <summary>The Strike frame data in use (ART-14: the slash picture is sized and timed from it).</summary>
+        public StrikeConfig Config => config;
+
+        /// <summary>Now on the combat clock (the time <see cref="StrikeInfo.ActiveTime"/> is on).</summary>
+        public double ClockNow => Now;
+
         private double Now => combat != null && combat.Clock != null ? combat.Clock.Now : 0.0;
         private bool Grounded => motor == null || motor.IsGrounded;
         private bool MotorDodging => motor != null && (motor.IsDodging || motor.DodgePending);
