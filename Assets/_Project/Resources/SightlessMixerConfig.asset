@@ -18,3 +18,5 @@ MonoBehaviour:
   ambience: {fileID: 6662538322633007577, guid: 576f0117f71c2384d99bcba15d9fe792, type: 2}
   textSounds: {fileID: 430327599472398627, guid: 576f0117f71c2384d99bcba15d9fe792, type: 2}
   combat: {fileID: 2893566585685313521, guid: 576f0117f71c2384d99bcba15d9fe792, type: 2}
+  tells: {fileID: 2071833059728891283, guid: 576f0117f71c2384d99bcba15d9fe792, type: 2}
+  effects: {fileID: 1659978497320033000, guid: 576f0117f71c2384d99bcba15d9fe792, type: 2}

@@ -40,6 +40,12 @@ namespace Sightless.Settings
     {
         /// <summary>Exposed volume parameter of <paramref name="group"/>.</summary>
         public static string Of(VolumeGroup group) => group + "Vol";
+
+        /// <summary>
+        /// Exposed low-pass cutoff parameters the hit muffle drives (AUD-04, GDD 3.5): every mixer group a hit may muffle.
+        /// Tells and the hit sound sit in a group without a low-pass; UI and calibration are on Master, also without one.
+        /// </summary>
+        public static readonly string[] MuffleCutoffs = { "MusicLowpass", "AmbienceLowpass", "TextSoundsLowpass", "EffectsLowpass" };
     }
 
     /// <summary>Stereo pan helpers (DEV-11 "swap left/right channels").</summary>

@@ -119,7 +119,7 @@ namespace Sightless.Audio
             }
             double now = scheduler.Clock.Now;
             if (_heartbeat.TryNextBeat(now, true, config.HeartbeatLookaheadSeconds, out double t))
-                _nextBeat = scheduler.Schedule(config.HeartbeatClip, t, new CueMix(0f, config.HeartbeatVolumeDb));
+                _nextBeat = scheduler.Schedule(config.HeartbeatClip, t, new CueMix(0f, config.HeartbeatVolumeDb), CueRoute.Effects);
         }
 
         private void StopHeartbeat()

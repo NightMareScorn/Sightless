@@ -38,7 +38,9 @@ namespace Sightless.Tests.Combat
             _audio = ScriptableObject.CreateInstance<CombatAudioConfig>();
             _hitClip = AudioClip.Create("hit", 4410, 1, 44100, false);
             var so = new SerializedObject(_audio);
-            so.FindProperty("hitTakenClip").objectReferenceValue = _hitClip;
+            SerializedProperty hitClips = so.FindProperty("hitTakenClips");
+            hitClips.arraySize = 1;
+            hitClips.GetArrayElementAtIndex(0).objectReferenceValue = _hitClip;
             so.ApplyModifiedPropertiesWithoutUndo();
             Assign(_director, "scheduler", _scheduler);
             Assign(_director, "audioConfig", _audio);
