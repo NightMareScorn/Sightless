@@ -1,3 +1,4 @@
+using Sightless.Core.Timing;
 using Sightless.Core;
 using UnityEngine;
 
@@ -38,13 +39,13 @@ namespace Sightless.Dialogue
         private void Awake()
         {
             if (animator != null) animator.speed = 0f;
-            _since = Time.unscaledTimeAsDouble;
+            _since = GamePause.UnscaledNow;
         }
 
         private void LateUpdate()
         {
             if (animator == null) return;
-            double now = Time.unscaledTimeAsDouble;
+            double now = GamePause.UnscaledNow;
             bool talk = ShouldTalk;
             if (talk != IsTalking)
             {

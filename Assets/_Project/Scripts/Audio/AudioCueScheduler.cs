@@ -58,6 +58,7 @@ namespace Sightless.Audio
             public int CueId;
             public double StartTime;
             public double EndTime;
+            public bool Deferred; // stopped by a pause before it started; re-scheduled on resume
         }
 
         private readonly List<Voice> _voices = new List<Voice>();
@@ -82,6 +83,44 @@ namespace Sightless.Audio
         /// <summary>Injects the shared game clock (call before scheduling).</summary>
         public void SetClock(IGameClock clock) => _clock = clock;
 
+        /// <summary>Cues stopped by the pause that wait to be scheduled again on resume.</summary>
+        public int DeferredCount
+        {
+            get
+            {
+                int n = 0;
+                foreach (Voice v in _voices) if (v.Deferred) n++;
+                return n;
+            }
+        }
+
+        private void OnEnable() => GamePause.Changed += OnGamePauseChanged;
+
+        private void OnDisable() => GamePause.Changed -= OnGamePauseChanged;
+
+        /// <summary>
+        /// The game was paused or resumed (<see cref="GamePause.Changed"/>). The listener pause holds what is sounding; a cue
+        /// not started yet is stopped, because its dsp start time would pass during the pause, and is scheduled again on
+        /// resume at the same game time (the clock has stood still, so it keeps its place in the rhythm).
+        /// </summary>
+        public void OnGamePauseChanged(bool paused)
+        {
+            double now = Clock.Now;
+            foreach (Voice v in _voices)
+            {
+                if (paused)
+                {
+                    if (v.CueId == 0 || v.StartTime <= now || v.Source.clip == null) continue;
+                    v.Source.Stop(); // also cancels the pending PlayScheduled
+                    v.Deferred = true;
+                }
+                else if (v.Deferred)
+                {
+                    v.Deferred = false;
+                    v.Source.PlayScheduled(Clock.ToDspTime(v.StartTime));
+                }
+            }
+        }
         private void Awake()
         {
             for (int i = _voices.Count; i < initialVoices; i++) CreateVoice();
@@ -101,7 +140,7 @@ namespace Sightless.Audio
             Voice v = AcquireVoice(now);
             Apply(v, clip, mix);
             if (clip.loadState != AudioDataLoadState.Loaded) clip.LoadAudioData();
-            v.Source.PlayScheduled(startTime);
+            v.Source.PlayScheduled(Clock.ToDspTime(startTime));
 
             v.CueId = _nextId++;
             v.StartTime = startTime;
@@ -140,7 +179,7 @@ namespace Sightless.Audio
             Voice v = AcquireVoice(now);
             Apply(v, clip, mix);
             if (clip.loadState != AudioDataLoadState.Loaded) clip.LoadAudioData();
-            v.Source.PlayScheduled(start);
+            v.Source.PlayScheduled(Clock.ToDspTime(start));
             v.CueId = _nextId++;
             v.StartTime = start;
             v.EndTime = start + clip.length / Mathf.Max(Mathf.Abs(mix.Pitch), 0.01f) + END_MARGIN_SECONDS;
@@ -163,6 +202,7 @@ namespace Sightless.Audio
                 v.Source.Stop(); // also cancels a pending PlayScheduled
                 v.EndTime = 0.0;
                 v.CueId = 0;
+                v.Deferred = false;
                 return true;
             }
             return false;
@@ -204,6 +244,7 @@ namespace Sightless.Audio
                 v.Source.Stop();
                 v.EndTime = 0.0;
                 v.CueId = 0;
+                v.Deferred = false;
             }
         }
 
@@ -256,6 +297,7 @@ namespace Sightless.Audio
 
         private static void Apply(Voice v, AudioClip clip, in CueMix mix)
         {
+            v.Deferred = false;
             v.Source.Stop();
             v.Source.clip = clip;
             v.Source.panStereo = SourcePan(mix.Pan);

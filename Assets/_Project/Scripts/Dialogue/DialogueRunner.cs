@@ -1,3 +1,4 @@
+using Sightless.Core.Timing;
 using Sightless.Settings;
 using System;
 using System.Collections.Generic;
@@ -76,7 +77,7 @@ namespace Sightless.Dialogue
         /// <summary>True while a box line is up: E / Enter belongs to the dialogue (spec C).</summary>
         public bool CapturesInteract => _sequence != null && _sequence.CapturesInteract;
         /// <summary>Unscaled now (or the clock set with <see cref="SetClock"/>).</summary>
-        public double Now => _clock != null ? _clock() : Time.unscaledTimeAsDouble;
+        public double Now => _clock != null ? _clock() : GamePause.UnscaledNow;
         /// <summary>The tuning in use.</summary>
         public DialogueSettings Settings
         {

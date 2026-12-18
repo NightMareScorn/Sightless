@@ -1,3 +1,4 @@
+using Sightless.Core.Timing;
 using System.Collections.Generic;
 using Sightless.Combat;
 using Sightless.Core;
@@ -47,7 +48,7 @@ namespace Sightless.Dialogue
         /// <summary>The layout tracker (tests).</summary>
         public KeyLayoutTracker Layout => _layout;
 
-        private double Now => runner != null ? runner.Now : Time.unscaledTimeAsDouble;
+        private double Now => runner != null ? runner.Now : GamePause.UnscaledNow;
 
         private void OnEnable()
         {

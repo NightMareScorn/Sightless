@@ -1,5 +1,6 @@
 using System;
 using Sightless.Core.Timing;
+using Sightless.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -88,7 +89,7 @@ namespace Sightless.Input
         public event Action<string, KeyLayout?> LayoutKeyPressed;
 
         /// <summary>Current movement vector; x is the run axis, -1..1.</summary>
-        public Vector2 Move => _move != null && _map.enabled ? _move.ReadValue<Vector2>() : Vector2.zero;
+        public Vector2 Move => _move != null && _map.enabled && !GamePause.IsPaused ? _move.ReadValue<Vector2>() : Vector2.zero;
 
         /// <summary>
         /// True while Down is held: a digital Down binding (S, Down arrow, d-pad down) is
@@ -98,7 +99,7 @@ namespace Sightless.Input
         {
             get
             {
-                if (_down == null || !_map.enabled) return false;
+                if (_down == null || !_map.enabled || GamePause.IsPaused) return false;
                 if (_down.IsPressed()) return true;
                 Vector2 move = _move.ReadValue<Vector2>();
                 return DownInputRule.IsDown(move.x, move.y, stickDownThreshold);
@@ -106,10 +107,10 @@ namespace Sightless.Input
         }
 
         /// <summary>True while Jump is held.</summary>
-        public bool JumpHeld => _jump != null && _map.enabled && _jump.IsPressed();
+        public bool JumpHeld => _jump != null && _map.enabled && !GamePause.IsPaused && _jump.IsPressed();
 
         /// <summary>True while Interact (E / Enter) is held: holding it 1 s skips dialogue already read (GDD 6.4).</summary>
-        public bool InteractHeld => _interact != null && _map.enabled && _interact.IsPressed();
+        public bool InteractHeld => _interact != null && _map.enabled && !GamePause.IsPaused && _interact.IsPressed();
 
         /// <summary>
         /// The gameplay action called <paramref name="actionName"/> (<see cref="InputActionNames"/>), or null before Awake
@@ -128,8 +129,11 @@ namespace Sightless.Input
                 clock = gameObject.AddComponent<DspGameClock>();
             }
 
-            if (lockCursorWhilePlaying && Application.isPlaying && !TryGetComponent(out GameplayCursorLock _))
-                gameObject.AddComponent<GameplayCursorLock>();
+            if (lockCursorWhilePlaying && Application.isPlaying)
+            {
+                if (!TryGetComponent(out GameplayCursorLock _)) gameObject.AddComponent<GameplayCursorLock>();
+                if (!TryGetComponent(out PauseController _)) gameObject.AddComponent<PauseController>(); // freeze + the menu (DEV-11)
+            }
 
             if (actions == null)
             {
@@ -183,35 +187,50 @@ namespace Sightless.Input
         // ctx.time is the Input System event timestamp (Time.realtimeSinceStartupAsDouble timeline).
         private double ToDsp(in InputAction.CallbackContext ctx) => clock.InputTimeToDsp(ctx.time);
 
-        private void OnJumpPerformed(InputAction.CallbackContext ctx) => JumpPressed?.Invoke(ToDsp(ctx));
+        // While the game is paused (the pause menu is up, DEV-11) no press reaches the game: the menus read the keys themselves.
+        private void OnJumpPerformed(InputAction.CallbackContext ctx)
+        {
+            if (!GamePause.IsPaused) JumpPressed?.Invoke(ToDsp(ctx));
+        }
         private void OnJumpCanceled(InputAction.CallbackContext ctx) => JumpReleased?.Invoke();
         private void OnDodgePerformed(InputAction.CallbackContext ctx)
         {
+            if (GamePause.IsPaused) return;
             DodgePressed?.Invoke(ToDsp(ctx));
             RaiseLayout(InputActionNames.DODGE, ctx);
         }
 
         private void OnParryPerformed(InputAction.CallbackContext ctx)
         {
+            if (GamePause.IsPaused) return;
             ParryPressed?.Invoke(ToDsp(ctx));
             RaiseLayout(InputActionNames.PARRY, ctx);
         }
 
         private void OnStrikePerformed(InputAction.CallbackContext ctx)
         {
+            if (GamePause.IsPaused) return;
             StrikePressed?.Invoke(ToDsp(ctx));
             RaiseLayout(InputActionNames.STRIKE, ctx);
         }
 
         private void OnTapPerformed(InputAction.CallbackContext ctx)
         {
+            if (GamePause.IsPaused) return;
             TapPressed?.Invoke(ToDsp(ctx));
             RaiseLayout(InputActionNames.TAP, ctx);
         }
 
         private void RaiseLayout(string actionName, in InputAction.CallbackContext ctx) =>
             LayoutKeyPressed?.Invoke(actionName, KeyLayouts.LayoutOf(ctx.action, ctx.control));
-        private void OnTeaPerformed(InputAction.CallbackContext ctx) => TeaPressed?.Invoke();
-        private void OnInteractPerformed(InputAction.CallbackContext ctx) => InteractPressed?.Invoke();
+        private void OnTeaPerformed(InputAction.CallbackContext ctx)
+        {
+            if (!GamePause.IsPaused) TeaPressed?.Invoke();
+        }
+
+        private void OnInteractPerformed(InputAction.CallbackContext ctx)
+        {
+            if (!GamePause.IsPaused) InteractPressed?.Invoke();
+        }
     }
 }
