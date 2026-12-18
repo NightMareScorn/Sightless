@@ -106,7 +106,7 @@ namespace Sightless.Prologue
         [OptionalReference]
         [SerializeField] private AudioSource crackSource;
         [SerializeField, Min(0f)] private float crackHeight = 4f;
-        [Tooltip("Kneeling (placeholder): the body shrinks to this part of its height, feet kept on the floor.")]
+        [Tooltip("Kneeling when the body has no Disciple animation (tests): the body shrinks to this part of its height, feet kept on the floor.")]
         [SerializeField, Range(0.1f, 1f)] private float kneelHeight = 0.6f;
         [Tooltip("The cut (placeholder red block), flashed in beat 8.")]
         [OptionalReference]
@@ -145,6 +145,7 @@ namespace Sightless.Prologue
         private double _beamFrom = double.NaN;
         private float _beamSeconds, _beamTopY, _beamX;
         private double _kneelUntil = double.NaN;
+        private bool _kneelAnimated;
         private Vector3 _bodyScale, _bodyPos;
 
         /// <summary>The beat machine (valid after Awake).</summary>
@@ -466,7 +467,7 @@ namespace Sightless.Prologue
                     }
                     break;
                 case PrologueCommandKind.DiscipleFall:
-                    if (discipleBody != null) discipleBody.localRotation = Quaternion.Euler(0f, 0f, 90f);
+                    DiscipleFall();
                     break;
                 case PrologueCommandKind.FadeToBlack: if (endScreen != null) endScreen.FadeToBlack(c.Value); break;
                 case PrologueCommandKind.MovePlayer: MovePlayer(c.Value); break;
@@ -590,9 +591,32 @@ namespace Sightless.Prologue
             _beamFrom = Now;
         }
 
+        /// <summary>The Disciple's animation driver (ART-14), found from the body sprite; null in a scene without one.</summary>
+        private PlayerAnimationDriver DiscipleAnimation => discipleBody != null ? discipleBody.GetComponentInParent<PlayerAnimationDriver>() : null;
+
+        /// <summary>Beat 8: the death clip plays and its last frame holds (the old placeholder laid the body down).</summary>
+        private void DiscipleFall()
+        {
+            if (discipleBody == null) return;
+            PlayerAnimationDriver anim = DiscipleAnimation;
+            if (anim != null)
+            {
+                _kneelAnimated = false; // a kneel still running must not clear the fall
+                anim.PlayScripted(DiscipleAction.Death);
+            }
+            else discipleBody.localRotation = Quaternion.Euler(0f, 0f, 90f);
+        }
+
         private void Kneel(float seconds)
         {
-            if (double.IsNaN(_kneelUntil) && discipleBody != null)
+            PlayerAnimationDriver anim = DiscipleAnimation;
+            if (double.IsNaN(_kneelUntil) && anim != null)
+            {
+                // ART-14: frame 1 of Death (one knee down, leaning on the sword), held for the kneel.
+                anim.PlayScripted(DiscipleAction.Death, startFrame: 1, hold: true);
+                _kneelAnimated = true;
+            }
+            else if (double.IsNaN(_kneelUntil) && discipleBody != null)
             {
                 _bodyScale = discipleBody.localScale;
                 _bodyPos = discipleBody.localPosition;
@@ -608,6 +632,12 @@ namespace Sightless.Prologue
         {
             if (double.IsNaN(_kneelUntil)) return;
             _kneelUntil = double.NaN;
+            if (_kneelAnimated)
+            {
+                _kneelAnimated = false;
+                DiscipleAnimation?.ClearScripted();
+                return;
+            }
             if (discipleBody == null) return;
             discipleBody.localScale = _bodyScale;
             discipleBody.localPosition = _bodyPos;
@@ -804,6 +834,8 @@ namespace Sightless.Prologue
             if (slashFlash != null) slashFlash.SetActive(false);
             if (elder != null) elder.StandUp();
             if (discipleBody != null) discipleBody.localRotation = Quaternion.identity;
+            _kneelAnimated = false;
+            DiscipleAnimation?.ClearScripted();
             if (endScreen != null) endScreen.Clear();
             if (combat != null) combat.CancelEnemyAttacks();
         }

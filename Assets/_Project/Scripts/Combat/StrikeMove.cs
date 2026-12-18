@@ -73,10 +73,10 @@ namespace Sightless.Combat
             FrameRate = frameRate;
         }
 
-        /// <summary>GDD 2.5: 4/3/10 (10), 5/3/12 (10), 7/4/20 (18); air 4/3/8 (10); Counter 3/5/14 (35); 0.3 s; 60 fps.</summary>
+        /// <summary>GDD 2.5: 6/5/15 (10), 8/5/18 (10), 11/6/30 (18); air 6/5/12 (10); Counter 3/5/14 (35); 0.3 s; 60 fps.</summary>
         public static StrikeFrameData GddDefault => new StrikeFrameData(
-            new[] { new StrikeMove(4, 3, 10, 10), new StrikeMove(5, 3, 12, 10), new StrikeMove(7, 4, 20, 18) },
-            new StrikeMove(4, 3, 8, 10),
+            new[] { new StrikeMove(6, 5, 15, 10), new StrikeMove(8, 5, 18, 10), new StrikeMove(11, 6, 30, 18) },
+            new StrikeMove(6, 5, 12, 10),
             new StrikeMove(3, 5, 14, 35),
             0.3, 60.0);
 
