@@ -72,9 +72,9 @@ namespace Sightless.Tests.Player
         [Test]
         public void StrikeClips_FollowTheFrameData()
         {
-            AssertFrames(new double[] { 4, 3, 10 }, Frames(DiscipleAction.Strike1));
-            AssertFrames(new double[] { 5, 3, 12 }, Frames(DiscipleAction.Strike2));
-            AssertFrames(new double[] { 4, 3, 4, 20 }, Frames(DiscipleAction.Strike3));
+            AssertFrames(new double[] { 6, 5, 15 }, Frames(DiscipleAction.Strike1));
+            AssertFrames(new double[] { 8, 5, 18 }, Frames(DiscipleAction.Strike2));
+            AssertFrames(new double[] { 6, 5, 6, 30 }, Frames(DiscipleAction.Strike3));
             AssertFrames(new double[] { 3, 5, 7, 7 }, Frames(DiscipleAction.Counter));
         }
 

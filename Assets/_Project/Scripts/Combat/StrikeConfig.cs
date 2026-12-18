@@ -12,16 +12,16 @@ namespace Sightless.Combat
         [Tooltip("Frames per second of the frame data below. GDD 2.5: 60.")]
         [SerializeField, Min(1f)] private float frameRate = 60f;
 
-        [Tooltip("Ground combo, in order. GDD 2.5: 4/3/10 (10), 5/3/12 (10), 7/4/20 (18).")]
+        [Tooltip("Ground combo, in order. GDD 2.5: 6/5/15 (10), 8/5/18 (10), 11/6/30 (18).")]
         [SerializeField] private StrikeMove[] combo =
         {
-            new StrikeMove(4, 3, 10, 10),
-            new StrikeMove(5, 3, 12, 10),
-            new StrikeMove(7, 4, 20, 18),
+            new StrikeMove(6, 5, 15, 10),
+            new StrikeMove(8, 5, 18, 10),
+            new StrikeMove(11, 6, 30, 18),
         };
 
-        [Tooltip("Strike in the air: no combo. GDD 2.5: 4/3/8 (10).")]
-        [SerializeField] private StrikeMove air = new StrikeMove(4, 3, 8, 10);
+        [Tooltip("Strike in the air: no combo. GDD 2.5: 6/5/12 (10).")]
+        [SerializeField] private StrikeMove air = new StrikeMove(6, 5, 12, 10);
 
         [Tooltip("First Strike into a Stagger: i-frames for the whole move. GDD 2.5: 3/5/14 (35).")]
         [SerializeField] private StrikeMove counter = new StrikeMove(3, 5, 14, 35);

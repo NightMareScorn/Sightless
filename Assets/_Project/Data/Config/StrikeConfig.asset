@@ -14,22 +14,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: Sightless.Runtime::Sightless.Combat.StrikeConfig
   frameRate: 60
   combo:
-  - startupFrames: 4
-    activeFrames: 3
-    recoveryFrames: 10
+  - startupFrames: 6
+    activeFrames: 5
+    recoveryFrames: 15
     damage: 10
-  - startupFrames: 5
-    activeFrames: 3
-    recoveryFrames: 12
+  - startupFrames: 8
+    activeFrames: 5
+    recoveryFrames: 18
     damage: 10
-  - startupFrames: 7
-    activeFrames: 4
-    recoveryFrames: 20
+  - startupFrames: 11
+    activeFrames: 6
+    recoveryFrames: 30
     damage: 18
   air:
-    startupFrames: 4
-    activeFrames: 3
-    recoveryFrames: 8
+    startupFrames: 6
+    activeFrames: 5
+    recoveryFrames: 12
     damage: 10
   counter:
     startupFrames: 3
