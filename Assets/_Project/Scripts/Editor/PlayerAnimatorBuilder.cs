@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using Sightless.Combat;
 using Sightless.Player;
 using UnityEditor;
 using UnityEditor.Animations;
@@ -51,12 +52,25 @@ namespace Sightless.EditorTools
             new ClipSpec("Land", "chr_disciple_land", 12f, false),
         };
 
-        /// <summary>Creates or updates the six clips and the controller.</summary>
+        private const string STRIKE_CONFIG = "Assets/_Project/Data/Config/StrikeConfig.asset";
+        private const string MOVEMENT_CONFIG = "Assets/_Project/Data/Config/PlayerMovementConfig.asset";
+        private const string HEALTH_CONFIG = "Assets/_Project/Data/Config/PlayerHealthConfig.asset";
+
+        /// <summary>The combat actions, in controller order (ART-14).</summary>
+        private static readonly DiscipleAction[] ACTIONS =
+        {
+            DiscipleAction.Strike1, DiscipleAction.Strike2, DiscipleAction.Strike3, DiscipleAction.Counter,
+            DiscipleAction.Roll, DiscipleAction.ParryStance, DiscipleAction.ParrySuccess, DiscipleAction.Hurt,
+            DiscipleAction.Heal, DiscipleAction.Death,
+        };
+
+        /// <summary>Creates or updates the locomotion and combat clips and the controller.</summary>
         [MenuItem("Sightless/Build Disciple Animator")]
         public static void Build()
         {
             EnsureFolder(CLIP_DIR);
             var clips = CLIPS.ToDictionary(c => c.State, c => BuildClip(c));
+            foreach (DiscipleAction a in ACTIONS) clips[DiscipleActionSelector.StateName(a)] = BuildActionClip(a);
             BuildController(clips);
             AssetDatabase.SaveAssets();
             Debug.Log($"[PlayerAnimatorBuilder] built {CONTROLLER_PATH} and {clips.Count} clips in {CLIP_DIR}");
@@ -111,6 +125,58 @@ namespace Sightless.EditorTools
             return clip;
         }
 
+        /// <summary>Frame times (s) of a combat clip, from the Strike, roll and Tea configs (defaults when one is missing).</summary>
+        private static double[] ActionFrameSeconds(DiscipleAction action)
+        {
+            var strikeConfig = AssetDatabase.LoadAssetAtPath<StrikeConfig>(STRIKE_CONFIG);
+            var movement = AssetDatabase.LoadAssetAtPath<PlayerMovementConfig>(MOVEMENT_CONFIG);
+            var health = AssetDatabase.LoadAssetAtPath<PlayerHealthConfig>(HEALTH_CONFIG);
+            StrikeFrameData strike = strikeConfig != null ? strikeConfig.ToFrameData() : StrikeFrameData.GddDefault;
+            double roll = movement != null ? movement.RollDuration : 0.3;
+            double heal = health != null ? health.Tea.LockSeconds : 0.4;
+            return DiscipleClipTimings.FrameSeconds(action, strike, roll, heal);
+        }
+
+        /// <summary>
+        /// One key per frame at its start time. The last frame holds (the clip does not loop); a closing key one tick before the
+        /// end makes the clip as long as the sum of its frames, not one frame short.
+        /// </summary>
+        private static AnimationClip BuildActionClip(DiscipleAction action)
+        {
+            string state = DiscipleActionSelector.StateName(action);
+            string sheetPath = $"{ART_DIR}/chr_disciple_{ToSnake(state)}.png";
+            Sprite[] sprites = AssetDatabase.LoadAllAssetsAtPath(sheetPath).OfType<Sprite>()
+                .OrderBy(s => FrameIndex(s.name)).ToArray();
+            double[] seconds = ActionFrameSeconds(action);
+            if (sprites.Length != seconds.Length)
+                throw new InvalidOperationException($"{sheetPath}: {sprites.Length} sprites, expected {seconds.Length}.");
+
+            const float fps = 60f;
+            string clipPath = $"{CLIP_DIR}/anim_disciple_{ToSnake(state)}.anim";
+            var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(clipPath);
+            bool isNew = clip == null;
+            if (isNew) clip = new AnimationClip();
+            clip.ClearCurves();
+            clip.frameRate = fps;
+
+            var keys = new System.Collections.Generic.List<ObjectReferenceKeyframe>();
+            for (int i = 0; i < sprites.Length; i++)
+                keys.Add(new ObjectReferenceKeyframe { time = (float)DiscipleClipTimings.FrameStart(seconds, i), value = sprites[i] });
+            float closing = (float)(DiscipleClipTimings.Total(seconds) - 1.0 / fps);
+            if (closing > keys[keys.Count - 1].time + 1e-5f)
+                keys.Add(new ObjectReferenceKeyframe { time = closing, value = sprites[sprites.Length - 1] });
+
+            var binding = EditorCurveBinding.PPtrCurve(string.Empty, typeof(SpriteRenderer), "m_Sprite");
+            AnimationUtility.SetObjectReferenceCurve(clip, binding, keys.ToArray());
+            AnimationClipSettings settings = AnimationUtility.GetAnimationClipSettings(clip);
+            settings.loopTime = false;
+            AnimationUtility.SetAnimationClipSettings(clip, settings);
+
+            if (isNew) AssetDatabase.CreateAsset(clip, clipPath);
+            else EditorUtility.SetDirty(clip);
+            return clip;
+        }
+
         private static void BuildController(System.Collections.Generic.Dictionary<string, AnimationClip> clips)
         {
             var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(CONTROLLER_PATH)
@@ -121,6 +187,7 @@ namespace Sightless.EditorTools
             controller.AddParameter(PlayerAnimationDriver.VELOCITY_Y, AnimatorControllerParameterType.Float);
             controller.AddParameter(PlayerAnimationDriver.AIR_PHASE, AnimatorControllerParameterType.Int);
             controller.AddParameter(PlayerAnimationDriver.GROUNDED, AnimatorControllerParameterType.Bool);
+            controller.AddParameter(PlayerAnimationDriver.ACTION, AnimatorControllerParameterType.Int);
             controller.parameters = controller.parameters
                 .Select(p => { if (p.name == PlayerAnimationDriver.GROUNDED) p.defaultBool = true; return p; }).ToArray();
 
@@ -140,10 +207,23 @@ namespace Sightless.EditorTools
             Instant(idle.AddTransition(run)).AddCondition(AnimatorConditionMode.Greater, RUN_THRESHOLD, PlayerAnimationDriver.SPEED_X);
             Instant(run.AddTransition(idle)).AddCondition(AnimatorConditionMode.Less, RUN_THRESHOLD, PlayerAnimationDriver.SPEED_X);
 
-            // Airborne: Any State picks the phase (also covers walking off a ledge and the double jump).
+            // Airborne: Any State picks the phase (also covers walking off a ledge and the double jump). Only while no combat
+            // action plays (ART-14: an air Strike or a hurt in the air keeps its clip).
             AirTransition(sm, rise, 1);
             AirTransition(sm, apex, 0);
             AirTransition(sm, fall, -1);
+
+            // Combat actions (ART-14): the driver sets Action; each state ends when it is 0 again.
+            for (int i = 0; i < ACTIONS.Length; i++)
+            {
+                DiscipleAction a = ACTIONS[i];
+                AnimatorState state = AddState(sm, DiscipleActionSelector.StateName(a), clips[DiscipleActionSelector.StateName(a)],
+                    new Vector3(1000, -120 + i * 60));
+                AnimatorStateTransition any = Instant(sm.AddAnyStateTransition(state));
+                any.canTransitionToSelf = false;
+                any.AddCondition(AnimatorConditionMode.Equals, (int)a, PlayerAnimationDriver.ACTION);
+                BackToLocomotion(state, idle, run, rise, apex, fall);
+            }
 
             // Touch down: Land when slow, straight to Run when moving.
             foreach (AnimatorState air in new[] { rise, apex, fall })
@@ -162,6 +242,28 @@ namespace Sightless.EditorTools
             EditorUtility.SetDirty(controller);
         }
 
+        /// <summary>Action over: straight to the air pose in the air, Run when moving, else Idle (no idle flash between).</summary>
+        private static void BackToLocomotion(AnimatorState from, AnimatorState idle, AnimatorState run, AnimatorState rise,
+            AnimatorState apex, AnimatorState fall)
+        {
+            var air = new[] { (rise, 1), (apex, 0), (fall, -1) };
+            foreach ((AnimatorState to, int phase) in air)
+            {
+                AnimatorStateTransition t = Instant(from.AddTransition(to));
+                t.AddCondition(AnimatorConditionMode.Equals, 0, PlayerAnimationDriver.ACTION);
+                t.AddCondition(AnimatorConditionMode.IfNot, 0, PlayerAnimationDriver.GROUNDED);
+                t.AddCondition(AnimatorConditionMode.Equals, phase, PlayerAnimationDriver.AIR_PHASE);
+            }
+
+            AnimatorStateTransition toRun = Instant(from.AddTransition(run));
+            toRun.AddCondition(AnimatorConditionMode.Equals, 0, PlayerAnimationDriver.ACTION);
+            toRun.AddCondition(AnimatorConditionMode.If, 0, PlayerAnimationDriver.GROUNDED);
+            toRun.AddCondition(AnimatorConditionMode.Greater, RUN_THRESHOLD, PlayerAnimationDriver.SPEED_X);
+
+            AnimatorStateTransition toIdle = Instant(from.AddTransition(idle));
+            toIdle.AddCondition(AnimatorConditionMode.Equals, 0, PlayerAnimationDriver.ACTION);
+        }
+
         private static AnimatorState AddState(AnimatorStateMachine sm, string name, AnimationClip clip, Vector3 pos)
         {
             AnimatorState state = sm.AddState(name, pos);
@@ -176,6 +278,7 @@ namespace Sightless.EditorTools
             t.canTransitionToSelf = false;
             t.AddCondition(AnimatorConditionMode.IfNot, 0, PlayerAnimationDriver.GROUNDED);
             t.AddCondition(AnimatorConditionMode.Equals, phase, PlayerAnimationDriver.AIR_PHASE);
+            t.AddCondition(AnimatorConditionMode.Equals, 0, PlayerAnimationDriver.ACTION);
         }
 
         /// <summary>Pixel art cuts between frames: no exit time, no blend.</summary>
