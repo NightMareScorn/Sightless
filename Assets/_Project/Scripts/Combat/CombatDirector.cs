@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Sightless.Audio;
 using Sightless.Core.Timing;
+using Sightless.Settings;
 using UnityEngine;
 
 namespace Sightless.Combat
@@ -27,8 +28,8 @@ namespace Sightless.Combat
         [Tooltip("The player; enemies measure side, pan and distance from this transform.")]
         [SerializeField] private Transform player;
 
-        [Tooltip("t_audio_offset (ms) of GDD 3.4, subtracted from press times. Temporary home until AudioCalibration " +
-                 "(later task) measures it. Leave 0 if InputReader already applies it.")]
+        [Tooltip("Extra t_audio_offset (ms), added to the one the player calibrated (Settings, GDD 3.4), both subtracted from press " +
+                 "times. A debug nudge: leave 0.")]
         [SerializeField, Range(-200f, 300f)] private float audioOffsetMs;
 
         private IGameClock _clock;
@@ -249,7 +250,7 @@ namespace Sightless.Combat
             JudgementWindows windows = judgementConfig != null ? judgementConfig.Windows : JudgementWindows.GddDefault;
             float grace = judgementConfig != null ? judgementConfig.UnansweredGraceSeconds : 0.05f;
             float lockout = judgementConfig != null ? judgementConfig.EarlyPressLockoutSeconds : 0.2f;
-            _resolver = new CombatResolver(_clock, windows, grace, lockout) { AudioOffsetSeconds = audioOffsetMs / 1000.0 };
+            _resolver = new CombatResolver(_clock, windows, grace, lockout) { AudioOffsetSeconds = CurrentOffsetSeconds };
             _resolver.Judged += Relay;
             _resolver.Answered += RelayAnswered;
             _turns = judgementConfig != null
@@ -258,6 +259,8 @@ namespace Sightless.Combat
                 : new AttackTokenScheduler();
             if (scheduler != null) scheduler.SetClock(_clock);
         }
+
+        private double CurrentOffsetSeconds => audioOffsetMs / 1000.0 + GameSettings.Shared.AudioOffsetSeconds;
 
         private void Awake()
         {
@@ -280,7 +283,7 @@ namespace Sightless.Combat
                 _turns.MinGapSeconds = judgementConfig.AttackTurnGapSeconds;
                 _turns.MaxJitterSeconds = judgementConfig.AttackTurnJitterSeconds;
             }
-            _resolver.AudioOffsetSeconds = audioOffsetMs / 1000.0;
+            _resolver.AudioOffsetSeconds = CurrentOffsetSeconds; // also when changed mid-game (Settings, calibration)
             _resolver.Tick();
         }
 

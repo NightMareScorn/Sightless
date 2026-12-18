@@ -100,7 +100,7 @@ namespace Sightless.World
             LastPan = PresenceLoopMath.Pan(offset.x, s, spatial != null && spatial.SwapStereo);
             LastVolume = PresenceLoopMath.Volume(offset.magnitude, fullWithin, silentAt);
             if (boil == null) return;
-            boil.panStereo = LastPan;
+            boil.panStereo = PanSwap.Apply(LastPan, GameSettings.Shared.SwapChannels);
             boil.volume = LastVolume * CueSpatializer.DbToLinear(sounds != null ? sounds.TeapotBoilVolumeDb : 0f);
         }
 

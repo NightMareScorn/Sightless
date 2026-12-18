@@ -1,3 +1,4 @@
+using Sightless.Settings;
 using System;
 using System.Collections.Generic;
 using Sightless.Player;
@@ -179,7 +180,9 @@ namespace Sightless.CameraRig
             _shake.MaxPixels = config.ShakeMaxPixels;
             _shake.BumpFriction = config.BumpFriction;
             _shake.Intensity = shakeIntensity;
-            ShakePixels = _shake.Step(Time.deltaTime);
+            Vector2Int shake = _shake.Step(Time.deltaTime);
+            int shakePercent = GameSettings.Shared.ShakePercent; // Settings: 0 / 50 / 100 %, whole pixels rounded down
+            ShakePixels = new Vector2Int(ShakeScale.Pixels(shake.x, shakePercent), ShakeScale.Pixels(shake.y, shakePercent));
 
             transform.position = new Vector3(
                 Mathf.Round(focus.x * PIXELS_PER_UNIT + ShakePixels.x) / PIXELS_PER_UNIT,

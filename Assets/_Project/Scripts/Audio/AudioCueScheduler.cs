@@ -176,7 +176,7 @@ namespace Sightless.Audio
         {
             Voice v = Find(cue);
             if (v == null) return false;
-            v.Source.panStereo = Mathf.Clamp(pan, -1f, 1f);
+            v.Source.panStereo = SourcePan(pan);
             return true;
         }
 
@@ -184,7 +184,7 @@ namespace Sightless.Audio
         public float? PanOf(ScheduledCue cue)
         {
             Voice v = Find(cue);
-            return v != null ? v.Source.panStereo : (float?)null;
+            return v != null ? SourcePan(v.Source.panStereo) : (float?)null; // the swap is its own inverse
         }
 
         private Voice Find(ScheduledCue cue)
@@ -247,11 +247,18 @@ namespace Sightless.Audio
             return v;
         }
 
+        /// <summary>
+        /// The pan an AudioSource gets for the pan the game means: inverted while "Swap left/right channels" is on
+        /// (DEV-11). The one place enemy cues, results and player sounds take the swap; the Teapot's loop does it itself.
+        /// </summary>
+        private static float SourcePan(float pan) =>
+            PanSwap.Apply(Mathf.Clamp(pan, -1f, 1f), GameSettings.Shared.SwapChannels);
+
         private static void Apply(Voice v, AudioClip clip, in CueMix mix)
         {
             v.Source.Stop();
             v.Source.clip = clip;
-            v.Source.panStereo = Mathf.Clamp(mix.Pan, -1f, 1f);
+            v.Source.panStereo = SourcePan(mix.Pan);
             v.Source.volume = Mathf.Clamp01(CueSpatializer.DbToLinear(mix.VolumeDb));
             v.Source.pitch = mix.Pitch;
             v.Filter.enabled = mix.LowpassHz < UNFILTERED_HZ;
