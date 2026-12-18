@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5f01519250edd584bb86c340af831f66, type: 3}
+  m_Name: SightlessMixerConfig
+  m_EditorClassIdentifier: Sightless.Runtime::Sightless.Settings.SightlessMixerConfig
+  mixer: {fileID: 24100000, guid: 576f0117f71c2384d99bcba15d9fe792, type: 2}
+  master: {fileID: 24300002, guid: 576f0117f71c2384d99bcba15d9fe792, type: 2}
+  music: {fileID: -9020624727940918400, guid: 576f0117f71c2384d99bcba15d9fe792, type: 2}
+  ambience: {fileID: 6662538322633007577, guid: 576f0117f71c2384d99bcba15d9fe792, type: 2}
+  textSounds: {fileID: 430327599472398627, guid: 576f0117f71c2384d99bcba15d9fe792, type: 2}
+  combat: {fileID: 2893566585685313521, guid: 576f0117f71c2384d99bcba15d9fe792, type: 2}

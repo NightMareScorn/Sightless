@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Sightless.Audio;
 using Sightless.Core;
+using Sightless.Settings;
 using UnityEngine;
 using UnityEngine.Audio;
 
@@ -20,7 +21,7 @@ namespace Sightless.Dialogue
         [SerializeField, Range(1, 8)] private int voices = 3;
         [Tooltip("Unity voice priority (0 highest, 256 lowest). Tells use the default 128; blips stay below them.")]
         [SerializeField, Range(0, 256)] private int priority = 200;
-        [Tooltip("Optional mixer group (\"Text sounds\" later).")]
+        [Tooltip("Mixer group. Empty = Text sounds (DEV-11).")]
         [OptionalReference]
         [SerializeField] private AudioMixerGroup output;
 
@@ -57,7 +58,7 @@ namespace Sightless.Dialogue
                 s.spatialBlend = 0f;
                 s.panStereo = 0f;
                 s.priority = priority;
-                s.outputAudioMixerGroup = output;
+                s.outputAudioMixerGroup = output != null ? output : AudioRoutes.TextSounds;
                 _pool.Add(s);
             }
         }

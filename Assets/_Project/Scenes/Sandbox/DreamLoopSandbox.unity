@@ -564,7 +564,7 @@ AudioSource:
   m_GameObject: {fileID: 63067421}
   m_Enabled: 1
   serializedVersion: 4
-  OutputAudioMixerGroup: {fileID: 0}
+  OutputAudioMixerGroup: {fileID: 2893566585685313521, guid: 576f0117f71c2384d99bcba15d9fe792, type: 2}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 0}
   m_PlayOnAwake: 0
@@ -4099,6 +4099,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Sightless.Runtime::Sightless.CameraRig.CameraRoom
   size: {x: 27, y: 12}
+  targetOffsetY: 0
+  offsetOnlyBelow: 0
+  offsetBelowY: 0
 --- !u!1 &803041063
 GameObject:
   m_ObjectHideFlags: 0
@@ -4670,6 +4673,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Sightless.Runtime::Sightless.CameraRig.CameraRoom
   size: {x: 17, y: 12}
+  targetOffsetY: 0
+  offsetOnlyBelow: 0
+  offsetBelowY: 0
 --- !u!1 &970012427
 GameObject:
   m_ObjectHideFlags: 0
@@ -4825,6 +4831,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Sightless.Runtime::Sightless.CameraRig.CameraRoom
   size: {x: 28, y: 12}
+  targetOffsetY: 0
+  offsetOnlyBelow: 0
+  offsetBelowY: 0
 --- !u!1 &1023490810
 GameObject:
   m_ObjectHideFlags: 0
@@ -5347,6 +5356,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Sightless.Runtime::Sightless.CameraRig.CameraRoom
   size: {x: 16, y: 14}
+  targetOffsetY: 0
+  offsetOnlyBelow: 0
+  offsetBelowY: 0
 --- !u!1 &1123929731
 GameObject:
   m_ObjectHideFlags: 0
@@ -5639,6 +5651,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Sightless.Runtime::Sightless.CameraRig.CameraRoom
   size: {x: 20, y: 12}
+  targetOffsetY: 0
+  offsetOnlyBelow: 0
+  offsetBelowY: 0
 --- !u!1 &1179188714
 GameObject:
   m_ObjectHideFlags: 0
@@ -5747,6 +5762,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Sightless.Runtime::Sightless.CameraRig.CameraRoom
   size: {x: 9, y: 24}
+  targetOffsetY: 0
+  offsetOnlyBelow: 0
+  offsetBelowY: 0
 --- !u!1 &1233359691
 GameObject:
   m_ObjectHideFlags: 0
@@ -5841,6 +5859,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Sightless.Runtime::Sightless.CameraRig.CameraRoom
   size: {x: 34, y: 12}
+  targetOffsetY: 0
+  offsetOnlyBelow: 0
+  offsetBelowY: 0
 --- !u!1 &1333691659
 GameObject:
   m_ObjectHideFlags: 0
@@ -6376,6 +6397,7 @@ MonoBehaviour:
   - {fileID: 1729544756}
   - {fileID: 790899260}
   - {fileID: 933479049}
+  roomBlendSeconds: 0
   shakeIntensity: 1
 --- !u!114 &1452435136
 MonoBehaviour:
@@ -6745,6 +6767,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Sightless.Runtime::Sightless.CameraRig.CameraRoom
   size: {x: 17, y: 12}
+  targetOffsetY: 0
+  offsetOnlyBelow: 0
+  offsetBelowY: 0
 --- !u!1 &1495185113
 GameObject:
   m_ObjectHideFlags: 0
@@ -7383,6 +7408,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Sightless.Runtime::Sightless.CameraRig.CameraRoom
   size: {x: 15, y: 12}
+  targetOffsetY: 0
+  offsetOnlyBelow: 0
+  offsetBelowY: 0
 --- !u!1 &1662080839
 GameObject:
   m_ObjectHideFlags: 0
@@ -7934,6 +7962,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Sightless.Runtime::Sightless.CameraRig.CameraRoom
   size: {x: 24, y: 12}
+  targetOffsetY: 0
+  offsetOnlyBelow: 0
+  offsetBelowY: 0
 --- !u!1 &1763079316
 GameObject:
   m_ObjectHideFlags: 0
@@ -8365,7 +8396,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Sightless.Runtime::Sightless.Audio.AudioCueScheduler
   initialVoices: 8
   maxVoices: 24
-  output: {fileID: 0}
+  output: {fileID: 2893566585685313521, guid: 576f0117f71c2384d99bcba15d9fe792, type: 2}
   lateWarningSeconds: 0
 --- !u!114 &1994046279
 MonoBehaviour:

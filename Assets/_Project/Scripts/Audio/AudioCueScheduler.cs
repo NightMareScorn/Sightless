@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Sightless.Core;
 using Sightless.Core.Timing;
+using Sightless.Settings;
 using UnityEngine;
 using UnityEngine.Audio;
 
@@ -44,7 +45,7 @@ namespace Sightless.Audio
         [SerializeField, Min(1)] private int initialVoices = 8;
         [Tooltip("Hard cap. When all are busy the voice that finishes first is stolen (logged).")]
         [SerializeField, Min(1)] private int maxVoices = 24;
-        [Tooltip("Optional mixer group for every voice (mix priorities of GDD 3.4 come later).")]
+        [Tooltip("Mixer group for every voice. Empty = Combat (DEV-11).")]
         [OptionalReference]
         [SerializeField] private AudioMixerGroup output;
         [Tooltip("Warn when a cue is scheduled less than this far ahead (s): PlayScheduled needs a little headroom.")]
@@ -57,6 +58,7 @@ namespace Sightless.Audio
             public int CueId;
             public double StartTime;
             public double EndTime;
+            public bool Deferred; // stopped by a pause before it started; re-scheduled on resume
         }
 
         private readonly List<Voice> _voices = new List<Voice>();
@@ -81,6 +83,44 @@ namespace Sightless.Audio
         /// <summary>Injects the shared game clock (call before scheduling).</summary>
         public void SetClock(IGameClock clock) => _clock = clock;
 
+        /// <summary>Cues stopped by the pause that wait to be scheduled again on resume.</summary>
+        public int DeferredCount
+        {
+            get
+            {
+                int n = 0;
+                foreach (Voice v in _voices) if (v.Deferred) n++;
+                return n;
+            }
+        }
+
+        private void OnEnable() => GamePause.Changed += OnGamePauseChanged;
+
+        private void OnDisable() => GamePause.Changed -= OnGamePauseChanged;
+
+        /// <summary>
+        /// The game was paused or resumed (<see cref="GamePause.Changed"/>). The listener pause holds what is sounding; a cue
+        /// not started yet is stopped, because its dsp start time would pass during the pause, and is scheduled again on
+        /// resume at the same game time (the clock has stood still, so it keeps its place in the rhythm).
+        /// </summary>
+        public void OnGamePauseChanged(bool paused)
+        {
+            double now = Clock.Now;
+            foreach (Voice v in _voices)
+            {
+                if (paused)
+                {
+                    if (v.CueId == 0 || v.StartTime <= now || v.Source.clip == null) continue;
+                    v.Source.Stop(); // also cancels the pending PlayScheduled
+                    v.Deferred = true;
+                }
+                else if (v.Deferred)
+                {
+                    v.Deferred = false;
+                    v.Source.PlayScheduled(Clock.ToDspTime(v.StartTime));
+                }
+            }
+        }
         private void Awake()
         {
             for (int i = _voices.Count; i < initialVoices; i++) CreateVoice();
@@ -100,7 +140,7 @@ namespace Sightless.Audio
             Voice v = AcquireVoice(now);
             Apply(v, clip, mix);
             if (clip.loadState != AudioDataLoadState.Loaded) clip.LoadAudioData();
-            v.Source.PlayScheduled(startTime);
+            v.Source.PlayScheduled(Clock.ToDspTime(startTime));
 
             v.CueId = _nextId++;
             v.StartTime = startTime;
@@ -139,7 +179,7 @@ namespace Sightless.Audio
             Voice v = AcquireVoice(now);
             Apply(v, clip, mix);
             if (clip.loadState != AudioDataLoadState.Loaded) clip.LoadAudioData();
-            v.Source.PlayScheduled(start);
+            v.Source.PlayScheduled(Clock.ToDspTime(start));
             v.CueId = _nextId++;
             v.StartTime = start;
             v.EndTime = start + clip.length / Mathf.Max(Mathf.Abs(mix.Pitch), 0.01f) + END_MARGIN_SECONDS;
@@ -162,6 +202,7 @@ namespace Sightless.Audio
                 v.Source.Stop(); // also cancels a pending PlayScheduled
                 v.EndTime = 0.0;
                 v.CueId = 0;
+                v.Deferred = false;
                 return true;
             }
             return false;
@@ -175,7 +216,7 @@ namespace Sightless.Audio
         {
             Voice v = Find(cue);
             if (v == null) return false;
-            v.Source.panStereo = Mathf.Clamp(pan, -1f, 1f);
+            v.Source.panStereo = SourcePan(pan);
             return true;
         }
 
@@ -183,7 +224,7 @@ namespace Sightless.Audio
         public float? PanOf(ScheduledCue cue)
         {
             Voice v = Find(cue);
-            return v != null ? v.Source.panStereo : (float?)null;
+            return v != null ? SourcePan(v.Source.panStereo) : (float?)null; // the swap is its own inverse
         }
 
         private Voice Find(ScheduledCue cue)
@@ -203,6 +244,7 @@ namespace Sightless.Audio
                 v.Source.Stop();
                 v.EndTime = 0.0;
                 v.CueId = 0;
+                v.Deferred = false;
             }
         }
 
@@ -238,7 +280,7 @@ namespace Sightless.Audio
             source.playOnAwake = false;
             source.loop = false;
             source.spatialBlend = 0f; // 2D: direction comes from panStereo (tech doc §3)
-            source.outputAudioMixerGroup = output;
+            source.outputAudioMixerGroup = output != null ? output : AudioRoutes.Combat;
             var filter = go.AddComponent<AudioLowPassFilter>();
             filter.cutoffFrequency = UNFILTERED_HZ;
             var v = new Voice { Source = source, Filter = filter };
@@ -246,11 +288,19 @@ namespace Sightless.Audio
             return v;
         }
 
+        /// <summary>
+        /// The pan an AudioSource gets for the pan the game means: inverted while "Swap left/right channels" is on
+        /// (DEV-11). The one place enemy cues, results and player sounds take the swap; the Teapot's loop does it itself.
+        /// </summary>
+        private static float SourcePan(float pan) =>
+            PanSwap.Apply(Mathf.Clamp(pan, -1f, 1f), GameSettings.Shared.SwapChannels);
+
         private static void Apply(Voice v, AudioClip clip, in CueMix mix)
         {
+            v.Deferred = false;
             v.Source.Stop();
             v.Source.clip = clip;
-            v.Source.panStereo = Mathf.Clamp(mix.Pan, -1f, 1f);
+            v.Source.panStereo = SourcePan(mix.Pan);
             v.Source.volume = Mathf.Clamp01(CueSpatializer.DbToLinear(mix.VolumeDb));
             v.Source.pitch = mix.Pitch;
             v.Filter.enabled = mix.LowpassHz < UNFILTERED_HZ;

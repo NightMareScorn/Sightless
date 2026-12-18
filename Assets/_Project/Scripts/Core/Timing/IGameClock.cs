@@ -10,5 +10,11 @@ namespace Sightless.Core.Timing
     {
         /// <summary>Current time in seconds on the DSP (audio) timeline.</summary>
         double Now { get; }
+
+        /// <summary>
+        /// The dsp time (what <c>AudioSource.PlayScheduled</c> takes) of the game time <paramref name="gameTime"/>. Equal to it
+        /// unless the clock stops while the game is paused (<see cref="GamePause"/>).
+        /// </summary>
+        double ToDspTime(double gameTime) => gameTime;
     }
 }

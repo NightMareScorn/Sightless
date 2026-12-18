@@ -37,8 +37,20 @@ namespace Sightless.Core.Timing
 
         private DspClockMapper _mapper;
 
-        /// <summary>Current DSP time in seconds (<c>AudioSettings.dspTime</c>).</summary>
-        public double Now => AudioSettings.dspTime;
+        /// <summary>
+        /// Current game time on the DSP timeline: <c>AudioSettings.dspTime</c> minus the time the game spent paused, so it
+        /// stands still in a pause and goes on from there (<see cref="GamePause"/>).
+        /// </summary>
+        public double Now => GamePause.GameDsp(AudioSettings.dspTime);
+
+        /// <summary>The raw <c>AudioSettings.dspTime</c>, which runs on while paused (calibration, menus).</summary>
+        public double RawNow => AudioSettings.dspTime;
+
+        /// <summary>The raw dsp time of the game time <paramref name="gameTime"/> (<c>PlayScheduled</c>).</summary>
+        public double ToDspTime(double gameTime) => GamePause.RawDsp(gameTime);
+
+        /// <summary>The raw dsp time of a press time that <see cref="InputTimeToDsp"/> gave (it is on the game timeline).</summary>
+        public double ToRaw(double gameTime) => GamePause.RawDsp(gameTime);
 
         /// <summary>Smoothed <c>dspTime − realtimeSinceStartup</c>, seconds.</summary>
         public double DspOffset => Mapper.Offset;
@@ -54,12 +66,13 @@ namespace Sightless.Core.Timing
 
         /// <summary>
         /// Converts a timestamp on the <c>Time.realtimeSinceStartupAsDouble</c> timeline
-        /// (e.g. <c>InputAction.CallbackContext.time</c>) to DSP seconds.
+        /// (e.g. <c>InputAction.CallbackContext.time</c>) to game DSP seconds (the timeline of <see cref="Now"/>, without the
+        /// time spent paused; <see cref="ToRaw"/> gives the raw dsp time).
         /// </summary>
         public double InputTimeToDsp(double realtimeSeconds)
         {
             if (!Mapper.HasSamples) Sample();
-            return Mapper.ToDsp(realtimeSeconds);
+            return Mapper.ToDsp(realtimeSeconds) - GamePause.PausedDspTotal;
         }
 
         private void Awake()
