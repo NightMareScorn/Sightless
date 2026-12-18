@@ -132,6 +132,7 @@ GameObject:
   - component: {fileID: 9832835}
   - component: {fileID: 9832834}
   - component: {fileID: 9832833}
+  - component: {fileID: 9832837}
   m_Layer: 0
   m_Name: Spearman R8 x156
   m_TagString: Untagged
@@ -249,6 +250,20 @@ MonoBehaviour:
   staggerColor: {r: 0.9411765, g: 0.9411765, b: 0.9411765, a: 1}
   feedback: {fileID: 11400000, guid: 6f5a3214ec8d35443bf8b5971bb476d2, type: 2}
   spear: {fileID: 0}
+--- !u!114 &9832837
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9832831}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b08a9d54855d1e84ead969cb368b3927, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Sightless.Runtime::Sightless.Audio.EnemyPresenceAudio
+  enemy: {fileID: 9832836}
+  config: {fileID: 11400000, guid: 6e87604f901c19543a88282810e884ed, type: 2}
 --- !u!1 &9871782
 GameObject:
   m_ObjectHideFlags: 0
@@ -157048,6 +157063,7 @@ GameObject:
   - component: {fileID: 91325045}
   - component: {fileID: 91325044}
   - component: {fileID: 91325043}
+  - component: {fileID: 91325047}
   m_Layer: 0
   m_Name: Spearman R10 x218
   m_TagString: Untagged
@@ -157165,6 +157181,20 @@ MonoBehaviour:
   staggerColor: {r: 0.9411765, g: 0.9411765, b: 0.9411765, a: 1}
   feedback: {fileID: 11400000, guid: 6f5a3214ec8d35443bf8b5971bb476d2, type: 2}
   spear: {fileID: 0}
+--- !u!114 &91325047
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 91325041}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b08a9d54855d1e84ead969cb368b3927, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Sightless.Runtime::Sightless.Audio.EnemyPresenceAudio
+  enemy: {fileID: 91325046}
+  config: {fileID: 11400000, guid: 6e87604f901c19543a88282810e884ed, type: 2}
 --- !u!1 &97163606
 GameObject:
   m_ObjectHideFlags: 0
@@ -157270,6 +157300,7 @@ GameObject:
   - component: {fileID: 98269183}
   - component: {fileID: 98269182}
   - component: {fileID: 98269181}
+  - component: {fileID: 98269185}
   m_Layer: 0
   m_Name: Dart Thrower R10 x234
   m_TagString: Untagged
@@ -157389,6 +157420,20 @@ MonoBehaviour:
   thrownVisual: {fileID: 2086250308}
   handOffset: {x: 0.75, y: 0.95}
   targetHeight: 0.8
+--- !u!114 &98269185
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 98269179}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b08a9d54855d1e84ead969cb368b3927, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Sightless.Runtime::Sightless.Audio.EnemyPresenceAudio
+  enemy: {fileID: 98269184}
+  config: {fileID: 11400000, guid: 6e87604f901c19543a88282810e884ed, type: 2}
 --- !u!1 &98576639
 GameObject:
   m_ObjectHideFlags: 0
@@ -157623,6 +157668,7 @@ GameObject:
   - component: {fileID: 124693699}
   - component: {fileID: 124693698}
   - component: {fileID: 124693697}
+  - component: {fileID: 124693701}
   m_Layer: 0
   m_Name: Saber Bandit R3 x97
   m_TagString: Untagged
@@ -157739,6 +157785,20 @@ MonoBehaviour:
   swingColor: {r: 0.8156863, g: 0.23529412, b: 0.23529412, a: 1}
   staggerColor: {r: 0.9411765, g: 0.9411765, b: 0.9411765, a: 1}
   feedback: {fileID: 11400000, guid: 6f5a3214ec8d35443bf8b5971bb476d2, type: 2}
+--- !u!114 &124693701
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 124693695}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b08a9d54855d1e84ead969cb368b3927, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Sightless.Runtime::Sightless.Audio.EnemyPresenceAudio
+  enemy: {fileID: 124693700}
+  config: {fileID: 11400000, guid: 6e87604f901c19543a88282810e884ed, type: 2}
 --- !u!1 &129681206
 GameObject:
   m_ObjectHideFlags: 0
@@ -158167,7 +158227,7 @@ AudioSource:
   m_GameObject: {fileID: 194092821}
   m_Enabled: 1
   serializedVersion: 4
-  OutputAudioMixerGroup: {fileID: 2893566585685313521, guid: 576f0117f71c2384d99bcba15d9fe792, type: 2}
+  OutputAudioMixerGroup: {fileID: 1659978497320033000, guid: 576f0117f71c2384d99bcba15d9fe792, type: 2}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 0}
   m_PlayOnAwake: 0
@@ -158579,6 +158639,7 @@ GameObject:
   - component: {fileID: 239371148}
   - component: {fileID: 239371147}
   - component: {fileID: 239371146}
+  - component: {fileID: 239371150}
   m_Layer: 0
   m_Name: Dart Thrower R9 x206
   m_TagString: Untagged
@@ -158698,6 +158759,20 @@ MonoBehaviour:
   thrownVisual: {fileID: 1289602189}
   handOffset: {x: 0.75, y: 0.95}
   targetHeight: 0.8
+--- !u!114 &239371150
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 239371144}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b08a9d54855d1e84ead969cb368b3927, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Sightless.Runtime::Sightless.Audio.EnemyPresenceAudio
+  enemy: {fileID: 239371149}
+  config: {fileID: 11400000, guid: 6e87604f901c19543a88282810e884ed, type: 2}
 --- !u!1 &240992155
 GameObject:
   m_ObjectHideFlags: 0
@@ -160718,6 +160793,7 @@ GameObject:
   - component: {fileID: 399737359}
   - component: {fileID: 399737358}
   - component: {fileID: 399737357}
+  - component: {fileID: 399737361}
   m_Layer: 0
   m_Name: Saber Bandit R16 x312
   m_TagString: Untagged
@@ -160834,6 +160910,20 @@ MonoBehaviour:
   swingColor: {r: 0.8156863, g: 0.23529412, b: 0.23529412, a: 1}
   staggerColor: {r: 0.9411765, g: 0.9411765, b: 0.9411765, a: 1}
   feedback: {fileID: 11400000, guid: 6f5a3214ec8d35443bf8b5971bb476d2, type: 2}
+--- !u!114 &399737361
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 399737355}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b08a9d54855d1e84ead969cb368b3927, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Sightless.Runtime::Sightless.Audio.EnemyPresenceAudio
+  enemy: {fileID: 399737360}
+  config: {fileID: 11400000, guid: 6e87604f901c19543a88282810e884ed, type: 2}
 --- !u!1 &444002790
 GameObject:
   m_ObjectHideFlags: 0
@@ -160962,6 +161052,7 @@ GameObject:
   - component: {fileID: 445715801}
   - component: {fileID: 445715800}
   - component: {fileID: 445715799}
+  - component: {fileID: 445715803}
   m_Layer: 0
   m_Name: Dart Thrower R15 x298
   m_TagString: Untagged
@@ -161081,6 +161172,20 @@ MonoBehaviour:
   thrownVisual: {fileID: 1713223890}
   handOffset: {x: 0.75, y: 0.95}
   targetHeight: 0.8
+--- !u!114 &445715803
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 445715797}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b08a9d54855d1e84ead969cb368b3927, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Sightless.Runtime::Sightless.Audio.EnemyPresenceAudio
+  enemy: {fileID: 445715802}
+  config: {fileID: 11400000, guid: 6e87604f901c19543a88282810e884ed, type: 2}
 --- !u!1 &462714952
 GameObject:
   m_ObjectHideFlags: 0
@@ -161254,6 +161359,7 @@ GameObject:
   - component: {fileID: 521623129}
   - component: {fileID: 521623128}
   - component: {fileID: 521623127}
+  - component: {fileID: 521623131}
   m_Layer: 0
   m_Name: Spearman R12 x253
   m_TagString: Untagged
@@ -161371,6 +161477,20 @@ MonoBehaviour:
   staggerColor: {r: 0.9411765, g: 0.9411765, b: 0.9411765, a: 1}
   feedback: {fileID: 11400000, guid: 6f5a3214ec8d35443bf8b5971bb476d2, type: 2}
   spear: {fileID: 0}
+--- !u!114 &521623131
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 521623125}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b08a9d54855d1e84ead969cb368b3927, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Sightless.Runtime::Sightless.Audio.EnemyPresenceAudio
+  enemy: {fileID: 521623130}
+  config: {fileID: 11400000, guid: 6e87604f901c19543a88282810e884ed, type: 2}
 --- !u!1 &523461440
 GameObject:
   m_ObjectHideFlags: 0
@@ -161648,6 +161768,7 @@ GameObject:
   - component: {fileID: 548197611}
   - component: {fileID: 548197610}
   - component: {fileID: 548197609}
+  - component: {fileID: 548197613}
   m_Layer: 0
   m_Name: Saber Bandit R10 x206
   m_TagString: Untagged
@@ -161764,6 +161885,20 @@ MonoBehaviour:
   swingColor: {r: 0.8156863, g: 0.23529412, b: 0.23529412, a: 1}
   staggerColor: {r: 0.9411765, g: 0.9411765, b: 0.9411765, a: 1}
   feedback: {fileID: 11400000, guid: 6f5a3214ec8d35443bf8b5971bb476d2, type: 2}
+--- !u!114 &548197613
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 548197607}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b08a9d54855d1e84ead969cb368b3927, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Sightless.Runtime::Sightless.Audio.EnemyPresenceAudio
+  enemy: {fileID: 548197612}
+  config: {fileID: 11400000, guid: 6e87604f901c19543a88282810e884ed, type: 2}
 --- !u!1 &549998876
 GameObject:
   m_ObjectHideFlags: 0
@@ -162512,6 +162647,7 @@ GameObject:
   - component: {fileID: 591616610}
   - component: {fileID: 591616609}
   - component: {fileID: 591616608}
+  - component: {fileID: 591616611}
   m_Layer: 0
   m_Name: Spearman R16 x326
   m_TagString: Untagged
@@ -162629,6 +162765,20 @@ MonoBehaviour:
   config: {fileID: 11400000, guid: 6f5a3214ec8d35443bf8b5971bb476d2, type: 2}
   glint: {fileID: 632253170}
   headHeight: 1.65625
+--- !u!114 &591616611
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 591616605}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b08a9d54855d1e84ead969cb368b3927, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Sightless.Runtime::Sightless.Audio.EnemyPresenceAudio
+  enemy: {fileID: 591616606}
+  config: {fileID: 11400000, guid: 6e87604f901c19543a88282810e884ed, type: 2}
 --- !u!1 &597408198
 GameObject:
   m_ObjectHideFlags: 0
@@ -162803,6 +162953,7 @@ GameObject:
   - component: {fileID: 612536025}
   - component: {fileID: 612536024}
   - component: {fileID: 612536023}
+  - component: {fileID: 612536027}
   m_Layer: 0
   m_Name: Spearman R3 x78
   m_TagString: Untagged
@@ -162920,6 +163071,20 @@ MonoBehaviour:
   staggerColor: {r: 0.9411765, g: 0.9411765, b: 0.9411765, a: 1}
   feedback: {fileID: 11400000, guid: 6f5a3214ec8d35443bf8b5971bb476d2, type: 2}
   spear: {fileID: 0}
+--- !u!114 &612536027
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 612536021}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b08a9d54855d1e84ead969cb368b3927, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Sightless.Runtime::Sightless.Audio.EnemyPresenceAudio
+  enemy: {fileID: 612536026}
+  config: {fileID: 11400000, guid: 6e87604f901c19543a88282810e884ed, type: 2}
 --- !u!1 &632253168
 GameObject:
   m_ObjectHideFlags: 0
@@ -165253,6 +165418,7 @@ GameObject:
   - component: {fileID: 873782228}
   - component: {fileID: 873782227}
   - component: {fileID: 873782226}
+  - component: {fileID: 873782230}
   m_Layer: 0
   m_Name: Saber Bandit R9 x212
   m_TagString: Untagged
@@ -165369,6 +165535,20 @@ MonoBehaviour:
   swingColor: {r: 0.8156863, g: 0.23529412, b: 0.23529412, a: 1}
   staggerColor: {r: 0.9411765, g: 0.9411765, b: 0.9411765, a: 1}
   feedback: {fileID: 11400000, guid: 6f5a3214ec8d35443bf8b5971bb476d2, type: 2}
+--- !u!114 &873782230
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 873782224}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b08a9d54855d1e84ead969cb368b3927, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Sightless.Runtime::Sightless.Audio.EnemyPresenceAudio
+  enemy: {fileID: 873782229}
+  config: {fileID: 11400000, guid: 6e87604f901c19543a88282810e884ed, type: 2}
 --- !u!1 &877907625
 GameObject:
   m_ObjectHideFlags: 0
@@ -167554,6 +167734,7 @@ GameObject:
   - component: {fileID: 985020156}
   - component: {fileID: 985020155}
   - component: {fileID: 985020154}
+  - component: {fileID: 985020158}
   m_Layer: 0
   m_Name: Dart Thrower R6 x88
   m_TagString: Untagged
@@ -167673,6 +167854,20 @@ MonoBehaviour:
   thrownVisual: {fileID: 943920229}
   handOffset: {x: 0.75, y: 0.95}
   targetHeight: 0.8
+--- !u!114 &985020158
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 985020152}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b08a9d54855d1e84ead969cb368b3927, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Sightless.Runtime::Sightless.Audio.EnemyPresenceAudio
+  enemy: {fileID: 985020157}
+  config: {fileID: 11400000, guid: 6e87604f901c19543a88282810e884ed, type: 2}
 --- !u!1001 &988840488
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -168019,7 +168214,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Sightless.Runtime::Sightless.Audio.AudioCueScheduler
   initialVoices: 8
   maxVoices: 24
-  output: {fileID: 2893566585685313521, guid: 576f0117f71c2384d99bcba15d9fe792, type: 2}
   lateWarningSeconds: 0
 --- !u!114 &998064359
 MonoBehaviour:
@@ -168587,6 +168781,7 @@ GameObject:
   - component: {fileID: 1028449065}
   - component: {fileID: 1028449064}
   - component: {fileID: 1028449063}
+  - component: {fileID: 1028449067}
   m_Layer: 0
   m_Name: Dart Thrower R5 x138
   m_TagString: Untagged
@@ -168706,6 +168901,20 @@ MonoBehaviour:
   thrownVisual: {fileID: 98576640}
   handOffset: {x: 0.75, y: 0.95}
   targetHeight: 0.8
+--- !u!114 &1028449067
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1028449061}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b08a9d54855d1e84ead969cb368b3927, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Sightless.Runtime::Sightless.Audio.EnemyPresenceAudio
+  enemy: {fileID: 1028449066}
+  config: {fileID: 11400000, guid: 6e87604f901c19543a88282810e884ed, type: 2}
 --- !u!1 &1039361171
 GameObject:
   m_ObjectHideFlags: 0
@@ -171624,6 +171833,7 @@ GameObject:
   - component: {fileID: 1357503145}
   - component: {fileID: 1357503144}
   - component: {fileID: 1357503143}
+  - component: {fileID: 1357503147}
   m_Layer: 0
   m_Name: Spearman R9 x200
   m_TagString: Untagged
@@ -171741,6 +171951,20 @@ MonoBehaviour:
   staggerColor: {r: 0.9411765, g: 0.9411765, b: 0.9411765, a: 1}
   feedback: {fileID: 11400000, guid: 6f5a3214ec8d35443bf8b5971bb476d2, type: 2}
   spear: {fileID: 0}
+--- !u!114 &1357503147
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1357503141}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b08a9d54855d1e84ead969cb368b3927, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Sightless.Runtime::Sightless.Audio.EnemyPresenceAudio
+  enemy: {fileID: 1357503146}
+  config: {fileID: 11400000, guid: 6e87604f901c19543a88282810e884ed, type: 2}
 --- !u!1 &1359509150
 GameObject:
   m_ObjectHideFlags: 0
@@ -173696,6 +173920,7 @@ GameObject:
   - component: {fileID: 1532940055}
   - component: {fileID: 1532940054}
   - component: {fileID: 1532940053}
+  - component: {fileID: 1532940057}
   m_Layer: 0
   m_Name: Dart Thrower R8 x177
   m_TagString: Untagged
@@ -173815,6 +174040,20 @@ MonoBehaviour:
   thrownVisual: {fileID: 2098278444}
   handOffset: {x: 0.75, y: 0.95}
   targetHeight: 0.8
+--- !u!114 &1532940057
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1532940051}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b08a9d54855d1e84ead969cb368b3927, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Sightless.Runtime::Sightless.Audio.EnemyPresenceAudio
+  enemy: {fileID: 1532940056}
+  config: {fileID: 11400000, guid: 6e87604f901c19543a88282810e884ed, type: 2}
 --- !u!1 &1534086994
 GameObject:
   m_ObjectHideFlags: 0
@@ -174201,6 +174440,7 @@ GameObject:
   - component: {fileID: 1562004005}
   - component: {fileID: 1562004004}
   - component: {fileID: 1562004003}
+  - component: {fileID: 1562004007}
   m_Layer: 0
   m_Name: Saber Bandit R15 x292
   m_TagString: Untagged
@@ -174317,6 +174557,20 @@ MonoBehaviour:
   swingColor: {r: 0.8156863, g: 0.23529412, b: 0.23529412, a: 1}
   staggerColor: {r: 0.9411765, g: 0.9411765, b: 0.9411765, a: 1}
   feedback: {fileID: 11400000, guid: 6f5a3214ec8d35443bf8b5971bb476d2, type: 2}
+--- !u!114 &1562004007
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1562004001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b08a9d54855d1e84ead969cb368b3927, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Sightless.Runtime::Sightless.Audio.EnemyPresenceAudio
+  enemy: {fileID: 1562004006}
+  config: {fileID: 11400000, guid: 6e87604f901c19543a88282810e884ed, type: 2}
 --- !u!1 &1565602955
 GameObject:
   m_ObjectHideFlags: 0
@@ -178573,6 +178827,7 @@ GameObject:
   - component: {fileID: 1939661896}
   - component: {fileID: 1939661895}
   - component: {fileID: 1939661894}
+  - component: {fileID: 1939661898}
   m_Layer: 0
   m_Name: Saber Bandit R1 x30
   m_TagString: Untagged
@@ -178689,6 +178944,20 @@ MonoBehaviour:
   swingColor: {r: 0.8156863, g: 0.23529412, b: 0.23529412, a: 1}
   staggerColor: {r: 0.9411765, g: 0.9411765, b: 0.9411765, a: 1}
   feedback: {fileID: 11400000, guid: 6f5a3214ec8d35443bf8b5971bb476d2, type: 2}
+--- !u!114 &1939661898
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1939661892}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b08a9d54855d1e84ead969cb368b3927, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Sightless.Runtime::Sightless.Audio.EnemyPresenceAudio
+  enemy: {fileID: 1939661897}
+  config: {fileID: 11400000, guid: 6e87604f901c19543a88282810e884ed, type: 2}
 --- !u!1 &1971988357
 GameObject:
   m_ObjectHideFlags: 0
@@ -178702,6 +178971,7 @@ GameObject:
   - component: {fileID: 1971988361}
   - component: {fileID: 1971988360}
   - component: {fileID: 1971988359}
+  - component: {fileID: 1971988363}
   m_Layer: 0
   m_Name: Spearman R2 x50
   m_TagString: Untagged
@@ -178819,6 +179089,20 @@ MonoBehaviour:
   staggerColor: {r: 0.9411765, g: 0.9411765, b: 0.9411765, a: 1}
   feedback: {fileID: 11400000, guid: 6f5a3214ec8d35443bf8b5971bb476d2, type: 2}
   spear: {fileID: 0}
+--- !u!114 &1971988363
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1971988357}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b08a9d54855d1e84ead969cb368b3927, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Sightless.Runtime::Sightless.Audio.EnemyPresenceAudio
+  enemy: {fileID: 1971988362}
+  config: {fileID: 11400000, guid: 6e87604f901c19543a88282810e884ed, type: 2}
 --- !u!1 &1979029086
 GameObject:
   m_ObjectHideFlags: 0
@@ -179677,6 +179961,7 @@ GameObject:
   - component: {fileID: 2078505364}
   - component: {fileID: 2078505363}
   - component: {fileID: 2078505362}
+  - component: {fileID: 2078505366}
   m_Layer: 0
   m_Name: Saber Bandit R5 x133
   m_TagString: Untagged
@@ -179793,6 +180078,20 @@ MonoBehaviour:
   swingColor: {r: 0.8156863, g: 0.23529412, b: 0.23529412, a: 1}
   staggerColor: {r: 0.9411765, g: 0.9411765, b: 0.9411765, a: 1}
   feedback: {fileID: 11400000, guid: 6f5a3214ec8d35443bf8b5971bb476d2, type: 2}
+--- !u!114 &2078505366
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2078505360}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b08a9d54855d1e84ead969cb368b3927, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Sightless.Runtime::Sightless.Audio.EnemyPresenceAudio
+  enemy: {fileID: 2078505365}
+  config: {fileID: 11400000, guid: 6e87604f901c19543a88282810e884ed, type: 2}
 --- !u!1 &2086250307
 GameObject:
   m_ObjectHideFlags: 0
