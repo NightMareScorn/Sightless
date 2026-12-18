@@ -27,17 +27,17 @@ A025,sfx_dodge_spear.wav,result,Dodge qua Spear: tiếng roll,,P0,AUD-03,Đã ch
 A026,sfx_darts_cut_a.wav,result,"Chém rơi Darts: 1 tiếng va kim loại, biến thể a",các tiếng lệch nhau ~40 ms,P0,AUD-03,Đã chỉnh,pixabay.com,Pixabay Content License,kebabus16,,bullet-ricochet-on-a-metal-surface-3 (Pixabay ID 432483); cắt dưới 800 Hz; cắt đuôi còn 240 ms; giảm còn đỉnh -10 dBFS
 A027,sfx_darts_cut_b.wav,result,"Chém rơi Darts: 3 tiếng va lệch nhau ~40 ms, biến thể b",các tiếng lệch nhau ~40 ms,P0,AUD-03,Đã chỉnh,pixabay.com,Pixabay Content License,kebabus16,,"cùng nguồn A026; chồng 3 lần ở 0/40/85 ms, cao độ ±5%; đỉnh -10 dBFS"
 A028,sfx_stagger_a.wav,result,"Địch bị Stagger: tiếng rên ngắn, biến thể a",báo cửa sổ Counter; với Darts phát khi ám khí bay ngược tới nơi,P0,AUD-03,Đã chỉnh,pixabay.com,Pixabay Content License,freesound_community,,male-grunting-in-pain (Pixabay ID 45746); ~0.4 s; -21 LUFS. Đổi 08/12: bỏ tiếng boong
-A029,sfx_hit_a.wav,result,"Trúng đòn: tiếng thịt + 'bùm' trầm, biến thể a",mọi âm khác lọc đục 0.3 s (mixer),P0,AUD-04,Chưa tìm,,,,,
-A030,sfx_hit_b.wav,result,"Trúng đòn: tiếng thịt + 'bùm' trầm, biến thể b",mọi âm khác lọc đục 0.3 s (mixer),P0,AUD-04,Chưa tìm,,,,,
+A029,sfx_hit_a.wav,result,"Trúng đòn: tiếng thịt + 'bùm' trầm, biến thể a",mọi âm khác lọc đục 0.3 s (mixer),P0,AUD-04,Đã có file (chờ gắn),ElevenLabs Sound Effects,Điều khoản ElevenLabs (theo gói tài khoản),tạo bằng AI,,A029.mp3 (prompt aud-04-nguon-am.md); cắt 0–0.70 s; đỉnh -3 dBFS
+A030,sfx_hit_b.wav,result,"Trúng đòn: tiếng thịt + 'bùm' trầm, biến thể b",mọi âm khác lọc đục 0.3 s (mixer),P0,AUD-04,Đã có file (chờ gắn),ElevenLabs Sound Effects,Điều khoản ElevenLabs (theo gói tài khoản),tạo bằng AI,,A030.mp3; cắt 0–0.75 s; đỉnh -3 dBFS
 A031,sfx_hud_heartbeat.wav,result,HUD: nhịp tim nhỏ khi máu ≤ 20%,không được che tell (art bible §7),P0,AUD-05,Chưa tìm,,,,,đang dùng placeholder sfx_hud_heartbeat_ph (DEV-08)
 A032,sfx_hud_recovery_bell.wav,result,HUD: chuông ngắn khi lấy lại máu cam,,P0,AUD-05,Chưa tìm,,,,,
-A033,sfx_enemy_step_stone.wav,presence,Bước chân địch trên đá,phát mỗi 1.5–3 s; nhịp = tốc độ tiến lại,P0,AUD-04,Chưa tìm,,,,,
-A034,sfx_enemy_step_wood.wav,presence,Bước chân địch trên gỗ,phát mỗi 1.5–3 s; nhịp = tốc độ tiến lại,P0,AUD-04,Chưa tìm,,,,,
-A035,sfx_enemy_step_earth.wav,presence,Bước chân địch trên đất,phát mỗi 1.5–3 s; nhịp = tốc độ tiến lại,P0,AUD-04,Chưa tìm,,,,,
-A036,sfx_enemy_breath_a.wav,presence,"Tiếng thở của địch, biến thể a",,P0,AUD-04,Chưa tìm,,,,,
-A037,sfx_enemy_breath_b.wav,presence,"Tiếng thở của địch, biến thể b",,P0,AUD-04,Chưa tìm,,,,,
-A038,sfx_enemy_armor_a.wav,presence,"Giáp kêu, biến thể a",,P0,AUD-04,Chưa tìm,,,,,
-A039,sfx_enemy_armor_b.wav,presence,"Giáp kêu, biến thể b",,P0,AUD-04,Chưa tìm,,,,,
+A033,sfx_enemy_step_stone_a…d.wav,presence,Bước chân địch trên đá,phát mỗi 1.5–3 s; nhịp = tốc độ tiến lại,P0,AUD-04,Đã có file (chờ gắn),pixabay.com,Pixabay Content License,(cần bổ sung),(cần bổ sung),"4 bước cắt từ A033.mp3 (0.285/0.847/1.446/3.341 s), mỗi bước 0.33 s, RMS ~-24 dBFS"
+A034,sfx_enemy_step_wood_a…d.wav,presence,Bước chân địch trên gỗ,phát mỗi 1.5–3 s; nhịp = tốc độ tiến lại,P0,AUD-04,Đã có file (chờ gắn),pixabay.com,Pixabay Content License,(cần bổ sung),(cần bổ sung),"4 bước cắt từ A034.mp3 (1.134/1.711/2.253/2.755 s), mỗi bước 0.39 s, RMS -24 dBFS"
+A035,sfx_enemy_step_earth.wav,presence,Bước chân địch trên đất,phát mỗi 1.5–3 s; nhịp = tốc độ tiến lại,P0,AUD-04,Bỏ,,,,,Bỏ 18/12: Area 1 không có nền đất (chỉ đá + gỗ)
+A036,sfx_enemy_breath_a.wav,presence,"Tiếng thở của địch, biến thể a",,P0,AUD-04,Đã có file (chờ gắn),ElevenLabs Sound Effects,Điều khoản ElevenLabs (theo gói tài khoản),tạo bằng AI,,hơi thở thứ 2 của A036.mp3 (1.40–2.95 s)
+A037,sfx_enemy_breath_b.wav,presence,"Tiếng thở của địch, biến thể b",,P0,AUD-04,Đã có file (chờ gắn),ElevenLabs Sound Effects,Điều khoản ElevenLabs (theo gói tài khoản),tạo bằng AI,,hơi thở thứ 2 của A037.mp3 (1.70–2.98 s)
+A038,sfx_enemy_armor_a.wav,presence,"Giáp kêu, biến thể a",,P0,AUD-04,Đã có file (chờ gắn),ElevenLabs Sound Effects,Điều khoản ElevenLabs (theo gói tài khoản),tạo bằng AI,,A038.mp3 0.10–0.90 s
+A039,sfx_enemy_armor_b.wav,presence,"Giáp kêu, biến thể b",,P0,AUD-04,Đã có file (chờ gắn),ElevenLabs Sound Effects,Điều khoản ElevenLabs (theo gói tài khoản),tạo bằng AI,,A039.mp3 0.12–0.90 s
 A040,sfx_player_step_stone.wav,player,Bước chân Disciple trên đá,"pan 0, nhỏ; nguồn Echo 3 u",P0,AUD-05,Chưa tìm,,,,,
 A041,sfx_player_step_wood.wav,player,Bước chân Disciple trên gỗ,"pan 0, nhỏ; nguồn Echo 3 u",P0,AUD-05,Chưa tìm,,,,,
 A042,sfx_player_step_earth.wav,player,Bước chân Disciple trên đất,"pan 0, nhỏ; nguồn Echo 3 u",P0,,Chưa tìm,,,,,chưa có task (AUD-05 chỉ ghi đá và gỗ)
@@ -88,8 +88,8 @@ A086,sfx_ui_select.wav,ui,UI: chọn / di chuyển con trỏ,,P0,,Chưa tìm,,,,
 A087,sfx_ui_confirm.wav,ui,UI: xác nhận,,P0,,Chưa tìm,,,,,chưa có task
 A088,sfx_ui_cancel.wav,ui,UI: hủy,,P0,,Chưa tìm,,,,,chưa có task
 A089,sfx_ui_vow_sign.wav,ui,Ký Vow,,P0,AUD-06,Chưa tìm,,,,,
-A090,sfx_calib_bell.wav,ui,Chuông kiểm tra trái/phải,pan hẳn một bên,P0,AUD-04,Chưa tìm,,,,,
-A091,sfx_calib_tick.wav,ui,Tick đo độ trễ (8 tiếng),transient rất gọn,P0,AUD-04,Chưa tìm,,,,,
+A090,sfx_calib_bell.wav,ui,Chuông kiểm tra trái/phải,pan hẳn một bên,P0,AUD-04,Đã có file (chờ gắn),pixabay.com,Pixabay Content License,(cần bổ sung),(cần bổ sung),A090.mp3; đầu tiếng ở mẫu đầu; 1.58 s
+A091,sfx_calib_tick.wav,ui,Tick đo độ trễ (8 tiếng),transient rất gọn,P0,AUD-04,Đã có file (chờ gắn),pixabay.com,Pixabay Content License,(cần bổ sung),(cần bổ sung),"A091.mp3; đầu tiếng ở mẫu đầu; 0.20 s. Count-in sfx_calib_countin.wav = tick hạ cao độ ×0.84, -6 dBFS"
 A092,sfx_blackblade_draw.wav,tell,Black Blade: tiếng rút đao chung (giống Saber Tell 1),,P1,AUD-08,Chưa tìm,,,,,đề xuất AUD-08 nếu còn giờ
 A093,sfx_blackblade_triple.wav,tell,Black Blade: nhánh 3 nhát,,P1,AUD-08,Chưa tìm,,,,,
 A094,sfx_teapot_boil.wav,presence,"Ấm trà ẩn: tiếng sôi nhỏ, lặp","loop; tìm bằng tai; to hết cỡ trong 3 u, im ở 14 u",P1,DEV-14,Chưa tìm,,,,,"đang dùng placeholder sfx_teapot_boil_ph (DEV-14): bọt sôi + tiếng xì tổng hợp, vòng lặp 1.95 s (trước: DEV-24, S4)"
@@ -103,20 +103,20 @@ A101,bgm_a2.ogg,bgm,Nhạc riêng A2,drone trầm,P1,,Chưa tìm,,,,,
 A102,bgm_a3.ogg,bgm,Nhạc riêng A3,drone trầm,P1,,Chưa tìm,,,,,
 A103,sfx_stagger_b.wav,result,"Địch bị Stagger: tiếng rên ngắn, biến thể b",,P0,AUD-03,Đã chỉnh,pixabay.com,Pixabay Content License,freesound_community,,male_hurt7 (Pixabay ID 48124); ~0.4 s; -21 LUFS
 A104,sfx_darts_return.wav,result,Perfect với Darts: ám khí vút bay ngược về tên ném,"nhỏ dần, cao độ tụt; ~0.33 s = 10 u ở 30 u/s; pan trượt về phía tên ném (code)",P0,AUD-03,Đã chỉnh,pixabay.com,Pixabay Content License,djartmusic,,"arrow-swish_03 (Pixabay ID 306040), lấy từ chỗ to nhất trở đi; kéo chậm 0.75→0.45; 340 ms; đỉnh -4 dBFS"
-A105,sfx_strike_connect.wav,result,Strike gây sát thương cho địch,Hở / Stagger / Counter; pan theo địch,P0,AUD-04,Chưa tìm,,,,,đang dùng placeholder sfx_strike_connect_ph
-A106,sfx_strike_guarded.wav,result,Strike bị địch đỡ (0 sát thương),ngoài cửa sổ; pan theo địch,P0,AUD-04,Chưa tìm,,,,,đang dùng placeholder sfx_strike_guarded_ph
+A105,sfx_strike_connect_a/b.wav,result,Strike gây sát thương cho địch,Hở / Stagger / Counter; pan theo địch,P0,AUD-04,Đã có file (chờ gắn),ElevenLabs Sound Effects,Điều khoản ElevenLabs (theo gói tài khoản),tạo bằng AI,,A105.mp3 0.02–0.50 s; b = a nâng cao độ 3%
+A106,sfx_strike_guarded_a/b.wav,result,Strike bị địch đỡ (0 sát thương),ngoài cửa sổ; pan theo địch,P0,AUD-04,Đã có file (chờ gắn),ElevenLabs Sound Effects,Điều khoản ElevenLabs (theo gói tài khoản),tạo bằng AI,,A106.mp3 0–0.60 s; b = a hạ cao độ 3%
 A107,sfx_player_tea_denied.wav,player,"Bấm Tea không hợp lệ: tiếng ""không"" (máu đầy, hết lượt, đang hồi, đang bận)","pan 0, ngắn, trầm, nhỏ; không che tell",P0,AUD-05,Chưa tìm,,,,,đang dùng placeholder sfx_player_tea_denied_ph (DEV-08)
 A108,sfx_prologue_bell.wav,prologue,Chuông báo động mở Prologue (nhịp 1),"có vị trí, không che tell",P0,AUD-05,Chưa tìm,,,,,đang dùng placeholder sfx_prologue_bell_ph (LD-01)
 A109,sfx_beam_crack.wav,prologue,"Gỗ cháy gãy trước khi xà rơi (nhịp 7, P7-01)",1 s trước xà rơi,P0,AUD-05,Chưa tìm,,,,,đang dùng placeholder sfx_beam_crack_ph (LD-01)
 A110,sfx_beam_fall.wav,prologue,Xà mái rơi trúng Disciple (nhịp 7),phát cùng tiếng trúng đòn + rung Hit,P0,AUD-05,Chưa tìm,,,,,đang dùng placeholder sfx_beam_fall_ph (LD-01)
-A111,sfx_prologue_flute.wav,prologue,"Tiếng sáo của The Sect Leader trong đêm (nhịp 8, P8-01)",báo trước sáo B3 (A073–A076),P0,AUD-04,Chưa tìm,,,,,đang dùng placeholder sfx_prologue_flute_ph (LD-01)
-A112,sfx_elder_fall.wav,prologue,Elder ngã sau nhát chém (nhịp 8),,P0,AUD-04,Chưa tìm,,,,,đang dùng placeholder sfx_elder_fall_ph (LD-01); nhát chém dùng lại sfx_whiff_a
-A113,sfx_saber_tell1_n2.wav,tell,"Saber Tell 1 cho combo 2 nhát: rút đao + 1 tiếng gõ lưỡi","xong trước Tell 2 nhát đầu (≤ 0.75 s); 2 tiếng gõ cách ~0.15 s",P0,AUD-04,Chưa tìm,,,,,"đang dùng placeholder sfx_saber_tell1_n2_ph (DEV-28): A001 + 1 tiếng gõ tổng hợp, 0.52 s"
-A114,sfx_saber_tell1_n3.wav,tell,"Saber Tell 1 cho combo 3 nhát: rút đao + 2 tiếng gõ lưỡi",xong trước Tell 2 nhát đầu (≤ 0.75 s),P0,AUD-04,Chưa tìm,,,,,"đang dùng placeholder sfx_saber_tell1_n3_ph (DEV-28): A001 + 2 tiếng gõ tổng hợp, 0.67 s"
-A115,sfx_spear_tell1_n1.wav,tell,"Spear Tell 1 cho 1 nhát đâm: xoay thương 1 vòng",xong trước Tell 2 nhát đầu (≤ 0.85 s),P0,AUD-04,Chưa tìm,,,,,"đang dùng placeholder sfx_spear_tell1_n1_ph (DEV-28): 1 vòng cắt từ A005, 0.14 s"
-A116,sfx_spear_tell1_n2.wav,tell,"Spear Tell 1 cho 2 nhát đâm: xoay thương 2 vòng",xong trước Tell 2 nhát đầu (≤ 0.85 s),P0,AUD-04,Chưa tìm,,,,,"đang dùng placeholder sfx_spear_tell1_n2_ph (DEV-28): 1 vòng cắt từ A005 lặp 2 lần cách 0.22 s, 0.36 s"
-A117,sfx_darts_tell1_n2.wav,tell,"Darts Tell 1 cho 2 lượt ném: leng keng 2 lần",xong trước Tell 2 lượt đầu (≤ 0.888 s),P0,AUD-04,Chưa tìm,,,,,"đang dùng placeholder sfx_darts_tell1_n2_ph (DEV-28): 0.2 s đầu của A010 lặp 2 lần cách 0.27 s, 0.48 s"
-A118,sfx_darts_tell1_n3.wav,tell,"Darts Tell 1 cho 3 lượt ném: leng keng 3 lần",xong trước Tell 2 lượt đầu (≤ 0.888 s),P0,AUD-04,Chưa tìm,,,,,"đang dùng placeholder sfx_darts_tell1_n3_ph (DEV-28): 0.2 s đầu của A010 lặp 3 lần cách 0.27 s, 0.75 s"
+A111,sfx_prologue_flute.wav,prologue,"Tiếng sáo của The Sect Leader trong đêm (nhịp 8, P8-01)",báo trước sáo B3 (A073–A076),P0,AUD-04,Đã có file (chờ gắn),ElevenLabs Sound Effects,Điều khoản ElevenLabs (theo gói tài khoản),tạo bằng AI,,"A111.mp3 nguyên 5 s, fade; đỉnh -4 dBFS"
+A112,sfx_elder_fall.wav,prologue,Elder ngã sau nhát chém (nhịp 8),,P0,AUD-04,Đã có file (chờ gắn),ElevenLabs Sound Effects,Điều khoản ElevenLabs (theo gói tài khoản),tạo bằng AI,,A112.mp3 0.80–1.95 s
+A113,sfx_saber_tell1_n2.wav,tell,Saber Tell 1 cho combo 2 nhát: rút đao + 1 tiếng gõ lưỡi,xong trước Tell 2 nhát đầu (≤ 0.75 s); 2 tiếng gõ cách ~0.15 s,P0,AUD-04,Đã có file (chờ gắn),ElevenLabs Sound Effects,Điều khoản ElevenLabs (theo gói tài khoản),tạo bằng AI,,A001 (rút đao) + 1 tiếng gõ lưỡi (A113.mp3 @1.07 s) ở 0.36 s; 0.48 s
+A114,sfx_saber_tell1_n3.wav,tell,Saber Tell 1 cho combo 3 nhát: rút đao + 2 tiếng gõ lưỡi,xong trước Tell 2 nhát đầu (≤ 0.75 s),P0,AUD-04,Đã có file (chờ gắn),ElevenLabs Sound Effects,Điều khoản ElevenLabs (theo gói tài khoản),tạo bằng AI,,"A001 + tiếng gõ ở 0.36 s và 0.51 s (lần 2 nâng cao độ 4%); 0.63 s. A114.mp3 quá nhỏ, dùng lại tiếng gõ của A113"
+A115,sfx_spear_tell1_n1.wav,tell,Spear Tell 1 cho 1 nhát đâm: xoay thương 1 vòng,xong trước Tell 2 nhát đầu (≤ 0.85 s),P0,AUD-04,Đã có file (chờ gắn),ElevenLabs Sound Effects,Điều khoản ElevenLabs (theo gói tài khoản),tạo bằng AI,,1 vòng xoay cắt từ A116.mp3 (0–0.36 s); 0.34 s
+A116,sfx_spear_tell1_n2.wav,tell,Spear Tell 1 cho 2 nhát đâm: xoay thương 2 vòng,xong trước Tell 2 nhát đầu (≤ 0.85 s),P0,AUD-04,Đã có file (chờ gắn),ElevenLabs Sound Effects,Điều khoản ElevenLabs (theo gói tài khoản),tạo bằng AI,,"2 vòng (A116.mp3) cách 0.24 s, vòng 2 nâng cao độ 4%; 0.57 s"
+A117,sfx_darts_tell1_n2.wav,tell,Darts Tell 1 cho 2 lượt ném: leng keng 2 lần,xong trước Tell 2 lượt đầu (≤ 0.888 s),P0,AUD-04,Đã có file (chờ gắn),ElevenLabs Sound Effects,Điều khoản ElevenLabs (theo gói tài khoản),tạo bằng AI,,2 lần lắc cắt từ A118.mp3 (0.44–0.66 s) cách 0.27 s; 0.48 s
+A118,sfx_darts_tell1_n3.wav,tell,Darts Tell 1 cho 3 lượt ném: leng keng 3 lần,xong trước Tell 2 lượt đầu (≤ 0.888 s),P0,AUD-04,Đã có file (chờ gắn),ElevenLabs Sound Effects,Điều khoản ElevenLabs (theo gói tài khoản),tạo bằng AI,,3 lần lắc cách 0.27 s; 0.76 s
 A119,sfx_dream_wake.wav,player,"Tỉnh lại ở Ash Shrine sau vòng lặp giấc mơ: chuông trầm ngắn",pan 0; lúc màn hình đen,P0,DEV-14,Chưa tìm,,,,,"đang dùng placeholder sfx_dream_wake_ph (DEV-14): sfx_prologue_bell_ph hạ cao độ (×0.62), 1.6 s"
 A120,sfx_shrine_touch.wav,ui,"Đi ngang qua Shrine lần đầu trong vòng: chuông nhỏ, Shrine sáng lên",pan 0,P0,DEV-14,Chưa tìm,,,,,"đang dùng placeholder sfx_shrine_touch_ph (DEV-14): chuông tổng hợp 880 Hz + họa âm, 0.9 s"
 A121,sfx_door_open.wav,ui,"Cửa đường tắt mở từ phía mở được (mở vĩnh viễn)",pan 0,P0,DEV-14,Chưa tìm,,,,,"đang dùng placeholder sfx_door_open_ph (DEV-14): tiếng cót két gỗ tổng hợp + tiếng đập nhẹ, 0.7 s"
