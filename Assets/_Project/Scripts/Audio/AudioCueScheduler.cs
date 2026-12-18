@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Sightless.Core;
 using Sightless.Core.Timing;
+using Sightless.Settings;
 using UnityEngine;
 using UnityEngine.Audio;
 
@@ -44,7 +45,7 @@ namespace Sightless.Audio
         [SerializeField, Min(1)] private int initialVoices = 8;
         [Tooltip("Hard cap. When all are busy the voice that finishes first is stolen (logged).")]
         [SerializeField, Min(1)] private int maxVoices = 24;
-        [Tooltip("Optional mixer group for every voice (mix priorities of GDD 3.4 come later).")]
+        [Tooltip("Mixer group for every voice. Empty = Combat (DEV-11).")]
         [OptionalReference]
         [SerializeField] private AudioMixerGroup output;
         [Tooltip("Warn when a cue is scheduled less than this far ahead (s): PlayScheduled needs a little headroom.")]
@@ -238,7 +239,7 @@ namespace Sightless.Audio
             source.playOnAwake = false;
             source.loop = false;
             source.spatialBlend = 0f; // 2D: direction comes from panStereo (tech doc §3)
-            source.outputAudioMixerGroup = output;
+            source.outputAudioMixerGroup = output != null ? output : AudioRoutes.Combat;
             var filter = go.AddComponent<AudioLowPassFilter>();
             filter.cutoffFrequency = UNFILTERED_HZ;
             var v = new Voice { Source = source, Filter = filter };

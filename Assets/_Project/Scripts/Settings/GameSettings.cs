@@ -14,6 +14,10 @@ namespace Sightless.Settings
     {
         private static GameSettings _shared;
 
+        // Play mode without a domain reload keeps statics: start each run from a fresh load of PlayerPrefs.
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatics() => _shared = null;
+
         private readonly ISettingsStorage _storage;
         private readonly SettingsData _data;
 

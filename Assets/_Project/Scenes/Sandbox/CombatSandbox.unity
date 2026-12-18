@@ -1394,7 +1394,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Sightless.Runtime::Sightless.Audio.AudioCueScheduler
   initialVoices: 8
   maxVoices: 24
-  output: {fileID: 0}
+  output: {fileID: 2893566585685313521, guid: 576f0117f71c2384d99bcba15d9fe792, type: 2}
   lateWarningSeconds: 0
 --- !u!114 &720664650
 MonoBehaviour:
@@ -3022,6 +3022,7 @@ MonoBehaviour:
   rooms: {fileID: 1890693310}
   gameCamera: {fileID: 2102293482}
   respawnOverride: {fileID: 0}
+  dreamLoop: {fileID: 0}
   body: {fileID: 1309793535}
   deadTint: {r: 0.25, g: 0.25, b: 0.3, a: 1}
   appearingBlinkHz: 8
@@ -3297,6 +3298,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Sightless.Runtime::Sightless.CameraRig.CameraRoom
   size: {x: 25, y: 13}
+  targetOffsetY: 0
+  offsetOnlyBelow: 0
+  offsetBelowY: 0
 --- !u!1 &1516082123
 GameObject:
   m_ObjectHideFlags: 0
@@ -4625,6 +4629,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Sightless.Runtime::Sightless.CameraRig.CameraRoom
   size: {x: 29, y: 13}
+  targetOffsetY: 0
+  offsetOnlyBelow: 0
+  offsetBelowY: 0
 --- !u!114 &1814128455
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4809,7 +4816,7 @@ MonoBehaviour:
   config: {fileID: 11400000, guid: a534dda0dd55e2143923c6115869297b, type: 2}
   voices: 3
   priority: 200
-  output: {fileID: 0}
+  output: {fileID: 430327599472398627, guid: 576f0117f71c2384d99bcba15d9fe792, type: 2}
 --- !u!114 &1860249121
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5408,6 +5415,7 @@ MonoBehaviour:
   rooms:
   - {fileID: 1445484159}
   - {fileID: 1814128454}
+  roomBlendSeconds: 0
   shakeIntensity: 1
 --- !u!114 &2102293483
 MonoBehaviour:

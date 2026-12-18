@@ -517,7 +517,7 @@ MonoBehaviour:
   config: {fileID: 11400000, guid: a534dda0dd55e2143923c6115869297b, type: 2}
   voices: 3
   priority: 200
-  output: {fileID: 0}
+  output: {fileID: 430327599472398627, guid: 576f0117f71c2384d99bcba15d9fe792, type: 2}
 --- !u!4 &107494969
 Transform:
   m_ObjectHideFlags: 0
@@ -11408,7 +11408,7 @@ AudioSource:
   m_GameObject: {fileID: 797501621}
   m_Enabled: 1
   serializedVersion: 4
-  OutputAudioMixerGroup: {fileID: 0}
+  OutputAudioMixerGroup: {fileID: 2893566585685313521, guid: 576f0117f71c2384d99bcba15d9fe792, type: 2}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 0}
   m_PlayOnAwake: 0
@@ -11728,7 +11728,7 @@ AudioSource:
   m_GameObject: {fileID: 872062723}
   m_Enabled: 1
   serializedVersion: 4
-  OutputAudioMixerGroup: {fileID: 0}
+  OutputAudioMixerGroup: {fileID: 6662538322633007577, guid: 576f0117f71c2384d99bcba15d9fe792, type: 2}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 8300000, guid: 6758846bfe86484e84def65edc0dc61d, type: 3}
   m_PlayOnAwake: 1
@@ -12088,7 +12088,7 @@ AudioSource:
   m_GameObject: {fileID: 956193896}
   m_Enabled: 1
   serializedVersion: 4
-  OutputAudioMixerGroup: {fileID: 0}
+  OutputAudioMixerGroup: {fileID: 6662538322633007577, guid: 576f0117f71c2384d99bcba15d9fe792, type: 2}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 8300000, guid: 6758846bfe86484e84def65edc0dc61d, type: 3}
   m_PlayOnAwake: 1
@@ -12217,7 +12217,7 @@ AudioSource:
   m_GameObject: {fileID: 972404570}
   m_Enabled: 1
   serializedVersion: 4
-  OutputAudioMixerGroup: {fileID: 0}
+  OutputAudioMixerGroup: {fileID: 6662538322633007577, guid: 576f0117f71c2384d99bcba15d9fe792, type: 2}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 8300000, guid: 6758846bfe86484e84def65edc0dc61d, type: 3}
   m_PlayOnAwake: 1
@@ -12346,7 +12346,7 @@ AudioSource:
   m_GameObject: {fileID: 1019379871}
   m_Enabled: 1
   serializedVersion: 4
-  OutputAudioMixerGroup: {fileID: 0}
+  OutputAudioMixerGroup: {fileID: 2893566585685313521, guid: 576f0117f71c2384d99bcba15d9fe792, type: 2}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 0}
   m_PlayOnAwake: 0
@@ -13969,7 +13969,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Sightless.Runtime::Sightless.Audio.AudioCueScheduler
   initialVoices: 8
   maxVoices: 24
-  output: {fileID: 0}
+  output: {fileID: 2893566585685313521, guid: 576f0117f71c2384d99bcba15d9fe792, type: 2}
   lateWarningSeconds: 0
 --- !u!114 &1364954981
 MonoBehaviour:
@@ -14991,7 +14991,7 @@ AudioSource:
   m_GameObject: {fileID: 1540763220}
   m_Enabled: 1
   serializedVersion: 4
-  OutputAudioMixerGroup: {fileID: 0}
+  OutputAudioMixerGroup: {fileID: 6662538322633007577, guid: 576f0117f71c2384d99bcba15d9fe792, type: 2}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 8300000, guid: 6758846bfe86484e84def65edc0dc61d, type: 3}
   m_PlayOnAwake: 1
@@ -16452,6 +16452,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Sightless.Runtime::Sightless.CameraRig.CameraRoom
   size: {x: 173, y: 18}
+  targetOffsetY: 0
+  offsetOnlyBelow: 0
+  offsetBelowY: 0
 --- !u!1 &1809433608
 GameObject:
   m_ObjectHideFlags: 0
@@ -16819,6 +16822,7 @@ MonoBehaviour:
   player: {fileID: 1917450468}
   rooms:
   - {fileID: 1775600902}
+  roomBlendSeconds: 0
   shakeIntensity: 1
 --- !u!114 &1864796847
 MonoBehaviour:
@@ -17260,6 +17264,7 @@ MonoBehaviour:
   rooms: {fileID: 1391960760}
   gameCamera: {fileID: 1864796846}
   respawnOverride: {fileID: 797501623}
+  dreamLoop: {fileID: 0}
   body: {fileID: 1917450465}
   deadTint: {r: 0.25, g: 0.25, b: 0.3, a: 1}
   appearingBlinkHz: 8

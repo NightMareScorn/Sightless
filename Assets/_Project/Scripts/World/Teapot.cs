@@ -1,6 +1,7 @@
 using Sightless.Audio;
 using Sightless.Core;
 using Sightless.Player;
+using Sightless.Settings;
 using UnityEngine;
 
 namespace Sightless.World
@@ -72,6 +73,7 @@ namespace Sightless.World
                 boil = gameObject.AddComponent<AudioSource>();
                 boil.playOnAwake = false;
             }
+            if (boil.outputAudioMixerGroup == null) boil.outputAudioMixerGroup = AudioRoutes.Combat;
             boil.clip = sounds != null ? sounds.TeapotBoilClip : null;
             boil.loop = true;
             boil.spatialBlend = 0f;
