@@ -14,7 +14,8 @@ namespace Sightless.EditorTools
     /// Sheets are sliced into uniform cells chosen by the file prefix:
     /// <c>chr_</c>/<c>enm_</c> 64 px and <c>boss_</c> 96 px with pivot Bottom, <c>tile_</c> 32 px with
     /// pivot Center. <c>prop_</c>/<c>vfx_</c> sheets (ART-05) are cut into 32 px wide frames as tall as the image, pivot
-    /// Center except <c>vfx_fire_loop</c> (Bottom, so the flame sits on the ground). A texture that is exactly one cell, or
+    /// Center except <c>vfx_fire_loop</c> (Bottom, so the flame sits on the ground) and <c>vfx_slash_*</c> (ART-14: 48 x 64
+    /// frames, pivot Left Center). A texture that is exactly one cell, or
     /// whose width is not a whole number of cells (prop_beam_burnt.png, 95x12), stays Single (e.g. the approved
     /// chr_disciple_idle.png and the DEV-02 tile_greybox.png), so existing references keep working.
     /// Slicing uses the Sprite Editor data provider API (<c>TextureImporter.spritesheet</c> is
@@ -60,12 +61,14 @@ namespace Sightless.EditorTools
             new SheetRule("tile_", 32, SpriteAlignment.Center),
             // First match wins, so the specific file comes before its prefix.
             new SheetRule("vfx_fire_loop", 32, 0, SpriteAlignment.BottomCenter),
+            // ART-14: the Strike slash is one reach box (1.5 x 2 u) per frame, pivot on the player's side of it.
+            new SheetRule("vfx_slash_", 48, 64, SpriteAlignment.LeftCenter),
             new SheetRule("vfx_", 32, 0, SpriteAlignment.Center),
             new SheetRule("prop_", 32, 0, SpriteAlignment.Center),
         };
 
         /// <summary>Bump when the rules change so Unity reimports the affected textures.</summary>
-        public override uint GetVersion() => 3;
+        public override uint GetVersion() => 4;
 
         private void OnPreprocessTexture()
         {
@@ -130,7 +133,8 @@ namespace Sightless.EditorTools
 
             int cols = width / cellW, rows = height / cellH;
             bool changed = false;
-            Vector2 pivot = alignment == SpriteAlignment.BottomCenter ? new Vector2(0.5f, 0f) : new Vector2(0.5f, 0.5f);
+            Vector2 pivot = alignment == SpriteAlignment.BottomCenter ? new Vector2(0.5f, 0f)
+                : alignment == SpriteAlignment.LeftCenter ? new Vector2(0f, 0.5f) : new Vector2(0.5f, 0.5f);
             var rects = new List<SpriteRect>(cols * rows);
             for (int row = 0; row < rows; row++)
             for (int col = 0; col < cols; col++)
