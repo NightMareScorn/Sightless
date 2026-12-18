@@ -39,14 +39,18 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 7fdb8a3306c5a2d4a9d868e00f80cb9d, type: 3}
   - {fileID: 8300000, guid: 98a5bb59f1139214188bed65b559b31d, type: 3}
   earlyWhiffClip: {fileID: 8300000, guid: 3c648e11edf647e28cf864886f5f37ba, type: 3}
-  hitTakenClip: {fileID: 8300000, guid: 9ef8508d7e3b2cc4d9be17b2aa3e2c79, type: 3}
+  hitTakenClips:
+  - {fileID: 8300000, guid: 96f8a125e74dbc741a4950a7f0e90074, type: 3}
+  - {fileID: 8300000, guid: 2335cad5b2ccba646be242d77b2ad369, type: 3}
   staggerClips:
   - {fileID: 8300000, guid: 03cc55d36b8646cb9c343e5c7ed20d00, type: 3}
   - {fileID: 8300000, guid: 81b3e31e7c7545f9ac6df1399c5862a8, type: 3}
   strikeConnectClips:
-  - {fileID: 8300000, guid: bb4c779500604f54a3cbadf56047aeab, type: 3}
+  - {fileID: 8300000, guid: 670b90ce1baf77b41b77093022dcfebe, type: 3}
+  - {fileID: 8300000, guid: 036f2c8369aa27146952d987ee6d3974, type: 3}
   strikeGuardedClips:
-  - {fileID: 8300000, guid: 85f15f53b67841209c28f3cd3ab4c3aa, type: 3}
+  - {fileID: 8300000, guid: 8e97cf848c995e7459892bcefd762cc6, type: 3}
+  - {fileID: 8300000, guid: c54cb0ac2e3e9d04bbe7efd13d9bc35d, type: 3}
   strikeConnectVolumeDb: -2
   strikeGuardedVolumeDb: 0
   perfectVolumeDb: -4
@@ -56,6 +60,10 @@ MonoBehaviour:
   hitTakenVolumeDb: 0
   staggerVolumeDb: -4
   resultPanTowardAttack: 0.3
+  muffleSeconds: 0.3
+  muffleDropSeconds: 0.03
+  muffleReleaseSeconds: 0.1
+  muffleCutoffHz: 700
   streakSemitoneStep: 1
   streakResetSeconds: 1
   streakMaxSteps: 4

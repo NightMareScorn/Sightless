@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 869bebbc93c7653418462cf4a9b9ee84, type: 3}
+  m_Name: EnemyPresenceConfig
+  m_EditorClassIdentifier: Sightless.Runtime::Sightless.Audio.EnemyPresenceConfig
+  stoneSteps:
+  - {fileID: 8300000, guid: bca844657028f4743b30315bdcd435b7, type: 3}
+  - {fileID: 8300000, guid: c14a3e1d0cd9399478cf25aa6b45bb8c, type: 3}
+  - {fileID: 8300000, guid: fe635053aa97cfe40b6a521176ecf88d, type: 3}
+  - {fileID: 8300000, guid: 28c51bde2619ef34aaa47b7e5bc53cd1, type: 3}
+  woodSteps:
+  - {fileID: 8300000, guid: 71a3376b0c0965f4e905be587a400abd, type: 3}
+  - {fileID: 8300000, guid: d354da6ca48f12940a2f020c37d68d95, type: 3}
+  - {fileID: 8300000, guid: 19a3f20d97a3ce14e839947d8814e023, type: 3}
+  - {fileID: 8300000, guid: e7d3210ca1745da47ad51affb4e1fc30, type: 3}
+  breaths:
+  - {fileID: 8300000, guid: 403bc1cb070ea4b4dbabe3d527c8a443, type: 3}
+  - {fileID: 8300000, guid: d3faf62c2069a3443adaa04f52da4019, type: 3}
+  armors:
+  - {fileID: 8300000, guid: 15eb002204b0977469a057fff12eeb4c, type: 3}
+  - {fileID: 8300000, guid: 1b1810a850a5c36458c21ea4377ad7db, type: 3}
+  stepVolumeDb: -10
+  breathVolumeDb: -12
+  armorVolumeDb: -12
+  stepDistance: 0.9
+  walkHoldSeconds: 0.15
+  walkMinStep: 0.01
+  walkMaxStep: 1
+  idleMinSeconds: 1.5
+  idleMaxSeconds: 3
+  audibleDistance: 14
+  fadeStartDistance: 12
+  pitchVariation: 0.04
+  silentTailSeconds: 0.5

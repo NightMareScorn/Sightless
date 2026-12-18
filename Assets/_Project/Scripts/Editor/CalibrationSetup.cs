@@ -7,13 +7,14 @@ using UnityEngine.SceneManagement;
 namespace Sightless.EditorTools
 {
     /// <summary>
-    /// Sets up the calibration assets (DEV-11): the five placeholder sounds are imported as uncompressed PCM that is preloaded (a tick
+    /// Sets up the calibration assets (DEV-11): the five sounds (UI move and confirm are placeholders; the bell, tick and count-in are the real clips) are imported as uncompressed PCM that is preloaded (a tick
     /// must start on time), the <see cref="MenuSoundsConfig"/> in Resources points at them, and the Bootstrap scene has its
     /// <see cref="BootstrapLoader"/>. Safe to run again. Batchmode: <c>-executeMethod Sightless.EditorTools.CalibrationSetup.Run</c>.
     /// </summary>
     public static class CalibrationSetup
     {
         private const string SFX = "Assets/_Project/Audio/SFX/_placeholder/";
+        private const string REAL_SFX = "Assets/_Project/Audio/SFX/";
         private const string CONFIG_PATH = "Assets/_Project/Resources/SightlessMenuSounds.asset";
         private const string BOOTSTRAP = "Assets/_Project/Scenes/Bootstrap.unity";
 
@@ -23,9 +24,9 @@ namespace Sightless.EditorTools
         {
             var move = Sound("sfx_ui_move_ph");
             var confirm = Sound("sfx_ui_confirm_ph");
-            var bell = Sound("sfx_calib_bell_ph");
-            var tick = Sound("sfx_calib_tick_ph");
-            var countIn = Sound("sfx_calib_countin_ph");
+            var bell = Sound("sfx_calib_bell", REAL_SFX);
+            var tick = Sound("sfx_calib_tick", REAL_SFX);
+            var countIn = Sound("sfx_calib_countin", REAL_SFX);
 
             var config = AssetDatabase.LoadAssetAtPath<MenuSoundsConfig>(CONFIG_PATH);
             if (config == null)
@@ -49,9 +50,9 @@ namespace Sightless.EditorTools
             Debug.Log("[CalibrationSetup] sounds, config and Bootstrap loader ready.");
         }
 
-        private static AudioClip Sound(string name)
+        private static AudioClip Sound(string name, string dir = SFX)
         {
-            string path = SFX + name + ".wav";
+            string path = dir + name + ".wav";
             var importer = (AudioImporter)AssetImporter.GetAtPath(path);
             if (importer == null) throw new System.InvalidOperationException("Missing " + path);
             AudioImporterSampleSettings s = importer.defaultSampleSettings;

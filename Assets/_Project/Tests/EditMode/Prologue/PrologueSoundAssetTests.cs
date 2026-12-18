@@ -15,11 +15,11 @@ namespace Sightless.Tests.Prologue
         private const string TRACKER = "docs/audio/sfx-tracker.csv";
         private const float MAX_SECONDS = 3f;
 
+        private const string REAL_DIR = "Assets/_Project/Audio/SFX/";
+
         [TestCase("sfx_prologue_bell_ph")]
         [TestCase("sfx_beam_crack_ph")]
         [TestCase("sfx_beam_fall_ph")]
-        [TestCase("sfx_prologue_flute_ph")]
-        [TestCase("sfx_elder_fall_ph")]
         public void Placeholder_IsAShortMonoClip(string name)
         {
             var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(DIR + name + ".wav");
@@ -33,8 +33,8 @@ namespace Sightless.Tests.Prologue
         [TestCase("A108", "sfx_prologue_bell_ph")]
         [TestCase("A109", "sfx_beam_crack_ph")]
         [TestCase("A110", "sfx_beam_fall_ph")]
-        [TestCase("A111", "sfx_prologue_flute_ph")]
-        [TestCase("A112", "sfx_elder_fall_ph")]
+        [TestCase("A111", "sfx_prologue_flute")] // AUD-04: the real clips
+        [TestCase("A112", "sfx_elder_fall")]
         public void Tracker_HasARowNamingThePlaceholder(string id, string placeholder)
         {
             string[] lines = File.ReadAllLines(Path.Combine(Directory.GetCurrentDirectory(), TRACKER));

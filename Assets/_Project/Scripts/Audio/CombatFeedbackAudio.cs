@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Sightless.Combat;
+using Sightless.Settings;
 using UnityEngine;
 
 namespace Sightless.Audio
@@ -21,7 +22,8 @@ namespace Sightless.Audio
     /// The swing (whiff) of the press is unchanged.
     /// Listens to <see cref="CombatDirector.Judged"/>, <see cref="CombatDirector.PlayerHit"/>,
     /// <see cref="CombatDirector.EnemyStaggered"/> and <see cref="CombatDirector.StrikeLanded"/>.
-    /// Not implemented yet (needs the mixer, GDD 3.5): "all other sounds muffled for 0.3 s" on Hit.
+    /// A Hit that hurts also muffles every other sound for 0.3 s (GDD 3.5, <see cref="HitMuffleEnvelope"/>): the cutoff of
+    /// the low-pass of Music, Ambience, TextSounds and Effects is driven here; Tells (and so the hit sound) is never filtered.
     /// </summary>
     public sealed class CombatFeedbackAudio : MonoBehaviour
     {
@@ -37,6 +39,9 @@ namespace Sightless.Audio
         private int _lastOwnResult = -1;
         private int _lastStrikeConnect = -1;
         private int _lastStrikeGuarded = -1;
+        private int _lastHit = -1;
+        private HitMuffleEnvelope _muffle;
+        private bool _muffleOpen = true;
 
         private void OnEnable()
         {
@@ -49,6 +54,8 @@ namespace Sightless.Audio
 
         private void OnDisable()
         {
+            _muffle?.Clear();
+            ApplyMuffle(22000f);
             if (combat == null) return;
             combat.Judged -= OnJudged;
             combat.PlayerHit -= OnPlayerHit;
@@ -135,7 +142,40 @@ namespace Sightless.Audio
             CombatAudioConfig cfg = combat.AudioConfig;
             AudioCueScheduler scheduler = combat.Scheduler;
             if (cfg == null || scheduler == null) return;
-            scheduler.PlayNow(cfg.HitTakenClip, new CueMix(SidePan(cfg, r), cfg.HitTakenVolumeDb));
+            scheduler.PlayNow(VariantPicker.Pick(cfg.HitTakenClips, ref _lastHit, Random.value),
+                new CueMix(SidePan(cfg, r), cfg.HitTakenVolumeDb), CueRoute.Tells); // never muffled by itself
+            _muffle ??= new HitMuffleEnvelope(cfg.Muffle);
+            _muffle.Settings = cfg.Muffle;
+            _muffle.Trigger(combat.Clock.Now);
+            Muffle();
+        }
+
+        private void Update()
+        {
+            if (_muffle != null && combat != null && combat.Clock != null) Muffle();
+        }
+
+        /// <summary>Sets the cutoff of the muffled groups for this frame; open again (once) when the envelope is over.</summary>
+        private void Muffle()
+        {
+            double now = combat.Clock.Now;
+            if (_muffle.IsActive(now))
+            {
+                _muffleOpen = false;
+                ApplyMuffle(_muffle.CutoffAt(now));
+            }
+            else if (!_muffleOpen)
+            {
+                _muffleOpen = true;
+                ApplyMuffle(_muffle.Settings.OpenHz);
+            }
+        }
+
+        private static void ApplyMuffle(float cutoffHz)
+        {
+            SightlessMixerConfig config = AudioRoutes.Config;
+            if (config == null || config.Mixer == null) return;
+            foreach (string parameter in MixerParameters.MuffleCutoffs) config.Mixer.SetFloat(parameter, cutoffHz);
         }
 
         private void OnJudged(JudgementRecord r)

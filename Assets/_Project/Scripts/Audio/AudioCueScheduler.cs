@@ -26,6 +26,18 @@ namespace Sightless.Audio
     }
 
     /// <summary>
+    /// Which mixer group a cue goes through (AUD-04). The hit muffle low-passes <see cref="Effects"/> (and Music, Ambience and
+    /// TextSounds) but never <see cref="Tells"/>, so the next attack tell and the hit sound stay clear.
+    /// </summary>
+    public enum CueRoute
+    {
+        /// <summary>Everything in Combat that is muffled by a hit: presence, results, player and world cues.</summary>
+        Effects = 0,
+        /// <summary>Attack tells and the hit sound: never muffled.</summary>
+        Tells = 1,
+    }
+
+    /// <summary>
     /// Plays cues at exact times on the dsp timeline with <see cref="AudioSource.PlayScheduled"/>
     /// (tech doc §2.1, §2.2 "AudioCueScheduler", §3 "3.4 Mix": every tell is PlayScheduled on dspTime).
     /// Owns a pool of 2D voices (spatialBlend = 0) with panStereo and an AudioLowPassFilter (tech doc §3
@@ -45,9 +57,6 @@ namespace Sightless.Audio
         [SerializeField, Min(1)] private int initialVoices = 8;
         [Tooltip("Hard cap. When all are busy the voice that finishes first is stolen (logged).")]
         [SerializeField, Min(1)] private int maxVoices = 24;
-        [Tooltip("Mixer group for every voice. Empty = Combat (DEV-11).")]
-        [OptionalReference]
-        [SerializeField] private AudioMixerGroup output;
         [Tooltip("Warn when a cue is scheduled less than this far ahead (s): PlayScheduled needs a little headroom.")]
         [SerializeField, Min(0f)] private float lateWarningSeconds = 0.0f;
 
@@ -59,6 +68,7 @@ namespace Sightless.Audio
             public double StartTime;
             public double EndTime;
             public bool Deferred; // stopped by a pause before it started; re-scheduled on resume
+            public CueRoute Route = (CueRoute)(-1); // the group the source is set to now
         }
 
         private readonly List<Voice> _voices = new List<Voice>();
@@ -129,8 +139,10 @@ namespace Sightless.Audio
         /// <summary>
         /// Schedules <paramref name="clip"/> to start exactly at <paramref name="startTime"/> (game clock = dsp time).
         /// Returns an invalid handle if the clip is null.
+        /// A scheduled cue is a tell by default (<see cref="CueRoute.Tells"/>); pass <see cref="CueRoute.Effects"/> for another
+        /// timed sound (the heartbeat).
         /// </summary>
-        public ScheduledCue Schedule(AudioClip clip, double startTime, in CueMix mix)
+        public ScheduledCue Schedule(AudioClip clip, double startTime, in CueMix mix, CueRoute route = CueRoute.Tells)
         {
             if (clip == null) return default;
             double now = Clock.Now;
@@ -138,7 +150,7 @@ namespace Sightless.Audio
                 Debug.LogWarning($"[AudioCueScheduler] '{clip.name}' scheduled {(now - startTime) * 1000.0:0} ms late; it plays as soon as possible.", this);
 
             Voice v = AcquireVoice(now);
-            Apply(v, clip, mix);
+            Apply(v, clip, mix, route);
             if (clip.loadState != AudioDataLoadState.Loaded) clip.LoadAudioData();
             v.Source.PlayScheduled(Clock.ToDspTime(startTime));
 
@@ -152,12 +164,12 @@ namespace Sightless.Audio
         /// Plays a reactive cue immediately (result sounds of GDD 3.5). Not for tells: tells are always
         /// scheduled ahead with <see cref="Schedule"/>.
         /// </summary>
-        public ScheduledCue PlayNow(AudioClip clip, in CueMix mix)
+        public ScheduledCue PlayNow(AudioClip clip, in CueMix mix, CueRoute route = CueRoute.Effects)
         {
             if (clip == null) return default;
             double now = Clock.Now;
             Voice v = AcquireVoice(now);
-            Apply(v, clip, mix);
+            Apply(v, clip, mix, route);
             v.Source.Play();
             v.CueId = _nextId++;
             v.StartTime = now;
@@ -170,14 +182,14 @@ namespace Sightless.Audio
         /// sound (the ring and the sparks of a Perfect, GDD 3.5). Returns an invalid handle if the
         /// clip is null.
         /// </summary>
-        public ScheduledCue PlayAfter(AudioClip clip, double delaySeconds, in CueMix mix)
+        public ScheduledCue PlayAfter(AudioClip clip, double delaySeconds, in CueMix mix, CueRoute route = CueRoute.Effects)
         {
             if (clip == null) return default;
-            if (delaySeconds <= 0.0) return PlayNow(clip, mix);
+            if (delaySeconds <= 0.0) return PlayNow(clip, mix, route);
             double now = Clock.Now;
             double start = now + delaySeconds;
             Voice v = AcquireVoice(now);
-            Apply(v, clip, mix);
+            Apply(v, clip, mix, route);
             if (clip.loadState != AudioDataLoadState.Loaded) clip.LoadAudioData();
             v.Source.PlayScheduled(Clock.ToDspTime(start));
             v.CueId = _nextId++;
@@ -280,10 +292,10 @@ namespace Sightless.Audio
             source.playOnAwake = false;
             source.loop = false;
             source.spatialBlend = 0f; // 2D: direction comes from panStereo (tech doc §3)
-            source.outputAudioMixerGroup = output != null ? output : AudioRoutes.Combat;
+            source.outputAudioMixerGroup = GroupOf(CueRoute.Effects);
             var filter = go.AddComponent<AudioLowPassFilter>();
             filter.cutoffFrequency = UNFILTERED_HZ;
-            var v = new Voice { Source = source, Filter = filter };
+            var v = new Voice { Source = source, Filter = filter, Route = CueRoute.Effects };
             _voices.Add(v);
             return v;
         }
@@ -295,10 +307,18 @@ namespace Sightless.Audio
         private static float SourcePan(float pan) =>
             PanSwap.Apply(Mathf.Clamp(pan, -1f, 1f), GameSettings.Shared.SwapChannels);
 
-        private static void Apply(Voice v, AudioClip clip, in CueMix mix)
+        /// <summary>The mixer group of <paramref name="route"/>: Tells, or Effects (null without a mixer config).</summary>
+        private static AudioMixerGroup GroupOf(CueRoute route) => route == CueRoute.Tells ? AudioRoutes.Tells : AudioRoutes.Effects;
+
+        private static void Apply(Voice v, AudioClip clip, in CueMix mix, CueRoute route)
         {
             v.Deferred = false;
             v.Source.Stop();
+            if (v.Route != route)
+            {
+                v.Route = route;
+                v.Source.outputAudioMixerGroup = GroupOf(route);
+            }
             v.Source.clip = clip;
             v.Source.panStereo = SourcePan(mix.Pan);
             v.Source.volume = Mathf.Clamp01(CueSpatializer.DbToLinear(mix.VolumeDb));

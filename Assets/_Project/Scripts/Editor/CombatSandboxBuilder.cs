@@ -101,7 +101,7 @@ namespace Sightless.EditorTools
 
             AttackDefinition attack = GetOrCreate<AttackDefinition>(ATTACK_PATH);
             FillClips(attack, "tell1Clips", "sfx_saber_tell1_a.wav", "sfx_saber_tell1_b.wav");
-            FillTell1ByHits(attack, (2, "sfx_saber_tell1_n2_ph.wav"), (3, "sfx_saber_tell1_n3_ph.wav"));
+            FillTell1ByHits(attack, (2, "sfx_saber_tell1_n2.wav"), (3, "sfx_saber_tell1_n3.wav"));
             FillClips(attack, "tell2Clips", "sfx_saber_tell2_a.wav", "sfx_saber_tell2_b.wav");
 
             EnemyRhythm rhythm = GetOrCreate<EnemyRhythm>(RHYTHM_PATH);
@@ -115,10 +115,10 @@ namespace Sightless.EditorTools
             FillClips(audio, "partialClips", "sfx_partial_a.wav", "sfx_partial_b.wav");
             FillClips(audio, "whiffClips", "sfx_whiff_a.wav", "sfx_whiff_b.wav");
             FillClip(audio, "earlyWhiffClip", $"{PLACEHOLDER_DIR}/sfx_sword_whiff_early_ph.wav");
-            FillClip(audio, "hitTakenClip", $"{PLACEHOLDER_DIR}/sfx_hit_taken_ph.wav");
+            FillClips(audio, "hitTakenClips", "sfx_hit_a.wav", "sfx_hit_b.wav");
             FillClips(audio, "staggerClips", "sfx_stagger_a.wav", "sfx_stagger_b.wav");
-            FillClips(audio, "strikeConnectClips", "_placeholder/sfx_strike_connect_ph.wav");
-            FillClips(audio, "strikeGuardedClips", "_placeholder/sfx_strike_guarded_ph.wav");
+            FillClips(audio, "strikeConnectClips", "sfx_strike_connect_a.wav", "sfx_strike_connect_b.wav");
+            FillClips(audio, "strikeGuardedClips", "sfx_strike_guarded_a.wav", "sfx_strike_guarded_b.wav");
 
             EnemyCombatProfile saberProfile = GetOrCreateProfile(SABER_PROFILE_PATH, SABER_HEALTH);
             StrikeConfig strikeConfig = GetOrCreate<StrikeConfig>(STRIKE_CONFIG_PATH);
@@ -137,7 +137,7 @@ namespace Sightless.EditorTools
             AttackDefinition spear = GetOrCreateAttack(SPEAR_ATTACK_PATH, "Spear", CombatResponse.Parry,
                 SPEAR_TELL2_OFFSET, 0.03f, requiresFacing: true);
             FillClips(spear, "tell1Clips", "sfx_spear_tell1_a.wav", "sfx_spear_tell1_b.wav");
-            FillTell1ByHits(spear, (1, "sfx_spear_tell1_n1_ph.wav"), (2, "sfx_spear_tell1_n2_ph.wav"));
+            FillTell1ByHits(spear, (1, "sfx_spear_tell1_n1.wav"), (2, "sfx_spear_tell1_n2.wav"));
             FillClips(spear, "tell2Clips", "sfx_spear_tell2_a.wav", "sfx_spear_tell2_b.wav");
             EnemyRhythm spearRhythm = GetOrCreateRhythm(SPEAR_RHYTHM_PATH, ENEMY_INTERVAL, 1, 2, 0.6f);
             EnemyCombatProfile spearProfile = GetOrCreateProfile(SPEAR_PROFILE_PATH, SPEAR_HEALTH);
@@ -146,7 +146,7 @@ namespace Sightless.EditorTools
             AttackDefinition darts = GetOrCreateAttack(DARTS_ATTACK_PATH, "Darts", CombatResponse.Parry,
                 DARTS_TELL2_OFFSET, 0f, requiresFacing: true);
             FillClips(darts, "tell1Clips", "sfx_darts_tell1.wav");
-            FillTell1ByHits(darts, (2, "sfx_darts_tell1_n2_ph.wav"), (3, "sfx_darts_tell1_n3_ph.wav"));
+            FillTell1ByHits(darts, (2, "sfx_darts_tell1_n2.wav"), (3, "sfx_darts_tell1_n3.wav"));
             FillClips(darts, "tell2Clips", "sfx_darts_tell2.wav");
             FillClips(darts, "perfectResultClips", "sfx_darts_cut_b.wav");
             FillClips(darts, "partialResultClips", "sfx_darts_cut_a.wav");
@@ -1046,7 +1046,7 @@ namespace Sightless.EditorTools
             if (list.arraySize > 0) return;
             foreach ((int hits, string file) in entries)
             {
-                AudioClip clip = LoadClip($"{PLACEHOLDER_DIR}/{file}");
+                AudioClip clip = LoadClip($"{SFX_DIR}/{file}");
                 if (clip == null) continue;
                 list.InsertArrayElementAtIndex(list.arraySize);
                 SerializedProperty e = list.GetArrayElementAtIndex(list.arraySize - 1);

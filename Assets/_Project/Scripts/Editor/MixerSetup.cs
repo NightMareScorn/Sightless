@@ -13,11 +13,15 @@ using UnityEngine.SceneManagement;
 namespace Sightless.EditorTools
 {
     /// <summary>
-    /// Makes the game's mixer (DEV-11): <c>Audio/SightlessMixer.mixer</c> with Master and the groups Music, Ambience, TextSounds
-    /// and Combat under it, each with its volume exposed as <c>MusicVol</c> and so on, the config asset the game finds it
-    /// by, and the group of every AudioSource, <see cref="AudioCueScheduler"/> and <see cref="TextBlipPlayer"/> already in a
-    /// scene or prefab (loops named <c>amb_*</c> to Ambience, every other source to Combat). Safe to run again: it keeps what
-    /// exists and only fills what is empty. Batchmode: <c>-executeMethod Sightless.EditorTools.MixerSetup.Run</c>.
+    /// Makes the game's mixer (DEV-11, AUD-04): <c>Audio/SightlessMixer.mixer</c> with Master and the groups Music, Ambience,
+    /// TextSounds and Combat under it, each with its volume exposed as <c>MusicVol</c> and so on; Combat has two children,
+    /// <c>Tells</c> (attack tells and the hit sound, never filtered) and <c>Effects</c> (every other combat sound); Music,
+    /// Ambience, TextSounds and Effects each have a low-pass (Lowpass Simple at 22 kHz) with its cutoff exposed as
+    /// <c>MusicLowpass</c>, <c>AmbienceLowpass</c>, <c>TextSoundsLowpass</c> and <c>EffectsLowpass</c>, which the hit muffle drives
+    /// (GDD 3.5). Also the config asset the game finds it by, and the group of every AudioSource and
+    /// <see cref="TextBlipPlayer"/> already in a scene or prefab (loops named <c>amb_*</c> to Ambience, every other source to
+    /// Effects; a source on plain Combat is moved to Effects). Safe to run again: it keeps what exists and only fills what is
+    /// missing. Batchmode: <c>-executeMethod Sightless.EditorTools.MixerSetup.Run</c>.
     /// </summary>
     public static class MixerSetup
     {
@@ -29,6 +33,7 @@ namespace Sightless.EditorTools
         public static void Run()
         {
             AudioMixer mixer = EnsureMixer();
+            EnsureStructure(mixer);
             SightlessMixerConfig config = EnsureConfig(mixer);
             int n = RouteAssets(config);
             AssetDatabase.SaveAssets();
@@ -47,6 +52,17 @@ namespace Sightless.EditorTools
             MethodInfo m = t.GetMethod(method, ANY);
             if (m == null) throw new MissingMethodException(t.FullName, method);
             return m.Invoke(target is Type ? null : target, args);
+        }
+
+        /// <summary>A field or a property of an Editor-internal object.</summary>
+        private static object Member(object target, string name)
+        {
+            Type t = target.GetType();
+            FieldInfo f = t.GetField(name, ANY);
+            if (f != null) return f.GetValue(target);
+            PropertyInfo p = t.GetProperty(name, ANY);
+            if (p == null) throw new MissingMemberException(t.FullName, name);
+            return p.GetValue(target);
         }
 
         private static AudioMixer EnsureMixer()
@@ -82,6 +98,74 @@ namespace Sightless.EditorTools
             return AssetDatabase.LoadAssetAtPath<AudioMixer>(MIXER_PATH);
         }
 
+        private const string LOWPASS_EFFECT = "Lowpass Simple";
+        private const string CUTOFF = "Cutoff freq";
+
+        /// <summary>Combat's children Tells and Effects, and the exposed low-pass of the groups a hit muffles (AUD-04).</summary>
+        private static void EnsureStructure(AudioMixer mixer)
+        {
+            Type controllerType = EditorType("AudioMixerController");
+            Type effectType = EditorType("AudioMixerEffectController");
+            object controller = mixer;
+            var groups = new Dictionary<string, object>();
+            foreach (object g in (System.Collections.IEnumerable)Call(controller, "GetAllAudioGroupsSlow"))
+                groups[((UnityEngine.Object)g).name] = g;
+
+            foreach (string child in new[] { "Tells", "Effects" })
+            {
+                if (groups.ContainsKey(child)) continue;
+                object group = Call(controller, "CreateNewGroup", child, true);
+                Call(controller, "AddChildToParent", group, groups["Combat"]);
+                groups[child] = group;
+            }
+
+            PropertyInfo prop = controllerType.GetProperty("exposedParameters", ANY);
+            Type itemType = prop.PropertyType.GetElementType();
+            var exposed = new List<object>();
+            foreach (object item in (Array)prop.GetValue(controller)) exposed.Add(item);
+            bool changed = false;
+
+            foreach ((string groupName, string parameter) in new[]
+                     { ("Music", "MusicLowpass"), ("Ambience", "AmbienceLowpass"), ("TextSounds", "TextSoundsLowpass"), ("Effects", "EffectsLowpass") })
+            {
+                object group = groups[groupName];
+                object effect = null;
+                foreach (object e in (Array)Member(group, "effects"))
+                    if ((string)Member(e, "effectName") == LOWPASS_EFFECT) effect = e;
+                if (effect == null)
+                {
+                    effect = Activator.CreateInstance(effectType, LOWPASS_EFFECT);
+                    Call(effect, "PreallocateGUIDs");
+                    Call(controller, "AddNewSubAsset", effect, false);
+                    int count = ((Array)Member(group, "effects")).Length;
+                    Call(group, "InsertEffect", effect, count);
+                    changed = true;
+                }
+                object guid = Call(effect, "GetGUIDForParameter", CUTOFF);
+                bool has = false;
+                foreach (object item in exposed)
+                    if ((string)itemType.GetField("name", ANY).GetValue(item) == parameter) has = true;
+                if (!has)
+                {
+                    object item = Activator.CreateInstance(itemType);
+                    itemType.GetField("guid", ANY).SetValue(item, guid);
+                    itemType.GetField("name", ANY).SetValue(item, parameter);
+                    exposed.Add(item);
+                    changed = true;
+                }
+                // The cutoff starts wide open in every snapshot (a new Lowpass Simple defaults to 5 kHz).
+                foreach (object snapshot in (Array)Member(controller, "snapshots"))
+                    Call(effect, "SetValueForParameter", controller, snapshot, CUTOFF, 22000f);
+            }
+
+            Array array = Array.CreateInstance(itemType, exposed.Count);
+            for (int i = 0; i < exposed.Count; i++) array.SetValue(exposed[i], i);
+            prop.SetValue(controller, array);
+            EditorUtility.SetDirty((UnityEngine.Object)controller);
+            AssetDatabase.SaveAssets();
+            if (changed) AssetDatabase.ImportAsset(MIXER_PATH);
+        }
+
         private static SightlessMixerConfig EnsureConfig(AudioMixer mixer)
         {
             var config = AssetDatabase.LoadAssetAtPath<SightlessMixerConfig>(CONFIG_PATH);
@@ -93,6 +177,7 @@ namespace Sightless.EditorTools
             }
             config.Set(mixer, Find(mixer, "Master"), Find(mixer, "Master/Music"), Find(mixer, "Master/Ambience"),
                 Find(mixer, "Master/TextSounds"), Find(mixer, "Master/Combat"));
+            config.SetCombatChildren(Find(mixer, "Master/Combat/Tells"), Find(mixer, "Master/Combat/Effects"));
             EditorUtility.SetDirty(config);
             return config;
         }
@@ -137,14 +222,13 @@ namespace Sightless.EditorTools
             {
                 foreach (AudioSource s in root.GetComponentsInChildren<AudioSource>(true))
                 {
-                    if (s.outputAudioMixerGroup != null) continue;
+                    // Not on plain Combat any more: its volume bar stays, but a sound must sit in Tells or Effects (AUD-04).
+                    if (s.outputAudioMixerGroup != null && s.outputAudioMixerGroup != config.Group(VolumeGroup.Combat)) continue;
                     bool ambience = s.clip != null && s.clip.name.StartsWith("amb_");
-                    s.outputAudioMixerGroup = config.Group(ambience ? VolumeGroup.Ambience : VolumeGroup.Combat);
+                    s.outputAudioMixerGroup = ambience ? config.Group(VolumeGroup.Ambience) : config.Effects;
                     EditorUtility.SetDirty(s);
                     changed++;
                 }
-                foreach (AudioCueScheduler s in root.GetComponentsInChildren<AudioCueScheduler>(true))
-                    changed += Assign(s, "output", config.Group(VolumeGroup.Combat));
                 foreach (TextBlipPlayer s in root.GetComponentsInChildren<TextBlipPlayer>(true))
                     changed += Assign(s, "output", config.Group(VolumeGroup.TextSounds));
             }

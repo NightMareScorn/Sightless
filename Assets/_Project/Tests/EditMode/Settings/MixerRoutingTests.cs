@@ -59,7 +59,7 @@ namespace Sightless.Tests.Settings
         }
 
         [Test]
-        public void SchedulerVoices_GoToCombat()
+        public void SchedulerVoices_GoToEffects_AndTellsToTells()
         {
             var go = new GameObject("scheduler");
             try
@@ -69,7 +69,16 @@ namespace Sightless.Tests.Settings
                 scheduler.PlayNow(clip, CueMix.Center);
                 AudioSource[] voices = go.GetComponentsInChildren<AudioSource>();
                 Assert.IsNotEmpty(voices);
-                Assert.That(voices.All(v => v.outputAudioMixerGroup == AudioRoutes.Combat));
+                Assert.That(voices.All(v => v.outputAudioMixerGroup == AudioRoutes.Effects));
+                Assert.AreEqual("Effects", AudioRoutes.Effects.name);
+                Assert.AreEqual("Tells", AudioRoutes.Tells.name);
+
+                scheduler.PlayNow(clip, CueMix.Center, CueRoute.Tells);
+                scheduler.PlayNow(clip, CueMix.Center, CueRoute.Tells);
+                voices = go.GetComponentsInChildren<AudioSource>();
+                Assert.AreEqual(2, voices.Count(v => v.outputAudioMixerGroup == AudioRoutes.Tells), "a tell takes a voice and routes it to Tells");
+                scheduler.PlayNow(clip, CueMix.Center);
+                Assert.AreEqual(2, voices.Count(v => v.outputAudioMixerGroup == AudioRoutes.Tells), "a later effect does not change a busy tell");
                 Object.DestroyImmediate(clip);
             }
             finally { Object.DestroyImmediate(go); }
@@ -111,10 +120,9 @@ namespace Sightless.Tests.Settings
                 {
                     Assert.IsNotNull(s.outputAudioMixerGroup, $"{path}: {s.name} plays outside the mixer");
                     bool ambience = s.clip != null && s.clip.name.StartsWith("amb_");
-                    Assert.AreEqual(ambience ? "Ambience" : "Combat", s.outputAudioMixerGroup.name, $"{path}: {s.name}");
+                    // AUD-04: loops in Ambience, every other source in Effects (the hit muffles it); only tells skip the muffle.
+                    Assert.AreEqual(ambience ? "Ambience" : "Effects", s.outputAudioMixerGroup.name, $"{path}: {s.name}");
                 }
-                foreach (AudioCueScheduler s in scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<AudioCueScheduler>(true)))
-                    Assert.IsNotNull(new UnityEditor.SerializedObject(s).FindProperty("output").objectReferenceValue, $"{path}: scheduler output");
                 foreach (TextBlipPlayer s in scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<TextBlipPlayer>(true)))
                     Assert.IsNotNull(new UnityEditor.SerializedObject(s).FindProperty("output").objectReferenceValue, $"{path}: blip output");
             }

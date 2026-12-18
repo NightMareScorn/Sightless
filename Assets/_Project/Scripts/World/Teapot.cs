@@ -73,7 +73,7 @@ namespace Sightless.World
                 boil = gameObject.AddComponent<AudioSource>();
                 boil.playOnAwake = false;
             }
-            if (boil.outputAudioMixerGroup == null) boil.outputAudioMixerGroup = AudioRoutes.Combat;
+            if (boil.outputAudioMixerGroup == null) boil.outputAudioMixerGroup = AudioRoutes.Effects;
             boil.clip = sounds != null ? sounds.TeapotBoilClip : null;
             boil.loop = true;
             boil.spatialBlend = 0f;

@@ -481,15 +481,15 @@ namespace Sightless.Tests.Calibration
         // ---------- assets ----------
 
         [Test]
-        public void MenuSounds_HaveAllFivePlaceholders()
+        public void MenuSounds_HaveAllFiveSounds_TheCalibrationOnesReal()
         {
             MenuSoundsConfig c = MenuSoundsConfig.Load();
             Assert.IsNotNull(c, "Resources/SightlessMenuSounds.asset");
             Assert.AreEqual("sfx_ui_move_ph", c.UiMove.name);
             Assert.AreEqual("sfx_ui_confirm_ph", c.UiConfirm.name);
-            Assert.AreEqual("sfx_calib_bell_ph", c.CalibBell.name);
-            Assert.AreEqual("sfx_calib_tick_ph", c.CalibTick.name);
-            Assert.AreEqual("sfx_calib_countin_ph", c.CalibCountIn.name);
+            Assert.AreEqual("sfx_calib_bell", c.CalibBell.name);
+            Assert.AreEqual("sfx_calib_tick", c.CalibTick.name);
+            Assert.AreEqual("sfx_calib_countin", c.CalibCountIn.name);
         }
 
         [Test]

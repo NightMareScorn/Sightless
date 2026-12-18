@@ -35,8 +35,8 @@ namespace Sightless.Audio
         [Tooltip("Early press while an attack is coming (Whiff that carries an attack): a short (~80 ms) tick, " +
                  "so it does not mask Tell 2. Falls back to the whiff clip when empty.")]
         [SerializeField] private AudioClip earlyWhiffClip;
-        [Tooltip("Hit taken: flesh + low boom.")]
-        [SerializeField] private AudioClip hitTakenClip;
+        [Tooltip("Hit taken: flesh + low boom (tracker: sfx_hit_a / b). One variant is picked per hit, never the same twice in a row.")]
+        [SerializeField] private AudioClip[] hitTakenClips = Array.Empty<AudioClip>();
         [Tooltip("An enemy's Stagger starts: its own stagger, panned to the enemy (GDD 3.5). No \"boong\". " +
                  "One variant is picked per Stagger, never the same twice in a row.")]
         [SerializeField] private AudioClip[] staggerClips = Array.Empty<AudioClip>();
@@ -68,6 +68,16 @@ namespace Sightless.Audio
                  "Not in the GDD: 0 = always centred. The whiff is always centred (player sound).")]
         [SerializeField, Range(0f, 1f)] private float resultPanTowardAttack = 0.3f;
 
+        [Header("Hit muffle (GDD 3.5)")]
+        [Tooltip("A hit that hurts low-passes every sound but the attack tells and the hit sound for this long (s).")]
+        [SerializeField, Range(0.05f, 1f)] private float muffleSeconds = 0.3f;
+        [Tooltip("The cutoff falls to its muffled value in this time (s).")]
+        [SerializeField, Range(0f, 0.2f)] private float muffleDropSeconds = 0.03f;
+        [Tooltip("The cutoff returns to open over the last this much of the muffle (s).")]
+        [SerializeField, Range(0f, 0.5f)] private float muffleReleaseSeconds = 0.1f;
+        [Tooltip("Muffled cutoff (Hz).")]
+        [SerializeField, Range(200f, 5000f)] private float muffleCutoffHz = 700f;
+
         [Header("Perfect streak (GDD 3.5)")]
         [Tooltip("Each consecutive Perfect is pitched up this many semitones. GDD 3.5: half a step (1 semitone).")]
         [SerializeField, Range(0f, 2f)] private float streakSemitoneStep = 1f;
@@ -97,8 +107,8 @@ namespace Sightless.Audio
         /// <summary>Early-whiff clip, or the first whiff variant when none is assigned.</summary>
         public AudioClip EarlyWhiffClip =>
             earlyWhiffClip != null ? earlyWhiffClip : (whiffClips.Length > 0 ? whiffClips[0] : null);
-        /// <summary>Hit-taken clip.</summary>
-        public AudioClip HitTakenClip => hitTakenClip;
+        /// <summary>Hit-taken variants.</summary>
+        public IReadOnlyList<AudioClip> HitTakenClips => hitTakenClips;
         /// <summary>Strike-landed variants (A105).</summary>
         public IReadOnlyList<AudioClip> StrikeConnectClips => strikeConnectClips;
         /// <summary>Strike-guarded variants (A106).</summary>
@@ -121,6 +131,12 @@ namespace Sightless.Audio
         public float EarlyWhiffVolumeDb => earlyWhiffVolumeDb;
         /// <summary>Hit-taken volume (dB).</summary>
         public float HitTakenVolumeDb => hitTakenVolumeDb;
+        /// <summary>The hit muffle of GDD 3.5 from these values.</summary>
+        public HitMuffleSettings Muffle => new HitMuffleSettings
+        {
+            TotalSeconds = muffleSeconds, DropSeconds = muffleDropSeconds, ReleaseSeconds = Mathf.Min(muffleReleaseSeconds, muffleSeconds),
+            MuffledHz = muffleCutoffHz, OpenHz = 22000f,
+        };
         /// <summary>Fraction of the attack pan used for result sounds.</summary>
         public float ResultPanTowardAttack => resultPanTowardAttack;
         /// <summary>Semitones per streak step.</summary>
