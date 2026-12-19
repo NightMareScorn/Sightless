@@ -16,6 +16,22 @@ namespace Sightless.Enemies
         Death = 7,
     }
 
+    /// <summary>Animator states of the Gatekeeper boss (ART-09). The value is the controller's <c>State</c> parameter.</summary>
+    public enum GatekeeperAnim
+    {
+        Idle = 0,
+        Walk = 1,
+        Backstep = 2,
+        Block = 3,
+        Tell = 4,
+        Slash = 5,
+        Thrust = 6,
+        Heavy = 7,
+        Darts = 8,
+        Stagger = 9,
+        Death = 10,
+    }
+
     /// <summary>
     /// When one attack is drawn (game clock, seconds): the wind-up from its combo's Tell 1 (<see cref="TellStart"/>), the
     /// attack strip's first frame (<see cref="AttackStart"/>: T, or its Tell 2 for a thrown attack) and T itself.
