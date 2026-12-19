@@ -93,6 +93,7 @@ namespace Sightless.Enemies
         private readonly List<PlannedAttack> _planned = new List<PlannedAttack>();
         private readonly Dictionary<IncomingAttack, float> _aimX = new Dictionary<IncomingAttack, float>();
         private readonly Dictionary<IncomingAttack, int> _attackFacing = new Dictionary<IncomingAttack, int>();
+        private readonly Dictionary<IncomingAttack, AttackDefinition> _attackDefs = new Dictionary<IncomingAttack, AttackDefinition>();
         private BoxCollider2D _playerBox;
         private ComboPlanner _planner;
         private EnemyHealth _health;
@@ -124,6 +125,9 @@ namespace Sightless.Enemies
 
         /// <summary>The attack this enemy uses.</summary>
         public AttackDefinition Attack => attack;
+
+        /// <inheritdoc />
+        public virtual AttackDefinition AttackOf(IncomingAttack a) => attack;
         /// <summary>Health and damage windows.</summary>
         public EnemyCombatProfile Profile => profile;
         /// <summary>When this enemy attacks and how many hits each combo has (DEV-28).</summary>
@@ -287,10 +291,11 @@ namespace Sightless.Enemies
         /// <inheritdoc />
         public virtual ReachReport ReachAt(IncomingAttack a, float playerX)
         {
-            if (combat == null || combat.Player == null) return new ReachReport(0f, attack.ReachUnits, false, true);
+            if (combat == null || combat.Player == null) return new ReachReport(0f, DefinitionOf(a).ReachUnits, false, true);
             int facing = a != null && _attackFacing.TryGetValue(a, out int f) ? f : (playerX < transform.position.x ? -1 : 1);
             float aimX = a != null && _aimX.TryGetValue(a, out float x) ? x : playerX;
-            return AttackReach.Report(attack.ReachShape, attack.ReachUnits, transform.position.x, facing,
+            AttackDefinition def = DefinitionOf(a);
+            return AttackReach.Report(def.ReachShape, def.ReachUnits, transform.position.x, facing,
                 bodyHalfWidth, aimX, playerX, PlayerHalfWidth);
         }
 
@@ -464,8 +469,19 @@ namespace Sightless.Enemies
             // After a player respawn no new Tell 1 for a while (DEV-08 spec D): not even planned until it could be in time.
             if (!combat.MayPlanCombo(now, rhythm.ScheduleAheadSeconds)) return;
 
-            // Own rhythm, or attack turns (GDD 5.6, U1): with 2+ enemies the turns decide who attacks next.
             _planned.Clear();
+            if (PlansItself)
+            {
+                // A boss that decides by itself when its next combo starts (DEV-15): no rhythm, no attack turns.
+                if (PlanCombo(now, _planned))
+                    foreach (PlannedAttack p in _planned)
+                    {
+                        PlanAttack(p);
+                        if (p.ActiveTime > _lastPlannedActiveTime) _lastPlannedActiveTime = p.ActiveTime;
+                    }
+                return;
+            }
+            // Own rhythm, or attack turns (GDD 5.6, U1): with 2+ enemies the turns decide who attacks next.
             // In reach (DEV-25 D, E), and the AI is after the player (a patrolling enemy never attacks).
             bool withinRange = PlayerInStartRange && (_gate == null || _gate.MayStartAttack);
             EnemyTurnStep step = EnemyTurns.Step(combat.AttackTurns, this, _planner, now, rhythm.ScheduleAheadSeconds,
@@ -603,15 +619,43 @@ namespace Sightless.Enemies
         /// </summary>
         private void CaptureAimPoints(double now)
         {
-            if (attack.ReachShape != AttackReachShape.AroundAimPoint) return;
             for (int i = 0; i < _live.Count; i++)
             {
                 IncomingAttack a = _live.AttackAt(i);
-                if (!_aimX.ContainsKey(a)
-                    && now >= AttackReach.AimTime(a.ActiveTime, a.LeadTime, a.HitIndex, rhythm.HitGapSeconds))
-                    _aimX[a] = PlayerCenterX;
+                if (DefinitionOf(a).ReachShape != AttackReachShape.AroundAimPoint) continue;
+                if (!_aimX.ContainsKey(a) && now >= AimTimeOf(a)) _aimX[a] = PlayerCenterX;
             }
         }
+
+        /// <summary>
+        /// True for an enemy that decides by itself when a combo starts (the Gatekeeper, DEV-15): <see cref="Update"/> then asks
+        /// <see cref="PlanCombo"/> instead of the rhythm and the attack turns. Default: false.
+        /// </summary>
+        protected virtual bool PlansItself => false;
+
+        /// <summary>
+        /// Called every frame the enemy may start a combo (<see cref="PlansItself"/>): add the hits of a combo to
+        /// <paramref name="output"/> (Tell 1 no earlier than <see cref="RhythmEnemy.ScheduleAheadSeconds"/> from now) and return
+        /// true, or return false.
+        /// </summary>
+        protected virtual bool PlanCombo(double now, List<PlannedAttack> output) => false;
+
+        /// <summary>The attack definition of one planned hit: its reach, Tell 2 clips, damage and response. Default: the enemy's own.</summary>
+        protected virtual AttackDefinition AttackFor(in PlannedAttack p) => attack;
+
+        /// <summary>
+        /// When a thrown attack takes its aim (game clock): the first hit at its Tell 1, a later one when the hit before it
+        /// lands (DEV-28 Q3), unless an enemy with its own gaps says otherwise.
+        /// </summary>
+        protected virtual double AimTimeOf(IncomingAttack a) =>
+            AttackReach.AimTime(a.ActiveTime, a.LeadTime, a.HitIndex, rhythm.HitGapSeconds);
+
+        /// <summary>The definition an attack registered by this enemy uses (its own when it mixes hits).</summary>
+        protected AttackDefinition DefinitionOf(IncomingAttack a) =>
+            a != null && _attackDefs.TryGetValue(a, out AttackDefinition d) ? d : attack;
+
+        /// <summary>How far ahead of its Tell 1 a combo is planned (s).</summary>
+        protected float ScheduleAheadSeconds => rhythm != null ? rhythm.ScheduleAheadSeconds : 0.1f;
 
         /// <summary>The placeholder body renderer (may be null).</summary>
         protected SpriteRenderer Body => body;
@@ -622,6 +666,7 @@ namespace Sightless.Enemies
             Vector2 offset = player != null ? (Vector2)(transform.position - player.position) : Vector2.right;
             CombatSide side = CombatSides.FromOffset(offset.x);
             float lead = LeadTimeSeconds;
+            AttackDefinition atk = AttackFor(p);
 
             AudioCueScheduler scheduler = combat.Scheduler;
             var cues = new AttackCues { IsLastHit = p.IsLastHit };
@@ -631,37 +676,40 @@ namespace Sightless.Enemies
                     cues.Tell1 = scheduler.Schedule(
                         VariantPicker.Pick(attack.Tell1ClipsFor(p.ComboHits), ref _lastTell1, (float)_rng.NextDouble()),
                         p.ActiveTime - lead, TellMix(offset));
-                cues.Tell2 = scheduler.Schedule(VariantPicker.Pick(attack.Tell2Clips, ref _lastTell2, (float)_rng.NextDouble()),
-                    p.ActiveTime - attack.Tell2OffsetSeconds, TellMix(offset));
+                cues.Tell2 = scheduler.Schedule(VariantPicker.Pick(atk.Tell2Clips, ref _lastTell2, (float)_rng.NextDouble()),
+                    p.ActiveTime - atk.Tell2OffsetSeconds, TellMix(offset, atk));
             }
             if (p.PlaysTell1)
             {
                 double tell1Start = cues.Tell1.IsValid ? cues.Tell1.StartTime : p.ActiveTime - lead;
-                cues.Tell1Key = _tell1s.Add(tell1Start, new Tell1Info(this, attack.ToSpec(), side, tell1Start));
+                cues.Tell1Key = _tell1s.Add(tell1Start, new Tell1Info(this, atk.ToSpec(), side, tell1Start));
             }
             if (p.Index == 0) // DEV-28: the eye says when the combo starts, only on its first hit
             {
                 double glint = p.ActiveTime - GlintLeadSeconds;
                 cues.GlintKey = _glints.Add(glint,
-                    new AttackGlintInfo(this, attack.ToSpec(), side, glint, p.ActiveTime, p.IsLastHit));
+                    new AttackGlintInfo(this, atk.ToSpec(), side, glint, p.ActiveTime, p.IsLastHit));
             }
             int facing = -(int)side; // toward the player, fixed for this attack
             IncomingAttack registered = null;
-            registered = combat.Resolver.RegisterAttack(attack.ToSpec(), side, p.ActiveTime, p.LeadFromTell1, this,
+            registered = combat.Resolver.RegisterAttack(atk.ToSpec(), side, p.ActiveTime, p.LeadFromTell1, this,
                 () => IsInReachAt(registered, PlayerCenterX), p.ComboHits, p.Index);
             _attackFacing[registered] = facing;
+            _attackDefs[registered] = atk;
             _live.Add(registered, cues);
         }
 
         /// <summary>Pan, distance and pitch of one tell from an enemy at <paramref name="offset"/> from the player (GDD 3.3).</summary>
-        private CueMix TellMix(Vector2 offset)
+        private CueMix TellMix(Vector2 offset) => TellMix(offset, attack);
+
+        private CueMix TellMix(Vector2 offset, AttackDefinition atk)
         {
             CombatAudioConfig cfg = combat.AudioConfig;
             SpatialAudioSettings spatial = cfg != null ? cfg.Spatial : SpatialAudioSettings.GddDefault;
             float dx = cfg != null && cfg.SwapStereo ? -offset.x : offset.x;
             int sideSign = (int)CombatSides.FromOffset(offset.x) * (cfg != null && cfg.SwapStereo ? -1 : 1);
-            return CueSpatializer.ForEnemy(dx, offset.magnitude, sideSign, spatial, attack.TellVolumeDb,
-                AttackDefinition.RandomPitch(attack.PitchVariation, _rng), attack.MinTellLowPassHz);
+            return CueSpatializer.ForEnemy(dx, offset.magnitude, sideSign, spatial, atk.TellVolumeDb,
+                atk.BasePitch * AttackDefinition.RandomPitch(atk.PitchVariation, _rng), atk.MinTellLowPassHz);
         }
 
         private void OnJudged(JudgementRecord r)
@@ -679,6 +727,7 @@ namespace Sightless.Enemies
             {
                 _aimX.Remove(r.Attack);
                 _attackFacing.Remove(r.Attack);
+                _attackDefs.Remove(r.Attack);
             }
 
             switch (r.Result)
@@ -771,6 +820,7 @@ namespace Sightless.Enemies
             AnnounceGlints(Now);
             _aimX.Clear();
             _attackFacing.Clear();
+            _attackDefs.Clear();
             _lastPlannedActiveTime = double.NegativeInfinity; // nothing of it lands any more
             return _live.CancelAll((a, cues) =>
             {

@@ -19,7 +19,7 @@ namespace Sightless.Enemies
     /// playing are left to finish (Q10).</item>
     /// </list>
     /// </summary>
-    public sealed class DartThrower : RhythmEnemy
+    public class DartThrower : RhythmEnemy
     {
         [Tooltip("The darts in flight (ART-05: vfx_dart_flight, drawn pointing right; flipped when they fly left). Optional.")]
         [OptionalReference]
@@ -87,8 +87,22 @@ namespace Sightless.Enemies
             BuildFlight();
         }
 
+        /// <summary>
+        /// True when a Perfect on <paramref name="attack"/> sends the darts back. Default: always. The Gatekeeper (DEV-15)
+        /// mixes darts with blades in one combo and reflects only the darts.
+        /// </summary>
+        protected virtual bool ReflectsPerfectOn(IncomingAttack attack) => true;
+
+        /// <summary>True when <paramref name="attack"/> is drawn as a thrown volley (the Gatekeeper: its Darts hits only).</summary>
+        protected virtual bool IsThrownAttack(IncomingAttack attack) => true;
+
         protected override void OnPerfect(in JudgementRecord r, bool isLastHit)
         {
+            if (!ReflectsPerfectOn(r.Attack))
+            {
+                base.OnPerfect(r, isLastHit);
+                return;
+            }
             // The volley of this throw is sent back; the rest of the combo still comes (DEV-28). The Stagger, on the last
             // throw only, waits for the darts.
             HideThrownDarts(); // the reflected darts take over
@@ -155,7 +169,7 @@ namespace Sightless.Enemies
             for (int i = 0; i < LiveAttackCount; i++)
             {
                 IncomingAttack a = LiveAttackAt(i);
-                if (!_throws.Contains(a)) _throws.Add(a);
+                if (IsThrownAttack(a) && !_throws.Contains(a)) _throws.Add(a);
             }
             double offset = Attack != null ? Attack.Tell2OffsetSeconds : 0.0;
             bool shown = false;
@@ -199,7 +213,9 @@ namespace Sightless.Enemies
             int damage = Profile.ReflectedDarts.Damage;
             Debug.Log($"[DartThrower] {name}: reflected darts hit for {damage}" + (a.LastThrow ? " (last throw)." : "."), this);
             TakeDirectDamage(damage);
-            if (a.LastThrow && IsAlive) BeginStagger(a.Time, isLastHit: true);
+            // The last throw staggers; an earlier one (a boss's flinch, DEV-15) is handled by the profile: an ordinary
+            // enemy only blocks it.
+            if (IsAlive) BeginStagger(a.Time, a.LastThrow);
         }
 
         private ScheduledCue ScheduleReturnSound(DartReturnFlight flight, Vector2 from)

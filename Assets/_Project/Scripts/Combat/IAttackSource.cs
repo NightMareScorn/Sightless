@@ -10,6 +10,12 @@ namespace Sightless.Combat
         AttackDefinition Attack { get; }
 
         /// <summary>
+        /// The asset of one attack this source registered, for a source that mixes attacks in one combo (the Gatekeeper,
+        /// DEV-15). Default: <see cref="Attack"/>. <paramref name="attack"/> may be null (a Whiff).
+        /// </summary>
+        AttackDefinition AttackOf(IncomingAttack attack) => Attack;
+
+        /// <summary>
         /// Would <paramref name="attack"/> reach a player whose body centre is at <paramref name="playerX"/>? Used to
         /// judge a press at once with a position other than the current one (the Dodge: where the roll will be at T,
         /// DEV-07 T7).

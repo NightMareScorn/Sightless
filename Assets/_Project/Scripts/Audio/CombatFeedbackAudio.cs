@@ -186,7 +186,7 @@ namespace Sightless.Audio
 
             float sidePan = SidePan(cfg, r);
 
-            AttackDefinition attack = (r.Source as IAttackSource)?.Attack;
+            AttackDefinition attack = (r.Source as IAttackSource)?.AttackOf(r.Attack);
             IReadOnlyList<AudioClip> own = AttackDefinition.OwnResultClips(attack, r.Result);
             if (own != null)
             {

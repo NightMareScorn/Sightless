@@ -20,11 +20,17 @@ namespace Sightless.Enemies
         public readonly double LeadFromTell1;
         /// <summary>Number of hits of the combo this hit belongs to (DEV-28: Tell 1 tells it).</summary>
         public readonly int ComboHits;
+        /// <summary>
+        /// What kind of hit this is for an enemy that mixes attacks in one combo (DEV-15: the Gatekeeper's
+        /// <see cref="GatekeeperHit"/>); 0 for everyone else.
+        /// </summary>
+        public readonly int Kind;
 
         /// <summary>Creates a planned attack.</summary>
         public PlannedAttack(double activeTime, int index, bool isLastHit, bool playsTell1, double leadFromTell1,
-            int comboHits = 1)
+            int comboHits = 1, int kind = 0)
         {
+            Kind = kind;
             ActiveTime = activeTime;
             Index = index;
             IsLastHit = isLastHit;
