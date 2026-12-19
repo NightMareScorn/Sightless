@@ -68,6 +68,37 @@ namespace Sightless.Tests.World
                 new[] { true, true });
         }
 
+        private const string GK = "Assets/_Project/Art/Bosses/Gatekeeper";
+        private static readonly int[] GATEKEEPER_FRAMES = { 4, 4, 1, 1, 2, 3, 3, 2, 3, 3, 4 };
+
+        [Test]
+        public void GatekeeperController_HasEveryStateWithItsFrames()
+        {
+            var loops = new bool[GATEKEEPER_FRAMES.Length];
+            loops[(int)GatekeeperAnim.Idle] = true;
+            loops[(int)GatekeeperAnim.Walk] = true;
+            AssertController($"{GK}/Gatekeeper.controller", Enum.GetNames(typeof(GatekeeperAnim)), GATEKEEPER_FRAMES, loops);
+        }
+
+        [Test]
+        public void GatekeeperSheets_SliceInto96PxFramesWithBottomCenterPivot()
+        {
+            string[] names = Enum.GetNames(typeof(GatekeeperAnim));
+            for (int i = 0; i < names.Length; i++)
+            {
+                string path = $"{GK}/boss_gatekeeper_{names[i].ToLowerInvariant()}.png";
+                Sprite[] sprites = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Sprite>().ToArray();
+                Assert.AreEqual(GATEKEEPER_FRAMES[i], sprites.Length, $"{path}: slice count");
+                foreach (Sprite s in sprites)
+                {
+                    Assert.AreEqual(96f, s.rect.width, $"{s.name}: width");
+                    Assert.AreEqual(96f, s.rect.height, $"{s.name}: height");
+                    Assert.AreEqual(0.5f, s.pivot.x / s.rect.width, 1e-4f, $"{s.name}: pivot x");
+                    Assert.AreEqual(0f, s.pivot.y, 1e-4f, $"{s.name}: pivot y (bottom)");
+                }
+            }
+        }
+
         [TestCase("Saber"), TestCase("Spear"), TestCase("Dart")]
         public void EnemyController_HasEveryStateWithItsFrames(string name)
         {
