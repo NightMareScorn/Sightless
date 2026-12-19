@@ -53,7 +53,9 @@ namespace Sightless.Tests.Area1
         [Test]
         public void TwentyEnemies_EachWithTheLeadOfItsRoom_AndAUniqueName()
         {
-            RhythmEnemy[] enemies = All<RhythmEnemy>();
+            RhythmEnemy[] all = All<RhythmEnemy>();
+            Assert.AreEqual(1, all.OfType<Gatekeeper>().Count(), "DEV-15: the boss, in R18");
+            RhythmEnemy[] enemies = all.Where(e => !(e is Gatekeeper)).ToArray();
 
             Assert.AreEqual(7, enemies.OfType<SaberBandit>().Count());
             Assert.AreEqual(7, enemies.OfType<Spearman>().Count());
@@ -79,7 +81,7 @@ namespace Sightless.Tests.Area1
         [Test]
         public void SabersAndSpearmen_PatrolAroundTheirStart_DartThrowersStandAndNeedALineOfSight()
         {
-            foreach (RhythmEnemy e in All<RhythmEnemy>())
+            foreach (RhythmEnemy e in All<RhythmEnemy>().Where(x => !(x is Gatekeeper)))
             {
                 EnemyAi ai = e.GetComponent<EnemyAi>();
                 Assert.AreEqual(e is DartThrower, ai == null, e.name);
@@ -96,9 +98,10 @@ namespace Sightless.Tests.Area1
         {
             Room[] rooms = All<RoomTracker>().Single().Rooms.ToArray();
 
-            Assert.AreEqual(Area1Data.ROOMS.Length, rooms.Length);
+            Assert.AreEqual(Area1Data.ROOMS.Length + 1, rooms.Length, "the table's rooms and R18 (DEV-15)");
             float[] areas = rooms.Select(r => r.Bounds.width * r.Bounds.height).ToArray();
             CollectionAssert.IsOrdered(areas);
+            Assert.IsTrue(RoomOf("R18").IsBossRoom);
             foreach (Area1Room r in Area1Data.ROOMS)
             {
                 Rect b = RoomOf(r.Id).Bounds;
@@ -169,8 +172,9 @@ namespace Sightless.Tests.Area1
             Assert.AreEqual(Rect.MinMaxRect(195f, 4f, 241f, 19f), arena.Arena);
             Assert.AreEqual(3, ((Room)Field(arena, "room").objectReferenceValue).Enemies.Count);
             SerializedProperty list = Field(All<DreamLoop>().Single(), "resettables");
-            Assert.AreEqual(1, list.arraySize);
+            Assert.AreEqual(2, list.arraySize, "the arena and the Gatekeeper encounter (DEV-15)");
             Assert.AreSame(arena, list.GetArrayElementAtIndex(0).objectReferenceValue);
+            Assert.IsInstanceOf<GatekeeperEncounter>(list.GetArrayElementAtIndex(1).objectReferenceValue);
             Tilemap ground = All<Tilemap>().Single(t => t.name == "Ground");
             Assert.IsTrue(ground.HasTile(new Vector3Int(194, 12, 0)), "the lintel: no way over the closed left door");
         }
@@ -187,7 +191,7 @@ namespace Sightless.Tests.Area1
                 Assert.IsTrue(body.enabled, $"{d.name}, closed");
                 Assert.AreEqual("prop_shortcut_door_0", body.sprite.name);
             }
-            Assert.AreEqual(3, All<LockDoor>().Length);
+            Assert.AreEqual(4, All<LockDoor>().Length, "two arena doors, the courtyard gate, the Gatekeeper's door (DEV-15)");
 
             ShortcutDoor shortcut = All<ShortcutDoor>().Single();
             var panel = (SpriteRenderer)Field(shortcut, "body").objectReferenceValue;
@@ -196,8 +200,7 @@ namespace Sightless.Tests.Area1
             typeof(ShortcutDoor).GetMethod("Apply", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(shortcut, null);
             Assert.IsFalse(panel.enabled, "shortcut, open");
 
-            SpriteRenderer boss = All<BossDoor>().Single().transform.Find("Frame").GetComponent<SpriteRenderer>();
-            Assert.AreEqual("prop_shortcut_door_0", boss.sprite.name);
+            Assert.IsEmpty(All<BossDoor>(), "DEV-15: the temporary boss door is gone");
         }
 
         [Test]
@@ -236,9 +239,25 @@ namespace Sightless.Tests.Area1
         }
 
         [Test]
+        public void DreamReset_OpensTheDoor_AndPutsTheGatekeeperBack()
+        {
+            GatekeeperEncounter encounter = All<GatekeeperEncounter>().Single();
+            var boss = All<Gatekeeper>().Single();
+            var door = (LockDoor)Field(encounter, "arenaDoor").objectReferenceValue;
+            door.SetClosed(true);
+
+            encounter.OnDreamReset();
+
+            Assert.IsFalse(door.IsClosed);
+            Assert.IsFalse(boss.FightStarted);
+            Assert.AreEqual(417f, boss.transform.position.x, EPS);
+            Assert.IsTrue(RoomOf("R18").Enemies.Contains(boss));
+        }
+
+        [Test]
         public void TheBossDoor_IsAtTheMapsG_InItsOwnRoom()
         {
-            BossDoor door = All<BossDoor>().Single();
+            GatekeeperEncounter door = All<GatekeeperEncounter>().Single();
 
             Assert.AreEqual(new Vector3(400.5f, -4f, 0f), door.transform.position);
             Assert.AreSame(RoomOf("R14"), door.GetComponentInParent<Room>());
@@ -258,7 +277,7 @@ namespace Sightless.Tests.Area1
         public void CaveRooms_AreFilledWithNight_BehindTheTiles_AndNoOtherRoomLosesItsSky()
         {
             SpriteRenderer under = All<ParallaxBackground>().Single().Underground;
-            SpriteRenderer[] nights = All<SpriteRenderer>().Where(s => s.name.StartsWith("Night ")).ToArray();
+            SpriteRenderer[] nights = All<SpriteRenderer>().Where(s => s.name.StartsWith("Night ") && s.name != "Night R18").ToArray();
 
             CollectionAssert.AreEquivalent(Area1Data.CAVE_ROOMS.Select(id => $"Night {id}"), nights.Select(n => n.name));
             foreach (SpriteRenderer n in nights)
