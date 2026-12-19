@@ -99,8 +99,25 @@ namespace Sightless.EditorTools
         /// <summary>Dart Thrower.</summary>
         internal static readonly CharacterSpec DART = new CharacterSpec("Dart", $"{ENEMIES}/Dart", "enm_dart", EnemyClips());
 
+        /// <summary>The Gatekeeper boss (ART-09): states in GatekeeperAnim order.</summary>
+        internal static readonly CharacterSpec GATEKEEPER = new CharacterSpec("Gatekeeper", "Assets/_Project/Art/Bosses/Gatekeeper",
+            "boss_gatekeeper", new[]
+            {
+                new ClipSpec("Idle", "idle", 6f, true),
+                new ClipSpec("Walk", "walk", 8f, true),
+                new ClipSpec("Backstep", "backstep", 8f, false),
+                new ClipSpec("Block", "block", 8f, false),
+                new ClipSpec("Tell", "tell", 6f, false),
+                new ClipSpec("Slash", "slash", 12f, false),
+                new ClipSpec("Thrust", "thrust", 12f, false),
+                new ClipSpec("Heavy", "heavy", 8f, false),
+                new ClipSpec("Darts", "darts", 10f, false),
+                new ClipSpec("Stagger", "stagger", 8f, false),
+                new ClipSpec("Death", "death", 8f, false),
+            });
+
         /// <summary>Every character this builds.</summary>
-        internal static readonly CharacterSpec[] ALL = { ELDER, MASTER, SABER, SPEAR, DART };
+        internal static readonly CharacterSpec[] ALL = { ELDER, MASTER, SABER, SPEAR, DART, GATEKEEPER };
 
         /// <summary>Creates or updates every clip and controller.</summary>
         [MenuItem("Sightless/Build NPC Animators")]
