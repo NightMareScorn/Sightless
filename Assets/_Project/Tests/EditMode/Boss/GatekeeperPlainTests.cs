@@ -99,6 +99,41 @@ namespace Sightless.Tests.Boss
         }
 
         [Test]
+        public void Picker_DartsOpenerRedraw_OnlyPatterns5And10_AndNeverThreeInARow()
+        {
+            for (int seed = 0; seed < 40; seed++)
+            {
+                var picker = new GatekeeperPatternPicker(seed);
+                int before = -1, last = -1;
+                for (int i = 0; i < 40; i++)
+                {
+                    picker.Next(); // the pending pick, taken back by the redraw
+                    int pick = picker.NextDartsOpener();
+                    Assert.IsTrue(picker.Pattern(pick).OpensWithDarts, "seed " + seed);
+                    Assert.IsFalse(pick == last && last == before, "three in a row, seed " + seed);
+                    before = last;
+                    last = pick;
+                }
+            }
+        }
+
+        [Test]
+        public void Picker_DartsOpenerRedraw_UsesTheWeights_2To1()
+        {
+            int pattern5 = 0, pattern10 = 0;
+            for (int seed = 0; seed < 600; seed++)
+            {
+                var picker = new GatekeeperPatternPicker(seed);
+                picker.Next();
+                int pick = picker.NextDartsOpener();
+                if (pick == 4) pattern5++;
+                else if (pick == 9) pattern10++;
+            }
+            Assert.AreEqual(600, pattern5 + pattern10);
+            Assert.Greater(pattern5, pattern10 * 1.5, "weight 2 against weight 1");
+        }
+
+        [Test]
         public void Picker_SameSeed_SameSequence_OtherSeed_Differs()
         {
             int[] Run(int seed)

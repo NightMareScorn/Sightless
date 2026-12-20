@@ -67,6 +67,8 @@ namespace Sightless.Enemies
         public const double REST_SECONDS = 1.2;
         /// <summary>Rest between two combos under <see cref="LOW_HEALTH_FRACTION"/> (s).</summary>
         public const double LOW_REST_SECONDS = 0.8;
+        /// <summary>First part of the rest between combos during which it is open: Strikes deal damage (s). The rest of the rest guards.</summary>
+        public const double GAP_OPENING_SECONDS = 0.6;
         /// <summary>Health fraction under which the rest shortens.</summary>
         public const float LOW_HEALTH_FRACTION = 0.5f;
         /// <summary>Length of the backstep (s).</summary>

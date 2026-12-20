@@ -96,6 +96,87 @@ namespace Sightless.Tests.Boss
         }
 
         [Test]
+        public void Gap_FirstPart_IsAnOpening_StrikeDealsNormalDamage()
+        {
+            double start = BuildAtRest(1.2);
+
+            Assert.IsTrue(_boss.TryReceiveStrike(StrikeKind.Combo, 10, 10, start + 0.3, out StrikeOutcome o));
+
+            Assert.IsFalse(o.Guarded);
+            Assert.AreEqual(10, o.Damage);
+            Assert.AreEqual(VulnerabilityState.Opening, o.State);
+        }
+
+        [Test]
+        public void Gap_AfterTheOpening_Guards()
+        {
+            double start = BuildAtRest(1.2);
+
+            _boss.TryReceiveStrike(StrikeKind.Combo, 10, 10, start + 0.7, out StrikeOutcome o);
+
+            Assert.IsTrue(o.Guarded);
+            Assert.AreEqual(0, o.Damage);
+        }
+
+        [Test]
+        public void Gap_UnderHalfHealth_0_6Opening_Then_0_2Guard()
+        {
+            double start = BuildAtRest(0.8, 200);
+
+            Assert.AreEqual(start + 0.8, _boss.RestUntil, 1e-6);
+            _boss.TryReceiveStrike(StrikeKind.Combo, 10, 10, start + 0.5, out StrikeOutcome inside);
+            _boss.TryReceiveStrike(StrikeKind.Combo, 10, 10, start + 0.7, out StrikeOutcome after);
+
+            Assert.AreEqual(10, inside.Damage);
+            Assert.IsTrue(after.Guarded);
+        }
+
+        [Test]
+        public void Backstep_CountsGuardedStrikesOnly_NotTheOnesInTheOpening()
+        {
+            double start = BuildAtRest(1.2);
+            float x0 = _boss.transform.position.x;
+
+            // two Strikes in the Opening (damage), then one guarded: only one counts, no backstep
+            RunUntil(start + 0.3);
+            _boss.TryReceiveStrike(StrikeKind.Combo, 10, 10, _clock.Now, out StrikeOutcome a);
+            RunUntil(_clock.Now + 0.1);
+            _boss.TryReceiveStrike(StrikeKind.Combo, 10, 10, _clock.Now, out StrikeOutcome b);
+            RunUntil(start + 0.65);
+            _boss.TryReceiveStrike(StrikeKind.Combo, 10, 10, _clock.Now, out StrikeOutcome c);
+            RunUntil(_clock.Now + 0.1);
+
+            Assert.IsFalse(a.Guarded);
+            Assert.IsFalse(b.Guarded);
+            Assert.IsTrue(c.Guarded);
+            Assert.IsNull(_boss.ActiveStep, "one guarded Strike is not three");
+            Assert.AreEqual(x0, _boss.transform.position.x, 0.01f);
+        }
+
+        [Test]
+        public void Backstep_ThreeGuardedAfterTheOpening_ThenTheNextComboOpensWithDarts()
+        {
+            double start = BuildAtRest(1.2);
+            float x0 = _boss.transform.position.x;
+
+            RunUntil(start + 0.65);
+            for (int i = 0; i < 3; i++)
+            {
+                _boss.TryReceiveStrike(StrikeKind.Combo, 10, 10, _clock.Now, out StrikeOutcome o);
+                Assert.IsTrue(o.Guarded);
+                if (i < 2) RunUntil(_clock.Now + 0.1);
+            }
+            RunUntil(_clock.Now + 0.15);
+            Assert.IsTrue(_boss.NextPattern.OpensWithDarts, "redrawn from the Darts openers");
+            Assert.AreEqual(GatekeeperStepKind.Backstep, _boss.ActiveStep?.Kind);
+            RunUntil(_clock.Now + 1.0);
+
+            Assert.AreEqual(x0 + 3f, _boss.transform.position.x, 0.5f);
+            Assert.AreEqual(Gatekeeper.FightPhase.Combo, _boss.Phase);
+            Assert.AreEqual((int)GatekeeperHit.Darts, _boss.CurrentCombo.Attacks[0].Kind);
+        }
+
+        [Test]
         public void GuardedStrikes_WhileACombo_PlaysDoNotMakeItBackstep()
         {
             Build(0f, -1.5f);
@@ -133,6 +214,20 @@ namespace Sightless.Tests.Boss
         }
 
         // ---------- harness ----------
+
+        /// <summary>Plays the Slash + Heavy combo to its end (the player never answers, with <paramref name="damage"/> taken
+        /// first) and returns the start of the gap, with the arena wide enough for the boss to stay where it is.</summary>
+        private double BuildAtRest(double expectedRest, int damage = 0)
+        {
+            Build(0f, -1.5f);
+            _boss.SetArena(-30f, 30f);
+            if (damage > 0) _boss.Health.TakeDamage(damage);
+            for (int i = 0; i < 60 * 10 && _boss.Phase != Gatekeeper.FightPhase.Resting; i++) Frame();
+            Assert.AreEqual(Gatekeeper.FightPhase.Resting, _boss.Phase);
+            double start = _boss.RestUntil - expectedRest;
+            Assert.AreEqual(_boss.CurrentCombo.LastActiveTime, start, 1e-6, "the gap starts at the last hit");
+            return start;
+        }
 
         private IncomingAttack HeavyOf()
         {

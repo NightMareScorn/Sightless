@@ -15,8 +15,9 @@ namespace Sightless.Enemies
     /// <item>Heavy needs a Dodge (a Parry on it is a Hit, 40 damage); a Perfect Dodge staggers it, a Partial opens it.</item>
     /// <item>Darts are reflected by a Perfect Parry like the Dart Thrower's; they flinch (0.5 s, the combo goes on) or stagger
     /// it (1.0 s, last hit) when they arrive.</item>
-    /// <item>A Strike outside Stagger and Opening is guarded (0, the Block sprite). Three guarded Strikes within 1 s between
-    /// two combos make it back away 3 u and start its next combo at once.</item>
+    /// <item>Between two combos the first 0.6 s of the rest is an Opening (Strikes deal damage); the rest of the gap and the
+    /// approach walk guard. A Strike outside Stagger and Opening is guarded (0, the Block sprite). Three guarded Strikes
+    /// within 1 s (counted after that Opening, until the next Tell 1) make it back away 3 u and open its next combo with Darts.</item>
     /// </list>
     /// The fight does not start until <see cref="BeginFight"/> (the arena door, <see cref="GatekeeperEncounter"/>).
     /// </summary>
@@ -240,6 +241,7 @@ namespace Sightless.Enemies
                 double start = _combo != null ? System.Math.Min(now, _combo.LastActiveTime) : now;
                 _phase = FightPhase.Resting;
                 _restUntil = start + GatekeeperTimings.RestSeconds(Health.Current, Health.Max);
+                Vulnerability.OpenFor(start, GatekeeperTimings.GAP_OPENING_SECONDS); // open first, guarded for the rest of the gap
                 _steps.Clear();
                 _hasActive = false;
                 _guard.Clear();
@@ -260,6 +262,7 @@ namespace Sightless.Enemies
                 _evadePending = false;
                 _guard.Clear();
                 _tellAfterMove = true;
+                _nextPattern = _picker.NextDartsOpener(); // after the backstep it opens with Darts
                 BeginStep(new GatekeeperStep(GatekeeperStepKind.Backstep, now, GatekeeperTimings.BACKSTEP_SECONDS), now);
                 return false;
             }

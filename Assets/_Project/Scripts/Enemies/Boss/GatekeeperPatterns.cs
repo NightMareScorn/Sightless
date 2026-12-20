@@ -85,6 +85,8 @@ namespace Sightless.Enemies
         private readonly Random _rng;
         private int _last = -1;
         private int _beforeLast = -1;
+        private int _savedLast = -1;
+        private int _savedBeforeLast = -1;
 
         /// <summary>Creates a picker over <paramref name="patterns"/> (default: <see cref="GatekeeperPatterns.All"/>).</summary>
         public GatekeeperPatternPicker(int seed) : this(seed, null) { }
@@ -101,24 +103,51 @@ namespace Sightless.Enemies
         public GatekeeperPattern Pattern(int index) => _patterns[index];
 
         /// <summary>Index of the next pattern.</summary>
-        public int Next()
+        public int Next() => Draw(false);
+
+        /// <summary>
+        /// Takes back the pick <see cref="Next"/> made last (it was not played) and draws again among the patterns that open
+        /// with Darts only, by their weights. The "never three in a row" rule still applies; if it leaves no Darts opener,
+        /// any allowed pattern is drawn.
+        /// </summary>
+        public int NextDartsOpener()
+        {
+            _last = _savedLast;
+            _beforeLast = _savedBeforeLast;
+            return Draw(true);
+        }
+
+        private int Draw(bool dartsOnly)
         {
             int excluded = _last >= 0 && _last == _beforeLast ? _last : -1;
+            if (dartsOnly && !AnyAllowed(excluded, true)) dartsOnly = false;
             int total = 0;
             for (int i = 0; i < _patterns.Length; i++)
-                if (i != excluded) total += _patterns[i].Weight;
+                if (Allowed(i, excluded, dartsOnly)) total += _patterns[i].Weight;
             int roll = _rng.Next(total);
             int pick = -1;
             for (int i = 0; i < _patterns.Length; i++)
             {
-                if (i == excluded) continue;
+                if (!Allowed(i, excluded, dartsOnly)) continue;
                 pick = i;
                 if (roll < _patterns[i].Weight) break;
                 roll -= _patterns[i].Weight;
             }
+            _savedLast = _last;
+            _savedBeforeLast = _beforeLast;
             _beforeLast = _last;
             _last = pick;
             return pick;
+        }
+
+        private bool Allowed(int i, int excluded, bool dartsOnly) =>
+            i != excluded && (!dartsOnly || _patterns[i].OpensWithDarts);
+
+        private bool AnyAllowed(int excluded, bool dartsOnly)
+        {
+            for (int i = 0; i < _patterns.Length; i++)
+                if (Allowed(i, excluded, dartsOnly)) return true;
+            return false;
         }
     }
 }
