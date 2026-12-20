@@ -25,7 +25,7 @@ namespace Sightless.EditorTools.Area1
     /// DEV-15, <b>one-off</b>: adds the Gatekeeper arena (room R18) straight into <c>Area1.unity</c> and makes the boss's data
     /// assets. It carves the arena (x 403..422, 18 × 10 tiles inside) out of the stone right of R14, makes the room (boss room,
     /// a camera that stands still), the closing door, the boss with its sprite, Animator, darts and glint, the health bar on the
-    /// HUD, the encounter that replaces the temporary <see cref="BossDoor"/> and the R14 reminder line. <see cref="Area1Builder"/>
+    /// HUD, the encounter that replaces the temporary temporary boss door and the R14 reminder line. <see cref="Area1Builder"/>
     /// is not kept in sync (owner decision 16/12): building Area 1 again loses all this. Refuses to run twice.
     /// Menu: Sightless → DEV-15 Add Gatekeeper Arena. Batchmode: <see cref="BuildFromCommandLine"/>.
     /// </summary>
@@ -370,11 +370,10 @@ namespace Sightless.EditorTools.Area1
         {
             GameObject old = GameObject.Find("Boss door (temporary, DEV-15)");
             if (old == null) throw new InvalidOperationException("The temporary boss door is not in the scene.");
-            var oldDoor = old.GetComponent<BossDoor>();
-            var oldSo = new SerializedObject(oldDoor);
-            var prompt = oldSo.FindProperty("prompt").objectReferenceValue as SpriteRenderer;
-            var message = oldSo.FindProperty("message").objectReferenceValue as Text;
-            UnityEngine.Object.DestroyImmediate(oldDoor);
+            Transform promptTf = old.transform.Find("E prompt (placeholder)");
+            GameObject messageGo = GameObject.Find("Boss door message");
+            var prompt = promptTf != null ? promptTf.GetComponent<SpriteRenderer>() : null;
+            var message = messageGo != null ? messageGo.GetComponentInChildren<Text>(true) : null;
             old.name = "Gatekeeper door (E)";
 
             var enc = old.AddComponent<GatekeeperEncounter>();

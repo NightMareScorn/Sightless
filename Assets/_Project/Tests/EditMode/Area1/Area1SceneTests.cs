@@ -200,7 +200,6 @@ namespace Sightless.Tests.Area1
             typeof(ShortcutDoor).GetMethod("Apply", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(shortcut, null);
             Assert.IsFalse(panel.enabled, "shortcut, open");
 
-            Assert.IsEmpty(All<BossDoor>(), "DEV-15: the temporary boss door is gone");
         }
 
         [Test]
