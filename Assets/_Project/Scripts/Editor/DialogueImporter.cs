@@ -44,6 +44,7 @@ namespace Sightless.EditorTools
 
         // Authoring seeds for new assets only (spec A); the assets are the source of truth afterwards.
         private const float ELDER_PITCH = 0.8f; // GDD 3.6: the Master's blip 20 % lower
+        private const float DISCIPLE_PITCH = 1.15f; // DEV-15: the Master's blip 15 % higher
         // DEV-28: matched by the attack's name; {hits} words per number of hits, from 1.
         private static readonly (string attackName, string weapon, string cue, string[] hits)[] WEAPON_SEEDS =
         {
@@ -105,6 +106,7 @@ namespace Sightless.EditorTools
                 GetOrCreateSpeaker(speakersDir, DialogueSpeakerId.Elder, "Elder", ELDER_PITCH, true),
                 GetOrCreateSpeaker(speakersDir, DialogueSpeakerId.Master, "Master", 1f, true),
                 GetOrCreateSpeaker(speakersDir, DialogueSpeakerId.System, string.Empty, 1f, false),
+                GetOrCreateSpeaker(speakersDir, DialogueSpeakerId.Disciple, "Disciple", DISCIPLE_PITCH, true),
             };
             GetOrCreate<DialogueConfig>(configPath);
 

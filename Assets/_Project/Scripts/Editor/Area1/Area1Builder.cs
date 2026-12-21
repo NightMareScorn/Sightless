@@ -26,6 +26,8 @@ namespace Sightless.EditorTools.Area1
     /// tiles, the 19 rooms, 20 enemies, the Ash Shrine with the Master and the courtyard gate, three Shrines, the shortcut
     /// door, the teapot, spikes with their SafeGround, the arena lock, the temporary boss door, the vignette, the background
     /// and the dream loop. Puts the scene third in the build list (after the Prologue).
+    /// <b>Rebuilding Area 1 with it drops R18, the Gatekeeper and its encounter</b> (DEV-15): run
+    /// <c>GatekeeperArenaBuilder</c> again afterwards.
     /// Built <b>once</b>: afterwards the scene is edited by hand with the Tile Palette, and building again loses those
     /// edits, so it asks first. Menu: Sightless → Build Area 1. Batchmode: <see cref="BuildFromCommandLine"/>.
     /// </summary>
@@ -191,8 +193,7 @@ namespace Sightless.EditorTools.Area1
             B.SetRef(intro, "fader", fader);
             B.SetRef(intro, "gate", gate);
 
-            BuildBossDoor(rooms["R14"].transform, map.One('G'), health, sensor, core.Reader, fader, dialogue.Runner,
-                doorSprites[0], prompt, unlit);
+            BuildBossDoor(rooms["R14"].transform, map.One('G'), doorSprites[0], prompt, unlit);
 
             EditorSceneManager.SaveScene(scene, SCENE_PATH);
             AddToBuildList();
@@ -403,9 +404,8 @@ namespace Sightless.EditorTools.Area1
             B.SetRefs(driver, "clips", NpcAnimatorBuilder.Clips(spec));
         }
 
-        private static void BuildBossDoor(Transform room, Vector2 feet, PlayerHealth health, PlayerHazardSensor sensor,
-            Sightless.Input.InputReader reader, ScreenFader fader, DialogueRunner runner, Sprite frame, Sprite prompt,
-            Material unlit)
+        /// <summary>The placeholder door (frame, E prompt, message text); <see cref="GatekeeperArenaBuilder"/> turns it into the encounter.</summary>
+        private static void BuildBossDoor(Transform room, Vector2 feet, Sprite frame, Sprite prompt, Material unlit)
         {
             var go = new GameObject("Boss door (temporary, DEV-15)");
             go.transform.SetParent(room, false);
@@ -425,14 +425,6 @@ namespace Sightless.EditorTools.Area1
             text.color = HudPalette.MistGrey;
             text.enabled = false;
 
-            var door = go.AddComponent<BossDoor>();
-            B.SetRef(door, "health", health);
-            B.SetRef(door, "sensor", sensor);
-            B.SetRef(door, "input", reader);
-            B.SetRef(door, "fader", fader);
-            B.SetRef(door, "dialogue", runner);
-            B.SetRef(door, "prompt", e);
-            B.SetRef(door, "message", text);
         }
 
         /// <summary>The narrow sight, under every other canvas.</summary>

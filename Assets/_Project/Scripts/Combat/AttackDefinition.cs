@@ -56,6 +56,10 @@ namespace Sightless.Combat
         [Tooltip("Random pitch variation (fraction) per tell. GDD 3.2: ±3%; Darts must use 0 (pitch is information).")]
         [SerializeField, Range(0f, 0.1f)] private float pitchVariation = 0.03f;
 
+        [Tooltip("Pitch factor of every tell of this attack, before the random variation (DEV-15: the Gatekeeper's Heavy plays " +
+                 "the Saber's Tell 2 at 0.75). 1 = the clip as it is.")]
+        [SerializeField, Range(0.25f, 2f)] private float basePitch = 1f;
+
         [Tooltip("Tell volume in dB before distance attenuation. Tells are never ducked (GDD 3.4).")]
         [SerializeField, Range(-24f, 6f)] private float tellVolumeDb = 0f;
 
@@ -119,6 +123,8 @@ namespace Sightless.Combat
         }
         /// <summary>Pitch variation fraction (0.03 = ±3%).</summary>
         public float PitchVariation => pitchVariation;
+        /// <summary>Pitch factor of the tells (1 = as recorded).</summary>
+        public float BasePitch => basePitch;
         /// <summary>Tell volume (dB).</summary>
         public float TellVolumeDb => tellVolumeDb;
         /// <summary>Floor of the distance low-pass for this attack's sounds (Hz).</summary>

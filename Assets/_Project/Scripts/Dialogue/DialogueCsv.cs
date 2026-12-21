@@ -178,7 +178,7 @@ namespace Sightless.Dialogue
             return parts;
         }
 
-        /// <summary>ELDER / MASTER / SYSTEM, any case.</summary>
+        /// <summary>ELDER / MASTER / SYSTEM / DISCIPLE, any case.</summary>
         public static bool TryParseSpeaker(string cell, out DialogueSpeakerId speaker) =>
             TryParseName(cell, out speaker);
 

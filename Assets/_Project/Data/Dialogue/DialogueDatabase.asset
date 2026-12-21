@@ -870,10 +870,22 @@ MonoBehaviour:
       condition: 0
       amount: 0
     choiceLabels: []
+  - id: B1-01
+    speaker: 3
+    mode: 0
+    text: He winds up the same way for every blow. If it sounds heavy, I roll.
+    locksControls: 0
+    hint:
+      present: 0
+      action: 0
+      condition: 0
+      amount: 0
+    choiceLabels: []
   speakers:
   - {fileID: 11400000, guid: b8efb5d3120a6ef48b1a7ab98a505279, type: 2}
   - {fileID: 11400000, guid: d527b94598c305d4a8beebd732fe2d35, type: 2}
   - {fileID: 11400000, guid: 803f7ebd34046cf4ab9582d6fe5eff74, type: 2}
+  - {fileID: 11400000, guid: f19e7e4ee89b4d64bb4949c90a838247, type: 2}
   vocabulary:
     weapons:
     - attackName: Saber

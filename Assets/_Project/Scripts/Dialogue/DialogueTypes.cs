@@ -25,6 +25,8 @@ namespace Sightless.Dialogue
         Master = 1,
         /// <summary>System text: no name, no blip.</summary>
         System = 2,
+        /// <summary>The Disciple's own reminders (DEV-15, the boss room): the Master's blip 15 % higher.</summary>
+        Disciple = 3,
     }
 
     /// <summary>The action a key hint teaches (the part of the <c>hint</c> column before the colon).</summary>

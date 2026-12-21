@@ -76,3 +76,4 @@ S3-02,MASTER,TALK,There is no shame in it.,yes,,,Chọn Open my eyes a little,
 S3-03,MASTER,TALK,Then listen closely.,yes,,,Chọn I'll keep listening,
 S4-01,MASTER,TALK,The {weapon} keeps finding you. Listen for the {cue}.,no,,,Ở Shrine trước cửa boss khi DDA boss lên bậc 2,"{cue}: Saber = blade leaving the sheath, Spear = spinning spear, Darts = jingling darts"
 S4-02,MASTER,TALK,Practice it with me. Ten times.,no,,,"DDA boss lên bậc 3, mở bài luyện lặp đòn",
+B1-01,DISCIPLE,TALK,"He winds up the same way for every blow. If it sounds heavy, I roll.",no,,,"Lần đầu Disciple vào R14 (x 397..402), một lần mỗi lần tải scene (như H1)","Speaker DISCIPLE (mới): blip = blip Master +15% pitch, nhãn tên Disciple. Nhắc đòn Heavy của The Gatekeeper (GDD 5.7)"

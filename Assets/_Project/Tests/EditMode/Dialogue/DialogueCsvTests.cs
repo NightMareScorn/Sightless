@@ -30,7 +30,7 @@ namespace Sightless.Tests.Dialogue
         {
             List<DialogueLine> lines = LoadTable(out List<string> errors);
             CollectionAssert.IsEmpty(errors, string.Join("\n", errors));
-            Assert.AreEqual(77, lines.Count);
+            Assert.AreEqual(78, lines.Count);
         }
 
         [Test]
@@ -64,10 +64,11 @@ namespace Sightless.Tests.Dialogue
             Assert.AreEqual(11, lines.Count(l => l.Speaker == DialogueSpeakerId.System));
             Assert.AreEqual(33, lines.Count(l => l.Speaker == DialogueSpeakerId.Elder));
             Assert.AreEqual(33, lines.Count(l => l.Speaker == DialogueSpeakerId.Master));
+            Assert.AreEqual(1, lines.Count(l => l.Speaker == DialogueSpeakerId.Disciple));
             Assert.AreEqual(6, lines.Count(l => l.Mode == DialogueMode.Choice));
             Assert.AreEqual(7, lines.Count(l => l.Mode == DialogueMode.Teach));
             Assert.AreEqual(18, lines.Count(l => l.Mode == DialogueMode.Call));
-            Assert.AreEqual(46, lines.Count(l => l.Mode == DialogueMode.Talk));
+            Assert.AreEqual(47, lines.Count(l => l.Mode == DialogueMode.Talk));
         }
 
         [Test]
