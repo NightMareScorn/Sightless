@@ -172,6 +172,16 @@ namespace Sightless.Enemies
             ResetFightState();
         }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        /// <summary>Sets a living boss to a nonlethal HP target using the enemy health and damage pipeline.</summary>
+        public bool SetHealthForPlaytest(int target)
+        {
+            if (!FightStarted || !IsAlive || target < 1 || target > Health.Max) return false;
+            if (Health.Current < target) Health.Reset();
+            return Health.Current == target || TakeDirectDamage(Health.Current - target);
+        }
+#endif
+
         private void ResetFightState()
         {
             _phase = FightPhase.Waiting;

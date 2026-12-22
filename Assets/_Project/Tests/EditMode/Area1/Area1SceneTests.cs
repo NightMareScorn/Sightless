@@ -94,6 +94,19 @@ namespace Sightless.Tests.Area1
         }
 
         [Test]
+        public void PlaytestMenu_UsesTheArea1PlayerAndGatekeeperEntrance()
+        {
+            var menu = All<Area1PlaytestMenu>().Single();
+            Assert.AreSame(RoomOf("R14"), Field(menu, "gatekeeperEntrance").objectReferenceValue);
+            Assert.AreSame(All<PlayerHealth>().Single(), Field(menu, "health").objectReferenceValue);
+            Assert.AreSame(All<CombatDirector>().Single(), Field(menu, "combat").objectReferenceValue);
+            Assert.AreSame(All<ShrineTeleporter>().Single(), Field(menu, "teleporter").objectReferenceValue);
+            Assert.AreSame(All<GatekeeperEncounter>().Single(), Field(menu, "encounter").objectReferenceValue);
+            Assert.AreSame(All<Gatekeeper>().Single(), Field(menu, "boss").objectReferenceValue);
+            Assert.IsFalse(menu.GodMode);
+        }
+
+        [Test]
         public void GatekeeperEncounter_ReferencesFinalRoarAndDeathClips()
         {
             var encounter = new SerializedObject(All<GatekeeperEncounter>().Single());

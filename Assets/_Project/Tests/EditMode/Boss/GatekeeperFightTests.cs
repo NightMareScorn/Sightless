@@ -97,6 +97,29 @@ namespace Sightless.Tests.Boss
         }
 
         [Test]
+        public void PlaytestBossHealth_LeavesFinishingStrikeAndDeathEventInNormalFlow()
+        {
+            double rest = BuildAtRest(1.2);
+            int deaths = 0;
+            _boss.Died += _ => deaths++;
+
+            Assert.IsFalse(_boss.SetHealthForPlaytest(0));
+            Assert.IsTrue(_boss.SetHealthForPlaytest(120));
+            Assert.AreEqual(120, _boss.Health.Current);
+            Assert.IsTrue(_boss.SetHealthForPlaytest(1));
+            Assert.IsTrue(_boss.SetHealthForPlaytest(120));
+            Assert.AreEqual(120, _boss.Health.Current);
+            Assert.IsTrue(_boss.SetHealthForPlaytest(1));
+            Assert.AreEqual(1, _boss.Health.Current);
+            Assert.AreEqual(0, deaths);
+
+            Assert.IsTrue(_boss.TryReceiveStrike(StrikeKind.Combo, 10, 10, rest + 0.3, out StrikeOutcome finishing));
+            Assert.IsTrue(finishing.Killed);
+            Assert.AreEqual(1, deaths);
+            Assert.IsFalse(_boss.SetHealthForPlaytest(120));
+        }
+
+        [Test]
         public void Heavy_IsADodgeAttack_Of40()
         {
             Build(0f, -1.5f);

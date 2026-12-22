@@ -186180,6 +186180,7 @@ GameObject:
   - component: {fileID: 1755117791}
   - component: {fileID: 1755117793}
   - component: {fileID: 1755117792}
+  - component: {fileID: 1755117795}
   m_Layer: 0
   m_Name: Dream Loop
   m_TagString: Untagged
@@ -186187,6 +186188,24 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
+--- !u!114 &1755117795
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1755117790}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c587ee50d914680ae082867477643aa, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Sightless.Runtime::Sightless.World.Area1PlaytestMenu
+  health: {fileID: 1925143424}
+  combat: {fileID: 998064359}
+  teleporter: {fileID: 1755117792}
+  gatekeeperEntrance: {fileID: 770647180}
+  encounter: {fileID: 2012592198}
+  boss: {fileID: 1570849516}
 --- !u!114 &1755117791
 MonoBehaviour:
   m_ObjectHideFlags: 0
