@@ -103,6 +103,90 @@ namespace Sightless.Tests.Player
         }
 
         [Test]
+        public void PlaytestGodMode_AbsorbsResolvedHitsAndClearsWhenDisabled()
+        {
+            Area1PlaytestMenu menu = MakePlaytestMenu();
+            Assert.IsFalse(menu.GodMode);
+            int absorbed = 0;
+            _director.PlayerHitAbsorbed += _ => absorbed++;
+            menu.ToggleGodMode();
+
+            _director.Resolver.RegisterAttack(SABER, CombatSide.Left, T + 0.5);
+            _clock.Now = T + 1.0;
+            _director.Resolver.Tick();
+
+            Assert.AreEqual(1, absorbed);
+            Assert.AreEqual(_health.Model.Max, _health.Model.Current);
+            Call(menu, "OnDisable");
+            Assert.IsFalse(menu.GodMode);
+            Assert.IsFalse(_director.IsPlayerInvulnerable);
+        }
+
+        [Test]
+        public void PlaytestRefillAndDreamReset_UseNormalPlayerLifeFlow()
+        {
+            var loop = new FakeDreamLoop { Health = _health };
+            _health.SetDreamLoop(loop);
+            Area1PlaytestMenu menu = MakePlaytestMenu();
+            _health.TakeDamage(SABER.Damage, T);
+            _health.SetTeaCharges(0);
+            menu.RefillHealthAndTea();
+            Assert.AreEqual(_health.Model.Max, _health.Model.Current);
+            Assert.AreEqual(_health.Model.MaxTeaCharges, _health.Model.TeaCharges);
+
+            menu.ToggleGodMode();
+            Assert.IsTrue(menu.TriggerDreamReset());
+            Assert.IsFalse(menu.GodMode);
+            Assert.IsTrue(_health.Life.IsDreamWaking);
+            Assert.AreEqual(0, _health.Model.TeaCharges);
+            Assert.IsFalse(menu.TriggerDreamReset());
+            At(T + 1.6);
+            Assert.AreEqual(1, loop.Resets);
+            Assert.AreEqual(_health.Model.MaxTeaCharges, _health.Model.TeaCharges);
+        }
+
+        [Test]
+        public void PlaytestTeleport_UsesEntranceAndDoesNotEnterEncounter()
+        {
+            Area1PlaytestMenu menu = MakePlaytestMenu();
+            var encounter = Make("Boss door", 0f).AddComponent<GatekeeperEncounter>();
+            var teleporter = Make("Teleporter", 0f).AddComponent<ShrineTeleporter>();
+            double now = T;
+            teleporter.SetClock(() => now);
+            Assign(teleporter, "health", _health);
+            Assign(teleporter, "rooms", _tracker);
+            Assign(menu, "teleporter", teleporter);
+            Assign(menu, "gatekeeperEntrance", _room);
+            Assign(menu, "encounter", encounter);
+
+            Assert.IsTrue(menu.TeleportToGatekeeper());
+            Assert.IsFalse(menu.TeleportToGatekeeper());
+            now += 0.31;
+            teleporter.Step();
+            Assert.AreEqual(_room.EntryPoint, (Vector2)_player.transform.position);
+            Assert.AreSame(_room, _tracker.Current);
+            Assert.AreEqual(EncounterStage.Idle, encounter.Timeline.Stage);
+            now += 0.31;
+            teleporter.Step();
+            Assert.IsFalse(teleporter.IsTeleporting);
+            encounter.Timeline.Enter(now);
+            encounter.Step(now += 0.31);
+            encounter.Step(now += 0.31);
+            encounter.Step(now += 1.01);
+            Assert.AreEqual(EncounterStage.Fighting, encounter.Timeline.Stage);
+            Assert.IsFalse(menu.TeleportToGatekeeper());
+        }
+
+        private Area1PlaytestMenu MakePlaytestMenu()
+        {
+            var menu = Make("Debug Menu", 0f).AddComponent<Area1PlaytestMenu>();
+            Assign(menu, "combat", _director);
+            Assign(menu, "health", _health);
+            Call(menu, "OnEnable");
+            return menu;
+        }
+
+        [Test]
         public void EnemyHit_TakesTheAttacksDamage()
         {
             _director.Resolver.RegisterAttack(SABER, CombatSide.Left, T + 0.5);

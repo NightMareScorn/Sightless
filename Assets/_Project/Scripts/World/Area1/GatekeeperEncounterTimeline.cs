@@ -32,6 +32,8 @@ namespace Sightless.World
         FightStart = 2,
         /// <summary>The death fade is done: show the text. Once.</summary>
         Over = 3,
+        /// <summary>The arena has lightened and the settling delay begins. Once per attempt.</summary>
+        SettlingStarted = 4,
     }
 
     /// <summary>
@@ -102,7 +104,7 @@ namespace Sightless.World
                     return EncounterEvent.Cut;
                 case EncounterStage.FadeIn when t >= FadeIn - 1e-9:
                     Go(EncounterStage.Settling, now);
-                    return EncounterEvent.None;
+                    return EncounterEvent.SettlingStarted;
                 case EncounterStage.Settling when t >= StartDelay - 1e-9:
                     Go(EncounterStage.Fighting, now);
                     return EncounterEvent.FightStart;

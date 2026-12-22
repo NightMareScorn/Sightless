@@ -33,6 +33,8 @@ namespace Sightless.Enemies
         public int DartsFrames;
         /// <summary>Seconds the last frame of a strip is held (the Opening shows it for longer).</summary>
         public double Hold;
+        /// <summary>Seconds the first frame of the Heavy (the blade in the floor) shows before the blade is lifted.</summary>
+        public double HeavyImpact;
     }
 
     /// <summary>What to show: a state of the boss controller and where in its clip (0 start, 1 end, held).</summary>
@@ -56,7 +58,10 @@ namespace Sightless.Enemies
 
     /// <summary>
     /// Which Gatekeeper clip shows at a time, from the combat timing only (plain C#; the animation follows the code, ART-09 /
-    /// DEV-15). Priority: Stagger (a flinch too), the strip of a hit (held a moment after it, and to the end of an Opening), Block
+    /// DEV-15). The Heavy looks like the other blows until T; from T its first frame, the blade in the floor, is held
+    /// <see cref="GatekeeperClipLengths.HeavyImpact"/> long so the eye can tell what it was (AUD-06 fix). A Perfect Dodge
+    /// staggers the boss at the press, before T: the chop lands first, then the Stagger shows (the combat window is unchanged).
+    /// Priority: Stagger (a flinch too), the strip of a hit (held a moment after it, and to the end of an Opening), Block
     /// after a guarded Strike, the wind-up (Tell, the same for every melee hit), Backstep, Walk, Idle.
     /// </summary>
     public static class GatekeeperAnimationModel
@@ -78,7 +83,7 @@ namespace Sightless.Enemies
             switch (kind)
             {
                 case GatekeeperHit.Thrust: return c.Thrust;
-                case GatekeeperHit.Heavy: return c.Heavy;
+                case GatekeeperHit.Heavy: return c.HeavyImpact + c.Heavy * 0.5;
                 case GatekeeperHit.Darts: return GatekeeperTimings.TELL2_SECONDS * (c.DartsFrames > 0 ? c.DartsFrames : 1);
                 default: return c.Slash;
             }
@@ -87,6 +92,10 @@ namespace Sightless.Enemies
         /// <summary>End of the strip of <paramref name="w"/>.</summary>
         public static double AttackEnd(in GatekeeperAttackWindow w, in GatekeeperClipLengths c) =>
             w.AttackStart + StripLength(w.Kind, c);
+
+        /// <summary>The Heavy strip <paramref name="elapsed"/> seconds in: the impact frame, then the lift (the second of two).</summary>
+        private static GatekeeperPose HeavyPose(double elapsed, in GatekeeperClipLengths c) =>
+            new GatekeeperPose(GatekeeperAnim.Heavy, elapsed < c.HeavyImpact ? 0f : 1f);
 
         /// <summary>The pose at <paramref name="now"/>.</summary>
         /// <param name="attacks">Hits not cancelled (judged ones too: their strip plays out).</param>
@@ -98,13 +107,23 @@ namespace Sightless.Enemies
         /// <param name="step">The scripted step under way, or null.</param>
         /// <param name="moving">True while it walks.</param>
         /// <param name="loops">Phase of the looping clips.</param>
+        /// <param name="c">Clip lengths.</param>
+        /// <param name="heavyDodgedAt">Start of the Stagger given by a Perfect Dodge of the Heavy (−∞ if none).</param>
         public static GatekeeperPose Evaluate(double now, IReadOnlyList<GatekeeperAttackWindow> attacks, double staggerStart,
             double staggerEnd, double openingEnd, double guardedAt, double blockSeconds, GatekeeperStep? step, bool moving,
-            LoopClock loops, in GatekeeperClipLengths c)
+            LoopClock loops, in GatekeeperClipLengths c, double heavyDodgedAt = double.NegativeInfinity)
         {
             if (now >= staggerStart && now < staggerEnd)
+            {
+                double shown = staggerStart;
+                if (heavyDodgedAt == staggerStart)
+                {
+                    if (now < staggerStart + c.HeavyImpact) return HeavyPose(now - staggerStart, c);
+                    shown += c.HeavyImpact;
+                }
                 return new GatekeeperPose(GatekeeperAnim.Stagger,
-                    EnemyAnimationModel.Fit(now - staggerStart, c.Stagger, staggerEnd - staggerStart));
+                    EnemyAnimationModel.Fit(now - shown, c.Stagger, staggerEnd - shown));
+            }
 
             double lastEnd = double.NegativeInfinity;
             GatekeeperAttackWindow? lastWindow = null;
@@ -131,6 +150,7 @@ namespace Sightless.Enemies
             if (attacking >= 0)
             {
                 GatekeeperAttackWindow w = attacks[attacking];
+                if (w.Kind == GatekeeperHit.Heavy) return HeavyPose(now - w.AttackStart, c);
                 double length = AttackEnd(w, c) - w.AttackStart;
                 return new GatekeeperPose(ClipOf(w.Kind),
                     length > 1e-6 ? (float)System.Math.Min(1.0, (now - w.AttackStart) / length) : 1f);

@@ -1,7 +1,9 @@
 using System;
+using Sightless.Audio;
 using Sightless.CameraRig;
 using Sightless.Combat;
 using Sightless.Core;
+using Sightless.Core.Timing;
 using Sightless.Dialogue;
 using Sightless.Enemies;
 using Sightless.Input;
@@ -53,6 +55,10 @@ namespace Sightless.World
         [Tooltip("The text over the black screen (a canvas above the screen fade).")]
         [SerializeField] private Text message;
 
+        [Header("Boss audio")]
+        [SerializeField] private AudioClip roarClip;
+        [SerializeField] private AudioClip deathClip;
+
         [Header("Places")]
         [Tooltip("Zone where E works, u: a box this wide and tall standing on this object's position.")]
         [SerializeField] private Vector2 zoneSize = new Vector2(2f, 3f);
@@ -94,7 +100,7 @@ namespace Sightless.World
         private void OnEnable()
         {
             _lock ??= () => _timeline.LocksControls;
-            _darkness ??= () => _timeline.Darkness(Time.unscaledTimeAsDouble);
+            _darkness ??= () => _timeline.Darkness(GamePause.UnscaledNow);
             if (input != null) input.InteractPressed += OnInteract;
             if (health != null) health.AddControlLock(_lock);
             if (fader != null) fader.AddSource(_darkness);
@@ -110,16 +116,30 @@ namespace Sightless.World
             if (boss != null) boss.Died -= OnBossDied;
         }
 
-        private void OnInteract() => Enter(Time.unscaledTimeAsDouble);
+        private void OnInteract() => Enter(GamePause.UnscaledNow);
 
         /// <summary>E pressed at <paramref name="now"/>. Returns true when it acted.</summary>
-        public bool Enter(double now) => MayEnter && _timeline.Enter(now);
+        public bool Enter(double now) => !GamePause.IsPaused && MayEnter && _timeline.Enter(now);
 
-        private void OnBossDied(RhythmEnemy who) => _timeline.BossDied(Time.unscaledTimeAsDouble);
+        private void OnBossDied(RhythmEnemy who)
+        {
+            if (_timeline.BossDied(GamePause.UnscaledNow)) PlayBossCue(deathClip);
+        }
+
+        private void PlayBossCue(AudioClip clip)
+        {
+            if (clip == null || boss == null || combat == null || combat.Scheduler == null || combat.Player == null) return;
+            CombatAudioConfig config = combat.AudioConfig;
+            Vector2 offset = boss.Position - (Vector2)combat.Player.position;
+            CueMix mix = CombatFeedbackAudio.EnemyMix(config != null ? config.Spatial : SpatialAudioSettings.GddDefault,
+                config != null && config.SwapStereo, offset, 0f);
+            combat.Scheduler.PlayNow(clip, mix, CueRoute.Effects);
+        }
 
         private void Update()
         {
-            Step(Time.unscaledTimeAsDouble);
+            if (GamePause.IsPaused) return;
+            Step(GamePause.UnscaledNow);
             Keyboard kb = Keyboard.current;
             if (!IsWaitingForRestart || kb == null || !kb.rKey.wasPressedThisFrame) return;
             if (string.IsNullOrEmpty(nextScene)) SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
@@ -134,6 +154,9 @@ namespace Sightless.World
             {
                 case EncounterEvent.Cut:
                     Cut();
+                    break;
+                case EncounterEvent.SettlingStarted:
+                    PlayBossCue(roarClip);
                     break;
                 case EncounterEvent.FightStart:
                     if (boss != null && boss.IsAlive) boss.BeginFight();
