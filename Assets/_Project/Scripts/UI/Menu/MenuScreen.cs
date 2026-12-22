@@ -26,6 +26,32 @@ namespace Sightless.UI.Menu
         }
     }
 
+    /// <summary>Where a page puts its title and rows, and how dark it makes what is behind it (DEV-17).</summary>
+    public sealed class MenuStyle
+    {
+        /// <summary>The pause list, Settings, the calibration: small title at the top, nearly black.</summary>
+        public static readonly MenuStyle Page = new MenuStyle(MenuUi.FONT_SIZE, 140f, 108f, 0.9f);
+        /// <summary>The main menu: big title, rows under the middle, the background shows through.</summary>
+        public static readonly MenuStyle MainMenu = new MenuStyle(40, 80f, -20f, 0.55f);
+
+        /// <summary>Font size of the title.</summary>
+        public readonly int TitleSize;
+        /// <summary>Height of the title from the middle of the screen.</summary>
+        public readonly float TitleY;
+        /// <summary>Height of the first row (of a page without a body).</summary>
+        public readonly float FirstRowY;
+        /// <summary>Alpha of the dark overlay.</summary>
+        public readonly float OverlayAlpha;
+
+        private MenuStyle(int titleSize, float titleY, float firstRowY, float overlayAlpha)
+        {
+            TitleSize = titleSize;
+            TitleY = titleY;
+            FirstRowY = firstRowY;
+            OverlayAlpha = overlayAlpha;
+        }
+    }
+
     /// <summary>
     /// The one canvas the pause menu, the Settings page and the calibration are drawn on (DEV-11): a Screen Space Overlay canvas
     /// laid out for 640 × 360 and scaled by a whole number (<see cref="PixelCanvasScaler"/>), in the HUD palette
@@ -37,15 +63,14 @@ namespace Sightless.UI.Menu
         /// <summary>Most lines a page may show.</summary>
         public const int MAX_LINES = 14;
 
-        private const float LINE_HEIGHT = 16f;
+        private const float LINE_HEIGHT = MenuUi.LINE_HEIGHT;
         private const float COLUMN_WIDTH = 190f;
-        private const int FONT_SIZE = 10;
 
         private GameObject _root;
+        private Image _overlay;
         private Text _title, _body, _hint;
         private readonly List<Text> _labels = new List<Text>();
         private readonly List<Text> _values = new List<Text>();
-        private Font _font;
 
         /// <summary>True while the screen is up.</summary>
         public bool IsVisible => _root != null && _root.activeSelf;
@@ -62,21 +87,9 @@ namespace Sightless.UI.Menu
 
         private void Build(int sortingOrder)
         {
-            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            var canvas = gameObject.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = sortingOrder;
-            gameObject.AddComponent<PixelCanvasScaler>();
-
-            _root = new GameObject("Menu panel", typeof(RectTransform));
-            _root.transform.SetParent(transform, false);
-            var rect = (RectTransform)_root.transform;
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = rect.offsetMax = Vector2.zero;
-            var bg = _root.AddComponent<Image>();
-            bg.color = new Color(HudPalette.Void.r / 255f, HudPalette.Void.g / 255f, HudPalette.Void.b / 255f, 0.9f);
-            bg.raycastTarget = false;
+            MenuUi.AddCanvas(gameObject, sortingOrder);
+            _overlay = MenuUi.AddPanel(transform, "Menu panel", MenuUi.Overlay(MenuStyle.Page.OverlayAlpha));
+            _root = _overlay.gameObject;
 
             _title = MakeText("Title", 0f, 140f, 460f, 20f, TextAnchor.MiddleCenter, HudPalette.Gold);
             _body = MakeText("Body", 0f, 70f, 460f, 100f, TextAnchor.UpperCenter, HudPalette.White);
@@ -84,24 +97,8 @@ namespace Sightless.UI.Menu
             _root.SetActive(false);
         }
 
-        private Text MakeText(string name, float x, float y, float width, float height, TextAnchor anchor, Color color)
-        {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.transform.SetParent(_root.transform, false);
-            var r = (RectTransform)go.transform;
-            r.anchorMin = r.anchorMax = new Vector2(0.5f, 0.5f);
-            r.sizeDelta = new Vector2(width, height);
-            r.anchoredPosition = new Vector2(x, y);
-            var t = go.AddComponent<Text>();
-            t.font = _font;
-            t.fontSize = FONT_SIZE;
-            t.alignment = anchor;
-            t.color = color;
-            t.horizontalOverflow = HorizontalWrapMode.Wrap;
-            t.verticalOverflow = VerticalWrapMode.Overflow;
-            t.raycastTarget = false;
-            return t;
-        }
+        private Text MakeText(string name, float x, float y, float width, float height, TextAnchor anchor, Color color) =>
+            MenuUi.AddText(_root.transform, name, x, y, width, height, anchor, color);
 
         private void EnsureLines(int count)
         {
@@ -116,18 +113,23 @@ namespace Sightless.UI.Menu
         /// <summary>
         /// Draws a page: <paramref name="title"/> on top, the paragraph <paramref name="body"/> under it (may be empty), then the
         /// <paramref name="lines"/> (the cursor on the one that is selected) and <paramref name="hint"/> at the bottom.
+        /// <paramref name="style"/> null = <see cref="MenuStyle.Page"/>.
         /// </summary>
-        public void Show(string title, string body, IReadOnlyList<MenuLine> lines, string hint)
+        public void Show(string title, string body, IReadOnlyList<MenuLine> lines, string hint, MenuStyle style = null)
         {
             if (_root == null) return;
             _root.SetActive(true);
+            style ??= MenuStyle.Page;
+            _overlay.color = MenuUi.Overlay(style.OverlayAlpha);
+            _title.fontSize = style.TitleSize;
+            ((RectTransform)_title.transform).anchoredPosition = new Vector2(0f, style.TitleY);
             _title.text = title ?? string.Empty;
             _body.text = body ?? string.Empty;
             _hint.text = hint ?? string.Empty;
             bool hasBody = !string.IsNullOrEmpty(body);
             int n = Mathf.Min(lines != null ? lines.Count : 0, MAX_LINES);
             EnsureLines(n);
-            float top = hasBody ? 10f : 108f;
+            float top = hasBody ? 10f : style.FirstRowY;
             for (int i = 0; i < _labels.Count; i++)
             {
                 bool used = i < n;
