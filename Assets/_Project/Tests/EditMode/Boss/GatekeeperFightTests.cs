@@ -150,6 +150,66 @@ namespace Sightless.Tests.Boss
         }
 
         [Test]
+        public void DartsOpener_PerfectParry_FliesBack_15Damage_FlinchOnArrival_ComboGoesOn()
+        {
+            StartPattern(4, -5f); // Darts, Slash, Slash
+            IncomingAttack darts = _boss.LiveAttackAt(0);
+
+            PerfectParry(darts);
+
+            Assert.AreEqual(GatekeeperHit.Darts, _boss.KindOf(darts), "still known after it was judged");
+            Assert.IsTrue(_boss.Reflections.IsActive);
+            Assert.IsFalse(_boss.IsStaggered, "not before the darts arrive");
+            RunUntil(darts.ActiveTime + 0.2);
+            Assert.AreEqual(300, _boss.Health.Current);
+            RunUntil(darts.ActiveTime + 0.35); // 0.1 s + 5 u at 30 u/s
+            Assert.AreEqual(285, _boss.Health.Current);
+            Assert.IsTrue(_boss.IsStaggered);
+            Assert.AreEqual(0.5, _boss.Vulnerability.StaggerEnd - _boss.Vulnerability.StaggerStart, 1e-6);
+            Assert.AreEqual(2, _boss.LiveAttackCount, "the two Slashes still come");
+        }
+
+        [Test]
+        public void DartsOpener_EarlyPerfect_FlinchDuringTheLunge_StillClosesInBeforeTheSlash()
+        {
+            StartPattern(4, -5f);
+            IncomingAttack darts = _boss.LiveAttackAt(0);
+            IncomingAttack slash = _boss.LiveAttackAt(1);
+
+            PerfectParry(darts, early: 0.15); // the darts arrive about 0.12 s into the 0.3 s lunge
+            RunUntil(darts.ActiveTime + 0.2);
+            Assert.IsTrue(_boss.IsStaggered);
+            Assert.Greater(_boss.transform.position.x + 5f, 2.5f, "stopped on the way");
+            RunUntil(slash.ActiveTime);
+
+            Assert.AreEqual(1.5f, _boss.transform.position.x + 5f, 0.05f, "1.5 u from the player when the Slash lands");
+        }
+
+        [Test]
+        public void DartsLast_PerfectParry_FliesBack_ThenStaggers1Second()
+        {
+            StartPattern(5, -1.5f); // Slash, Slash, Darts
+            IncomingAttack darts = _boss.LiveAttackAt(2);
+
+            PerfectParry(darts);
+            RunUntil(darts.ActiveTime + 0.35);
+
+            Assert.AreEqual(285, _boss.Health.Current);
+            Assert.IsTrue(_boss.IsStaggered);
+            Assert.AreEqual(1.0, _boss.Vulnerability.StaggerEnd - _boss.Vulnerability.StaggerStart, 1e-6);
+        }
+
+        [Test]
+        public void SlashPerfectParry_SendsNothingBack()
+        {
+            Build(0f, -1.5f);
+            PerfectParry(_boss.LiveAttackAt(0));
+
+            Assert.IsFalse(_boss.Reflections.IsActive);
+            Assert.IsTrue(_boss.IsStaggered, "a blade makes it flinch at once");
+        }
+
+        [Test]
         public void SlashPerfectParry_IsNotAHeavyDodge()
         {
             Build(0f, -1.5f);
@@ -422,6 +482,28 @@ namespace Sightless.Tests.Boss
             double start = _boss.RestUntil - expectedRest;
             Assert.AreEqual(_boss.CurrentCombo.LastActiveTime, start, 1e-6, "the gap starts at the last hit");
             return start;
+        }
+
+        /// <summary>The boss at 0, the player at <paramref name="playerX"/>, pattern <paramref name="index"/> live.</summary>
+        private void StartPattern(int index, float playerX)
+        {
+            Build(0f, playerX, startFight: false);
+            _boss.SetArena(-30f, 30f);
+            _boss.ForceNextPattern(index);
+            _boss.BeginFight();
+            for (int i = 0; i < 60 * 8 && _boss.LiveAttackCount == 0; i++) Frame();
+            Assert.AreEqual(GatekeeperPatterns.All[index].Hits.Length, _boss.LiveAttackCount);
+        }
+
+        /// <summary>A Parry toward the boss (it stands on the right) <paramref name="early"/> seconds before T.</summary>
+        private void PerfectParry(IncomingAttack a, double early = 0.0)
+        {
+            double press = a.ActiveTime - early;
+            RunUntil(press - FRAME);
+            _clock.Now = press;
+            JudgementRecord r = _director.Resolver.Submit(CombatResponse.Parry, CombatSide.Right, press);
+            Assert.AreEqual(CombatResult.Perfect, r.Result);
+            Assert.AreSame(a, r.Attack);
         }
 
         private IncomingAttack HeavyOf()

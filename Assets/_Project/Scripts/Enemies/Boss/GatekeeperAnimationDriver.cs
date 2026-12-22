@@ -124,7 +124,7 @@ namespace Sightless.Enemies
                 IncomingAttack a = boss.LiveAttackAt(i);
                 if (_tracked.Contains(a)) continue;
                 _tracked.Add(a);
-                _kinds[a] = boss.KindOf(a); // read while it is live: a judged attack forgets its definition
+                _kinds[a] = boss.KindOf(a);
             }
             _windows.Clear();
             for (int i = _tracked.Count - 1; i >= 0; i--)

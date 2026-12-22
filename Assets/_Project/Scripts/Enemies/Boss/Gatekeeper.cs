@@ -111,10 +111,13 @@ namespace Sightless.Enemies
             heavy = heavyAttack;
         }
 
-        /// <summary>Which hit an attack registered by this boss is.</summary>
+        /// <summary>
+        /// Which hit an attack registered by this boss is, also after it was judged: a Perfect is handled then, and only a Darts
+        /// hit is sent back (AUD-06 fix).
+        /// </summary>
         public GatekeeperHit KindOf(IncomingAttack a)
         {
-            AttackDefinition d = DefinitionOf(a);
+            AttackDefinition d = AttackOf(a);
             if (d != null && d == heavy) return GatekeeperHit.Heavy;
             if (d != null && d == dartsAttack) return GatekeeperHit.Darts;
             if (d != null && d == thrust) return GatekeeperHit.Thrust;
@@ -125,10 +128,12 @@ namespace Sightless.Enemies
         public override AttackDefinition AttackOf(IncomingAttack a)
         {
             if (a == null) return Attack;
-            foreach (AttackDefinition d in new[] { thrust, dartsAttack, heavy })
-                if (d != null && d.AttackName == a.Spec.Name) return d;
-            return Attack;
+            if (IsNamed(thrust, a)) return thrust;
+            if (IsNamed(dartsAttack, a)) return dartsAttack;
+            return IsNamed(heavy, a) ? heavy : Attack;
         }
+
+        private static bool IsNamed(AttackDefinition d, IncomingAttack a) => d != null && d.AttackName == a.Spec.Name;
 
         /// <inheritdoc />
         protected override bool PlansItself => true;
@@ -177,6 +182,9 @@ namespace Sightless.Enemies
             base.Respawn();
             ResetFightState();
         }
+
+        /// <summary>Shortest lunge resumed after a flinch, and the least time it leaves before the blow (s).</summary>
+        private const double MIN_LUNGE_SECONDS = 0.05;
 
         private const int PLAYTEST_HEAVY = 6;       // Slash, Heavy
         private const int PLAYTEST_DARTS_HEAVY = 9; // Darts, Slash, Heavy
@@ -261,6 +269,15 @@ namespace Sightless.Enemies
         protected override void OnStaggerStarted(double t)
         {
             base.OnStaggerStarted(t);
+            // Its own darts came back during the lunge that follows them: it closes in after the flinch, or the blows still to
+            // come would hit the air.
+            if (_hasActive && _active.Kind == GatekeeperStepKind.Lunge && _phase == FightPhase.Combo && LiveAttackCount > 0)
+            {
+                double from = Vulnerability.StaggerEnd;
+                double left = LiveAttackAt(0).ActiveTime - from - MIN_LUNGE_SECONDS;
+                _steps.Insert(0, new GatekeeperStep(GatekeeperStepKind.Lunge, from,
+                    System.Math.Max(MIN_LUNGE_SECONDS, System.Math.Min(GatekeeperTimings.LUNGE_SECONDS, left))));
+            }
             _hasActive = false; // a flinch stops a step in the middle; the ones still to come are kept
         }
 
