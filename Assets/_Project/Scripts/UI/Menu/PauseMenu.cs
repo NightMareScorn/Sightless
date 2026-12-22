@@ -6,16 +6,17 @@ using Sightless.Input;
 using Sightless.Player;
 using Sightless.Settings;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace Sightless.UI.Menu
 {
     /// <summary>
     /// The pause menu (DEV-11): Esc (or pad Start) pauses through the <see cref="GameplayCursorLock"/>, the
-    /// <see cref="PauseController"/> freezes the game, and this component shows <c>Resume / Settings / Calibrate</c> while it is
+    /// <see cref="PauseController"/> freezes the game, and this component shows <c>Resume / Settings / Calibrate / Quit to menu</c> while it is
     /// paused. Esc on the first page resumes (the cursor lock toggles); on Settings or the calibration it goes back one page, and
     /// that Esc does not also resume. Controls stay locked for the frame of the resume so the key that chose Resume is not also
     /// a Jump or an Interact. Like <see cref="PauseController"/> it is added by <see cref="InputReader"/>.
-    /// <para>"Quit to menu" (DEV-17) is one more line of <see cref="RootPage"/> and one more host open.</para>
+    /// <para>"Quit to menu" (DEV-17) asks first (<see cref="QuitPage"/>), then loads the main menu.</para>
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class PauseMenu : MonoBehaviour
@@ -26,6 +27,10 @@ namespace Sightless.UI.Menu
         private Func<bool> _pauseBlock;
         private Func<bool> _resumeLock;
         private int _resumeFrame = -10;
+        private bool _leaving;
+
+        /// <summary>Loads a scene (tests replace it).</summary>
+        public Action<string> LoadScene { get; set; } = SceneManager.LoadScene;
 
         /// <summary>The host the pages run in (null until the first pause).</summary>
         public MenuHost Host => _host;
@@ -37,7 +42,7 @@ namespace Sightless.UI.Menu
         {
             // Esc belongs to the page above the first one, and to the page that just went back in this frame.
             _pauseBlock = () => _host != null && (_host.Depth > 1 || _host.LastBackFrame == Time.frameCount);
-            _resumeLock = () => _resumeFrame == Time.frameCount;
+            _resumeLock = () => _leaving || _resumeFrame == Time.frameCount;
         }
 
         private void OnEnable()
@@ -92,6 +97,15 @@ namespace Sightless.UI.Menu
         /// <summary>Resumes the game.</summary>
         public void Resume() => _cursor.SetPaused(false);
 
+        /// <summary>Leaves the game for the main menu: the pause ends without its sounds coming back. Works once.</summary>
+        public void QuitToMenu()
+        {
+            if (_leaving) return;
+            _leaving = true;
+            if (TryGetComponent(out PauseController controller)) controller.Leave();
+            LoadScene(MainMenuScreen.SCENE);
+        }
+
         private IMenuPage CreateSettings() => new SettingsPage(GameSettings.Shared, CreateCalibration);
 
         private IMenuPage CreateCalibration()
@@ -102,10 +116,10 @@ namespace Sightless.UI.Menu
             return new CalibrationPage(GameSettings.Shared, clock);
         }
 
-        /// <summary>The first page: Resume, Settings, Calibrate.</summary>
+        /// <summary>The first page: Resume, Settings, Calibrate, Quit to menu.</summary>
         public sealed class RootPage : IMenuPage
         {
-            private static readonly string[] Items = { "Resume", "Settings", "Calibrate" };
+            private static readonly string[] Items = { "Resume", "Settings", "Calibrate", "Quit to menu" };
             private readonly PauseMenu _menu;
             private MenuHost _host;
             private int _selected;
@@ -113,7 +127,7 @@ namespace Sightless.UI.Menu
             /// <summary>Creates the page.</summary>
             public RootPage(PauseMenu menu) => _menu = menu;
 
-            /// <summary>Row the cursor is on (0 Resume, 1 Settings, 2 Calibrate).</summary>
+            /// <summary>Row the cursor is on (0 Resume, 1 Settings, 2 Calibrate, 3 Quit to menu).</summary>
             public int Selected => _selected;
 
             /// <inheritdoc />
@@ -142,6 +156,9 @@ namespace Sightless.UI.Menu
                     case 1:
                         _host.Push(_menu.CreateSettings());
                         break;
+                    case 3:
+                        _host.Push(new QuitPage(_menu));
+                        break;
                     default:
                         IMenuPage calibration = _menu.CreateCalibration();
                         if (calibration != null) _host.Push(calibration);
@@ -164,6 +181,57 @@ namespace Sightless.UI.Menu
                 for (int i = 0; i < Items.Length; i++) lines.Add(new MenuLine(Items[i], null, i == _selected));
                 _host.Screen.Show("Paused", null, lines, "W/S choose    E confirm    Esc resume");
             }
+        }
+
+        /// <summary>"Quit to menu?": Yes / No, the cursor on No. No and Esc go back to the pause list.</summary>
+        public sealed class QuitPage : IMenuPage
+        {
+            private readonly PauseMenu _menu;
+            private MenuHost _host;
+            private bool _yes;
+
+            /// <summary>Creates the page.</summary>
+            public QuitPage(PauseMenu menu) => _menu = menu;
+
+            /// <summary>True while the cursor is on Yes.</summary>
+            public bool IsYesSelected => _yes;
+
+            /// <inheritdoc />
+            public void Enter(MenuHost host)
+            {
+                _host = host;
+                Redraw();
+            }
+
+            /// <inheritdoc />
+            public void Move(int x, int y)
+            {
+                if (y == 0) return;
+                _yes = !_yes;
+                Redraw();
+            }
+
+            /// <inheritdoc />
+            public void Confirm()
+            {
+                if (_yes) _menu.QuitToMenu();
+                else Back();
+            }
+
+            /// <inheritdoc />
+            public void Back()
+            {
+                if (!_menu._leaving) _host.Pop();
+            }
+
+            /// <inheritdoc />
+            public void Tick(float unscaledDeltaTime) { }
+
+            /// <inheritdoc />
+            public void Exit() { }
+
+            private void Redraw() => _host.Screen.Show("Quit to menu?", "Your progress will be lost.",
+                new[] { new MenuLine("Yes", null, _yes), new MenuLine("No", null, !_yes) }, "W/S choose    E confirm    Esc back");
         }
     }
 }

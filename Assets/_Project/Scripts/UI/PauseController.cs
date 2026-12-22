@@ -60,6 +60,25 @@ namespace Sightless.UI
             }
         }
 
+        /// <summary>
+        /// The scene is about to be left from the pause (DEV-17 "Quit to menu"): the pause ends, but the paused sounds do not
+        /// come back. Every game source is stopped and muted first, because the old scene still runs to the end of this frame
+        /// and the cue scheduler schedules its held cues again when the pause ends.
+        /// </summary>
+        public void Leave()
+        {
+            foreach (AudioSource s in FindObjectsByType<AudioSource>())
+            {
+                if (s.ignoreListenerPause) continue;
+                s.mute = true;
+                s.Stop();
+            }
+            _pausedSources.Clear();
+            _frozen = false;
+            GamePause.Set(false);
+            Time.timeScale = 1f;
+        }
+
         // AudioListener.pause would also stop AudioSettings.dspTime, and with it the calibration's metronome and every
         // dsp timer the menus use. So the game's sources are paused one by one and the dsp clock keeps running.
         private void PauseGameSounds()
