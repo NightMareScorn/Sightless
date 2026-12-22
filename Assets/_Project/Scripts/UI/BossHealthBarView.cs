@@ -19,13 +19,13 @@ namespace Sightless.UI
 
         private BossHealthBarModel _model;
 
-        /// <summary>The model (made on first use from the boss's health).</summary>
-        public BossHealthBarModel Model => _model ??= new BossHealthBarModel(boss != null && boss.Health != null ? boss.Health.Max : 1);
+        /// <summary>The model. Its health and maximum follow the boss (<see cref="ReadHealth"/>), never only the first use.</summary>
+        public BossHealthBarModel Model => _model ??= new BossHealthBarModel(1);
 
         /// <summary>Shows the bar at the boss's health now.</summary>
         public void Show()
         {
-            Model.SetHealth(boss != null && boss.Health != null ? boss.Health.Current : Model.Max);
+            ReadHealth();
             Model.Show();
             Apply();
         }
@@ -40,6 +40,7 @@ namespace Sightless.UI
         /// <summary>Full and hidden (the dream wake).</summary>
         public void ResetBar()
         {
+            ReadHealth();
             Model.Reset();
             Apply();
         }
@@ -48,9 +49,15 @@ namespace Sightless.UI
 
         private void LateUpdate()
         {
-            if (boss == null || boss.Health == null || !Model.Visible) return;
-            Model.SetHealth(boss.Health.Current);
+            if (!Model.Visible) return;
+            ReadHealth();
             Apply();
+        }
+
+        /// <summary>The boss makes its health in its own Start, which may run after this one: nothing to read until then.</summary>
+        private void ReadHealth()
+        {
+            if (boss != null && boss.Health != null) Model.SetHealth(boss.Health.Current, boss.Health.Max);
         }
 
         private void Apply()

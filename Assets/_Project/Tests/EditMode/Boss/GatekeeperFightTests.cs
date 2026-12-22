@@ -7,6 +7,7 @@ using Sightless.World;
 using Sightless.Combat;
 using Sightless.Enemies;
 using Sightless.Tests.Combat;
+using Sightless.UI;
 using UnityEditor;
 using UnityEngine;
 
@@ -145,6 +146,112 @@ namespace Sightless.Tests.Boss
             Assert.AreEqual(CombatResult.Perfect, r.Result);
             Assert.IsTrue(_boss.IsStaggered);
             Assert.AreEqual(1.0, _boss.Vulnerability.StaggerEnd - _boss.Vulnerability.StaggerStart, 1e-6);
+            Assert.AreEqual(_boss.Vulnerability.StaggerStart, _boss.HeavyDodgedAt, "the animation shows the chop first");
+        }
+
+        [Test]
+        public void SlashPerfectParry_IsNotAHeavyDodge()
+        {
+            Build(0f, -1.5f);
+            IncomingAttack slash = _boss.LiveAttackAt(0);
+            Assert.AreEqual(GatekeeperHit.Slash, _boss.KindOf(slash));
+
+            RunUntil(slash.ActiveTime - FRAME);
+            _clock.Now = slash.ActiveTime;
+            JudgementRecord r = _director.Resolver.Submit(CombatResponse.Parry, CombatSide.Right, slash.ActiveTime);
+
+            Assert.AreEqual(CombatResult.Perfect, r.Result);
+            Assert.IsTrue(_boss.IsStaggered);
+            Assert.AreEqual(double.NegativeInfinity, _boss.HeavyDodgedAt);
+        }
+
+        [Test]
+        public void HeavyTell2_IsScheduledAQuarterSecondBeforeTheBlow_AlsoAfterAFlinch()
+        {
+            Build(0f, -1.5f, startFight: false);
+            var scheduler = _director.gameObject.AddComponent<AudioCueScheduler>();
+            scheduler.SetClock(_clock);
+            Assign(_director, "scheduler", scheduler);
+            StartSlashHeavy();
+            AudioClip clip = Load<AudioClip>("Assets/_Project/Audio/SFX/sfx_b1_heavy.wav");
+            IncomingAttack slash = _boss.LiveAttackAt(0);
+            IncomingAttack heavy = HeavyOf();
+
+            RunUntil(slash.ActiveTime - FRAME);
+            _clock.Now = slash.ActiveTime;
+            _director.Resolver.Submit(CombatResponse.Parry, CombatSide.Right, slash.ActiveTime);
+            Assert.IsTrue(_boss.IsStaggered, "flinch");
+
+            Assert.AreEqual(1, _boss.LiveAttackCount, "the Heavy still comes");
+            Assert.AreEqual(1, scheduler.GetComponentsInChildren<AudioSource>().Count(s => s.clip == clip));
+
+            // Its voice is taken until the clip (started at T - 0.25 s) and the 0.05 s margin are over: not cancelled, on time.
+            double end = heavy.ActiveTime - 0.25 + clip.length + 0.05;
+            RunUntil(end - 0.02);
+            Assert.AreEqual(1, scheduler.BusyVoiceCount, "the cue is kept");
+            RunUntil(end + 0.02);
+            Assert.AreEqual(0, scheduler.BusyVoiceCount, "it started at T - 0.25 s");
+        }
+
+        [Test]
+        public void HealthBar_StartedBeforeTheBoss_FollowsItsHealth()
+        {
+            var fill = new GameObject("Fill", typeof(RectTransform));
+            _objects.Add(fill);
+            var rect = (RectTransform)fill.transform;
+            BossHealthBarView bar = null;
+            Build(0f, -1.5f, startFight: false, beforeBossStart: () =>
+            {
+                bar = Make("Bar", 0f).AddComponent<BossHealthBarView>();
+                Assign(bar, "boss", _boss);
+                Assign(bar, "fill", rect);
+                Assert.IsNull(_boss.Health, "the boss has no health yet");
+                Call(bar, "Start");
+            });
+
+            bar.Show();
+            Assert.AreEqual(300, bar.Model.Max);
+            Assert.AreEqual(200f, rect.sizeDelta.x);
+            _boss.Health.TakeDamage(150);
+            Call(bar, "LateUpdate");
+            Assert.AreEqual(100f, rect.sizeDelta.x);
+            bar.ResetBar();
+            _boss.Health.Reset();
+            bar.Show();
+            Assert.AreEqual(200f, rect.sizeDelta.x);
+        }
+
+        [Test]
+        public void QueueHeavy_NextComboEndsWithAHeavy_Once()
+        {
+            Build(0f, -1.5f, startFight: false);
+            Assert.IsFalse(_boss.QueueHeavyForPlaytest(), "not before the fight");
+            _boss.BeginFight();
+
+            Assert.IsTrue(_boss.QueueHeavyForPlaytest());
+            Assert.IsTrue(_boss.HeavyQueued);
+            for (int i = 0; i < 60 * 8 && _boss.LiveAttackCount == 0; i++) Frame();
+
+            Assert.AreEqual((int)GatekeeperHit.Heavy, _boss.CurrentCombo.Attacks.Last().Kind);
+            Assert.IsFalse(_boss.HeavyQueued);
+        }
+
+        [Test]
+        public void QueueHeavy_SurvivesABackstepEvade_WithADartsOpener()
+        {
+            double start = BuildAtRest(1.2);
+            RunUntil(start + 0.65);
+            Assert.IsTrue(_boss.QueueHeavyForPlaytest());
+            for (int i = 0; i < 3; i++)
+            {
+                _boss.TryReceiveStrike(StrikeKind.Combo, 10, 10, _clock.Now, out StrikeOutcome _);
+                if (i < 2) RunUntil(_clock.Now + 0.1);
+            }
+            RunUntil(_clock.Now + 1.15);
+
+            Assert.AreEqual(Gatekeeper.FightPhase.Combo, _boss.Phase);
+            Assert.AreEqual((int)GatekeeperHit.Darts, _boss.CurrentCombo.Attacks[0].Kind);
+            Assert.AreEqual((int)GatekeeperHit.Heavy, _boss.CurrentCombo.Attacks.Last().Kind);
         }
 
         [Test]
@@ -327,7 +434,7 @@ namespace Sightless.Tests.Boss
 
         /// <summary>The boss at <paramref name="bossX"/>, the player at <paramref name="playerX"/>; with the fight started, the
         /// pattern 7 (Slash, Heavy) is forced and played until both hits are live.</summary>
-        private void Build(float bossX, float playerX, bool startFight = true)
+        private void Build(float bossX, float playerX, bool startFight = true, System.Action beforeBossStart = null)
         {
             _clock = new FakeClock(100.0);
             GameObject player = Make("Player", playerX);
@@ -346,8 +453,13 @@ namespace Sightless.Tests.Boss
             SetFloat(_boss, "leadTimeOverrideSeconds", 1.1f);
             Call(_boss, "Awake");
             Call(_boss, "OnEnable");
+            beforeBossStart?.Invoke();
             Call(_boss, "Start");
-            if (!startFight) return;
+            if (startFight) StartSlashHeavy();
+        }
+
+        private void StartSlashHeavy()
+        {
             _boss.ForceNextPattern(6);
             _boss.BeginFight();
             for (int i = 0; i < 60 * 8 && _boss.LiveAttackCount < 2; i++) Frame();

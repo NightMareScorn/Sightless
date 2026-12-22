@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
+using Sightless.Core;
 using Sightless.Enemies;
 using Sightless.UI;
 using Sightless.World;
@@ -300,6 +301,79 @@ namespace Sightless.Tests.Boss
             bar.Reset();
             Assert.IsFalse(bar.Visible);
             Assert.AreEqual(300, bar.Current);
+        }
+
+        [Test]
+        public void BossBar_MaximumReadAfterItWasMade_FillFollowsTheRealHealth()
+        {
+            var bar = new BossHealthBarModel(1); // made before the boss had its health
+            bar.SetHealth(300, 300);
+            Assert.AreEqual(200, bar.FillPx);
+            bar.SetHealth(150, 300);
+            Assert.AreEqual(300, bar.Max);
+            Assert.AreEqual(100, bar.FillPx);
+        }
+
+        // ---------- animation: the Heavy (AUD-06 fix) ----------
+
+        private const double T = 10.0;
+        private static readonly GatekeeperClipLengths LENGTHS = new GatekeeperClipLengths
+        {
+            Idle = 0.66, Walk = 0.5, Backstep = 0.125, Block = 0.125, Slash = 0.25, Thrust = 0.25, Heavy = 0.25, Darts = 0.3,
+            Stagger = 0.375, DartsFrames = 3, Hold = 0.25, HeavyImpact = 0.3,
+        };
+
+        private static GatekeeperPose Pose(double now, GatekeeperHit kind, double staggerStart = double.NegativeInfinity,
+            double staggerSeconds = 0.0, double heavyDodgedAt = double.NegativeInfinity) =>
+            GatekeeperAnimationModel.Evaluate(now, new[] { new GatekeeperAttackWindow(T - 1.1, T, kind) }, staggerStart,
+                staggerStart + staggerSeconds, double.NegativeInfinity, double.NegativeInfinity, 0.2, null, false,
+                new LoopClock(11, 0.15f), LENGTHS, heavyDodgedAt);
+
+        [Test]
+        public void Heavy_LooksLikeTheOtherBlowsUntilT_ThenPlaysItsOwnClip()
+        {
+            foreach (double before in new[] { 1.0, 0.5, 0.25, 0.1, 0.01 })
+            {
+                GatekeeperPose heavy = Pose(T - before, GatekeeperHit.Heavy);
+                GatekeeperPose slash = Pose(T - before, GatekeeperHit.Slash);
+                Assert.AreEqual(GatekeeperAnim.Tell, heavy.State, $"T - {before}");
+                Assert.AreEqual(slash.State, heavy.State);
+                Assert.AreEqual(slash.Normalized, heavy.Normalized, 1e-6f, "the eye must not tell them apart");
+            }
+            Assert.AreEqual(GatekeeperAnim.Heavy, Pose(T, GatekeeperHit.Heavy).State);
+            Assert.AreEqual(GatekeeperAnim.Slash, Pose(T, GatekeeperHit.Slash).State);
+        }
+
+        [Test]
+        public void Heavy_ImpactFrameIsHeld_ThenTheBladeIsLifted()
+        {
+            Assert.AreEqual(0f, Pose(T, GatekeeperHit.Heavy).Normalized);
+            Assert.AreEqual(0f, Pose(T + 0.29, GatekeeperHit.Heavy).Normalized, "still the blade in the floor");
+            Assert.AreEqual(GatekeeperAnim.Heavy, Pose(T + 0.35, GatekeeperHit.Heavy).State);
+            Assert.AreEqual(1f, Pose(T + 0.35, GatekeeperHit.Heavy).Normalized);
+        }
+
+        [Test]
+        public void Heavy_PerfectDodgeBeforeT_ShowsTheChop_ThenTheStagger()
+        {
+            double press = T - 0.15;
+            GatekeeperPose chop = Pose(press, GatekeeperHit.Heavy, press, 1.0, press);
+            Assert.AreEqual(GatekeeperAnim.Heavy, chop.State);
+            Assert.AreEqual(0f, chop.Normalized);
+            Assert.AreEqual(GatekeeperAnim.Heavy, Pose(press + 0.29, GatekeeperHit.Heavy, press, 1.0, press).State);
+            GatekeeperPose stagger = Pose(press + 0.301, GatekeeperHit.Heavy, press, 1.0, press);
+            Assert.AreEqual(GatekeeperAnim.Stagger, stagger.State);
+            Assert.AreEqual(0f, stagger.Normalized, 0.01f, "the Stagger strip starts from its first frame");
+            Assert.AreEqual(GatekeeperAnim.Stagger, Pose(press + 0.99, GatekeeperHit.Heavy, press, 1.0, press).State);
+        }
+
+        [Test]
+        public void Flinch_FromAnEarlierHit_StillShowsTheStaggerAtOnce()
+        {
+            double press = T - 0.6;
+            Assert.AreEqual(GatekeeperAnim.Stagger, Pose(press, GatekeeperHit.Heavy, press, 0.5).State);
+            Assert.AreEqual(GatekeeperAnim.Stagger, Pose(press, GatekeeperHit.Heavy, press, 0.5, press - 8.0).State,
+                "an older Heavy dodge does not count");
         }
 
         // ---------- encounter order ----------

@@ -66,6 +66,7 @@ namespace Sightless.Enemies
         private double _lastMoveAt = double.NegativeInfinity;
         private double _lastGuardedAt = double.NegativeInfinity;
         private readonly GuardedStrikeTracker _guard = new GuardedStrikeTracker();
+        private bool _heavyQueued;
 
         /// <summary>The phase of the fight.</summary>
         public FightPhase Phase => _phase;
@@ -77,6 +78,11 @@ namespace Sightless.Enemies
         public double RestUntil => _restUntil;
         /// <summary>Makes pattern <paramref name="index"/> of <see cref="GatekeeperPatterns.All"/> the next combo (debug, tests).</summary>
         public void ForceNextPattern(int index) => _nextPattern = index;
+        /// <summary>
+        /// Start of the Stagger a Perfect Dodge of the Heavy gave (game clock, −∞ if none): the animation shows the chop land
+        /// before the Stagger, which starts at the press, up to 0.22 s before the blow.
+        /// </summary>
+        public double HeavyDodgedAt { get; private set; } = double.NegativeInfinity;
         /// <summary>The combo on its way or last played (null before the first).</summary>
         public GatekeeperCombo CurrentCombo => _combo;
         /// <summary>Game-clock time of the last guarded Strike (−∞ if none): the Block sprite.</summary>
@@ -172,6 +178,9 @@ namespace Sightless.Enemies
             ResetFightState();
         }
 
+        private const int PLAYTEST_HEAVY = 6;       // Slash, Heavy
+        private const int PLAYTEST_DARTS_HEAVY = 9; // Darts, Slash, Heavy
+
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         /// <summary>Sets a living boss to a nonlethal HP target using the enemy health and damage pipeline.</summary>
         public bool SetHealthForPlaytest(int target)
@@ -179,6 +188,21 @@ namespace Sightless.Enemies
             if (!FightStarted || !IsAlive || target < 1 || target > Health.Max) return false;
             if (Health.Current < target) Health.Reset();
             return Health.Current == target || TakeDirectDamage(Health.Current - target);
+        }
+
+        /// <summary>True while a Heavy asked for by <see cref="QueueHeavyForPlaytest"/> has not been played.</summary>
+        public bool HeavyQueued => _heavyQueued;
+
+        /// <summary>
+        /// The next combo ends with a Heavy (Slash, Heavy; Darts, Slash, Heavy after a backstep-evade, which must open with
+        /// Darts). A combo under way is not touched.
+        /// </summary>
+        public bool QueueHeavyForPlaytest()
+        {
+            if (!FightStarted || !IsAlive) return false;
+            _heavyQueued = true;
+            ForceNextPattern(_tellAfterMove ? PLAYTEST_DARTS_HEAVY : PLAYTEST_HEAVY);
+            return true;
         }
 #endif
 
@@ -192,6 +216,8 @@ namespace Sightless.Enemies
             _combo = null;
             _guard.Clear();
             _lastGuardedAt = double.NegativeInfinity;
+            HeavyDodgedAt = double.NegativeInfinity;
+            _heavyQueued = false;
             _picker = new GatekeeperPatternPicker(HitCountPicker.StableSeed(name));
             _nextPattern = _picker.Next();
         }
@@ -223,6 +249,13 @@ namespace Sightless.Enemies
                 _evadePending = true;
                 Debug.Log($"[Gatekeeper] {name}: three guarded Strikes within 1 s, backstep-evade.", this);
             }
+        }
+
+        /// <inheritdoc />
+        protected override void OnPerfect(in JudgementRecord r, bool isLastHit)
+        {
+            if (heavy != null && AttackOf(r.Attack) == heavy) HeavyDodgedAt = r.PressTime;
+            base.OnPerfect(r, isLastHit);
         }
 
         protected override void OnStaggerStarted(double t)
@@ -273,6 +306,7 @@ namespace Sightless.Enemies
                 _guard.Clear();
                 _tellAfterMove = true;
                 _nextPattern = _picker.NextDartsOpener(); // after the backstep it opens with Darts
+                if (_heavyQueued) _nextPattern = PLAYTEST_DARTS_HEAVY;
                 BeginStep(new GatekeeperStep(GatekeeperStepKind.Backstep, now, GatekeeperTimings.BACKSTEP_SECONDS), now);
                 return false;
             }
@@ -303,6 +337,7 @@ namespace Sightless.Enemies
             _steps.Clear();
             _steps.AddRange(combo.Steps);
             _phase = FightPhase.Combo;
+            _heavyQueued = false;
             _nextPattern = _picker.Next();
             Debug.Log($"[Gatekeeper] {name}: combo of {combo.Attacks.Count} ({Describe(combo)}), Tell 1 in " +
                       $"{ScheduleAheadSeconds:0.00} s; next pattern #{_nextPattern + 1}.", this);

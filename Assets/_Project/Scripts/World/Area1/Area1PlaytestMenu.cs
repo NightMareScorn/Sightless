@@ -73,6 +73,9 @@ namespace Sightless.World
         /// <summary>Leaves the boss alive at one HP for a finishing Strike.</summary>
         public bool SetBossHealthToOne() => CanSetBossHealth && boss.SetHealthForPlaytest(1);
 
+        /// <summary>Makes the next boss combo end with a Heavy.</summary>
+        public bool QueueBossHeavy() => CanSetBossHealth && boss.QueueHeavyForPlaytest();
+
         /// <summary>Starts an ordinary no-Tea death, which wakes the player at the Ash Shrine.</summary>
         public bool TriggerDreamReset()
         {
@@ -96,14 +99,15 @@ namespace Sightless.World
             else if (keyboard.digit4Key.wasPressedThisFrame) SetBossHealthToPhaseTwo();
             else if (keyboard.digit5Key.wasPressedThisFrame) SetBossHealthToOne();
             else if (keyboard.digit6Key.wasPressedThisFrame) TriggerDreamReset();
+            else if (keyboard.digit7Key.wasPressedThisFrame) QueueBossHeavy();
         }
 
         private void OnGUI()
         {
             if (!_visible) return;
             float top = Mathf.Round(Screen.height * (36f / 360f)) + 8f;
-            GUI.Box(new Rect(8f, top, 245f, 169f), "Debug Menu (F10)");
-            GUILayout.BeginArea(new Rect(16f, top + 25f, 229f, 140f));
+            GUI.Box(new Rect(8f, top, 245f, 192f), "Debug Menu (F10)");
+            GUILayout.BeginArea(new Rect(16f, top + 25f, 229f, 163f));
             bool enabled = GUI.enabled;
             GUI.enabled = enabled && CanAct && combat != null;
             if (GUILayout.Button(GodMode ? "1  God Mode: On" : "1  God Mode: Off")) ToggleGodMode();
@@ -116,6 +120,8 @@ namespace Sightless.World
             if (GUILayout.Button("5  Set Boss HP to 1")) SetBossHealthToOne();
             GUI.enabled = enabled && CanResetDream;
             if (GUILayout.Button("6  Trigger Dream Reset")) TriggerDreamReset();
+            GUI.enabled = enabled && CanSetBossHealth;
+            if (GUILayout.Button(boss != null && boss.HeavyQueued ? "7  Next Combo: Heavy (queued)" : "7  Next Combo: Heavy")) QueueBossHeavy();
             GUI.enabled = enabled;
             GUILayout.EndArea();
         }

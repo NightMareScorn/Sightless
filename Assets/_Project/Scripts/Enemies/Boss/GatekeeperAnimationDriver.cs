@@ -30,6 +30,8 @@ namespace Sightless.Enemies
         [SerializeField, Min(0f)] private float loopHoldSeconds = 0.15f;
         [Tooltip("The last frame of a strip is held this long after it (s).")]
         [SerializeField, Min(0f)] private float holdSeconds = 0.25f;
+        [Tooltip("The blade in the floor (first frame of the Heavy) shows this long from T, also before the Stagger of a Perfect Dodge (s).")]
+        [SerializeField, Min(0f)] private float heavyImpactSeconds = 0.3f;
 
         private readonly List<IncomingAttack> _tracked = new List<IncomingAttack>();
         private readonly Dictionary<IncomingAttack, GatekeeperHit> _kinds = new Dictionary<IncomingAttack, GatekeeperHit>();
@@ -55,6 +57,7 @@ namespace Sightless.Enemies
                 Block = Length(GatekeeperAnim.Block), Slash = Length(GatekeeperAnim.Slash), Thrust = Length(GatekeeperAnim.Thrust),
                 Heavy = Length(GatekeeperAnim.Heavy), Darts = Length(GatekeeperAnim.Darts), Stagger = Length(GatekeeperAnim.Stagger),
                 DartsFrames = Frames(GatekeeperAnim.Darts), Hold = holdSeconds,
+                HeavyImpact = heavyImpactSeconds,
             };
             if (animator != null) animator.speed = 0f;
             _loops = new LoopClock(STATE_NAMES.Length, loopHoldSeconds);
@@ -99,7 +102,8 @@ namespace Sightless.Enemies
             double openingEnd = v != null ? v.OpeningEnd : double.NegativeInfinity;
 
             GatekeeperPose pose = GatekeeperAnimationModel.Evaluate(now, _windows, staggerStart, staggerEnd, openingEnd,
-                boss.LastGuardedAt, boss.BlockSeconds, boss.ActiveStep, boss.IsMoving(now), _loops, _lengths);
+                boss.LastGuardedAt, boss.BlockSeconds, boss.ActiveStep, boss.IsMoving(now), _loops, _lengths,
+                boss.HeavyDodgedAt);
             if (pose.State != _shown)
             {
                 _shown = pose.State;
@@ -108,7 +112,8 @@ namespace Sightless.Enemies
             animator.Play(_stateHashes[(int)pose.State], 0, pose.Normalized);
             animator.Update(0f);
 
-            if (pose.State != GatekeeperAnim.Stagger) _facing = boss.FacingDirection;
+            // The chop keeps its side: once judged, the boss's facing follows the Disciple, who may have rolled past.
+            if (pose.State != GatekeeperAnim.Stagger && pose.State != GatekeeperAnim.Heavy) _facing = boss.FacingDirection;
             if (sprite != null) sprite.flipX = _facing < 0;
         }
 

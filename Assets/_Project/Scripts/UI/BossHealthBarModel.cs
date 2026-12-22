@@ -24,7 +24,7 @@ namespace Sightless.UI
         }
 
         /// <summary>Maximum health.</summary>
-        public int Max { get; }
+        public int Max { get; private set; }
         /// <summary>Health now.</summary>
         public int Current => _current;
         /// <summary>True while the bar is on screen.</summary>
@@ -43,6 +43,16 @@ namespace Sightless.UI
 
         /// <summary>Sets the health (clamped to 0..max). The fill drops at once.</summary>
         public void SetHealth(int current) => _current = Math.Max(0, Math.Min(Max, current));
+
+        /// <summary>
+        /// Sets the health and its maximum. The view reads both from the boss every time, so a bar made before the boss had its
+        /// health (the order of Start is not fixed) does not keep a wrong maximum (AUD-06 fix).
+        /// </summary>
+        public void SetHealth(int current, int max)
+        {
+            Max = Math.Max(1, max);
+            SetHealth(current);
+        }
 
         /// <summary>The fight starts: shown.</summary>
         public void Show() => Visible = true;
