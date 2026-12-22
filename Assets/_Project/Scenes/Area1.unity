@@ -188841,6 +188841,8 @@ MonoBehaviour:
   bar: {fileID: 312682305}
   prompt: {fileID: 1698927502}
   message: {fileID: 1874017001}
+  roarClip: {fileID: 8300000, guid: a4a7499be63240e6b9af62d9c81a0ee3, type: 3}
+  deathClip: {fileID: 8300000, guid: e71bfb8ac8c14caca8b1ee9259520f40, type: 3}
   zoneSize: {x: 2, y: 3}
   playerFeet: {x: 406, y: -3.99}
   bossFeet: {x: 417, y: -4}

@@ -1,6 +1,9 @@
 using System.Collections.Generic;
 using System.Reflection;
+using System.Linq;
 using NUnit.Framework;
+using Sightless.Audio;
+using Sightless.World;
 using Sightless.Combat;
 using Sightless.Enemies;
 using Sightless.Tests.Combat;
@@ -29,6 +32,68 @@ namespace Sightless.Tests.Boss
         {
             foreach (GameObject go in _objects) Object.DestroyImmediate(go);
             _objects.Clear();
+        }
+
+        [Test]
+        public void Encounter_PlaysRoarOncePerAttemptAndDeathOnce()
+        {
+            Build(0f, -1.5f, startFight: false);
+            var scheduler = _director.gameObject.AddComponent<AudioCueScheduler>();
+            scheduler.SetClock(_clock);
+            Assign(_director, "scheduler", scheduler);
+            var encounter = Make("Encounter", 0f).AddComponent<GatekeeperEncounter>();
+            Assign(encounter, "boss", _boss);
+            Assign(encounter, "combat", _director);
+            AudioClip roar = Load<AudioClip>("Assets/_Project/Audio/SFX/sfx_b1_roar.wav");
+            AudioClip death = Load<AudioClip>("Assets/_Project/Audio/SFX/sfx_b1_death.wav");
+            Assign(encounter, "roarClip", roar);
+            Assign(encounter, "deathClip", death);
+            Call(encounter, "OnEnable");
+
+            var timeline = encounter.Timeline;
+            double start = _clock.Now;
+            timeline.Enter(start);
+            double cut = start + timeline.FadeOut;
+            double settling = cut + timeline.FadeIn;
+            encounter.Step(cut);
+            Assert.AreEqual(0, CueCount(roar));
+            encounter.Step(settling);
+            Assert.AreEqual(1, CueCount(roar));
+            encounter.Step(settling + timeline.StartDelay - FRAME);
+            Assert.IsFalse(_boss.FightStarted);
+            encounter.Step(settling + timeline.StartDelay);
+            Assert.IsTrue(_boss.FightStarted);
+            _boss.Health.TakeDamage(_boss.Health.Max / 2 + 1);
+            encounter.Step(settling + timeline.StartDelay + FRAME);
+            Assert.AreEqual(1, CueCount(roar));
+            Assert.AreEqual(0, CueCount(death));
+
+            encounter.OnDreamReset();
+            start += 10;
+            timeline.Enter(start);
+            encounter.Step(start + timeline.FadeOut);
+            encounter.Step(start + timeline.FadeOut + timeline.FadeIn);
+            Assert.AreEqual(2, CueCount(roar));
+
+            MethodInfo directDamage = typeof(RhythmEnemy).GetMethod("TakeDirectDamage", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(directDamage.Invoke(_boss, new object[] { _boss.Health.Max }), Is.True);
+            Assert.That(directDamage.Invoke(_boss, new object[] { 1 }), Is.False);
+            Assert.AreEqual(EncounterStage.BossDown, timeline.Stage);
+            Assert.AreEqual(1, CueCount(death));
+
+            int CueCount(AudioClip clip) =>
+                scheduler.GetComponentsInChildren<AudioSource>().Count(source => source.clip == clip);
+        }
+
+        [Test]
+        public void Heavy_UsesFinalTell2AtOriginalOffset()
+        {
+            AttackDefinition heavy = Load<AttackDefinition>(BOSS + "Attack_Gatekeeper_Heavy.asset");
+            AudioClip clip = Load<AudioClip>("Assets/_Project/Audio/SFX/sfx_b1_heavy.wav");
+            CollectionAssert.AreEqual(new[] { clip }, heavy.Tell2Clips);
+            Assert.AreEqual(0.25f, heavy.Tell2OffsetSeconds);
+            Assert.AreEqual(1f, heavy.BasePitch);
+            Assert.AreEqual(0f, heavy.PitchVariation);
         }
 
         [Test]

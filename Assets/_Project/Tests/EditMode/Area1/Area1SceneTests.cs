@@ -94,6 +94,16 @@ namespace Sightless.Tests.Area1
         }
 
         [Test]
+        public void GatekeeperEncounter_ReferencesFinalRoarAndDeathClips()
+        {
+            var encounter = new SerializedObject(All<GatekeeperEncounter>().Single());
+            Assert.AreEqual("Assets/_Project/Audio/SFX/sfx_b1_roar.wav",
+                AssetDatabase.GetAssetPath(encounter.FindProperty("roarClip").objectReferenceValue));
+            Assert.AreEqual("Assets/_Project/Audio/SFX/sfx_b1_death.wav",
+                AssetDatabase.GetAssetPath(encounter.FindProperty("deathClip").objectReferenceValue));
+        }
+
+        [Test]
         public void TheSceneHasTheRoomsOfTheTable_SmallestFirst()
         {
             Room[] rooms = All<RoomTracker>().Single().Rooms.ToArray();

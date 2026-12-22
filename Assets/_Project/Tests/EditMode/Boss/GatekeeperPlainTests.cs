@@ -314,7 +314,7 @@ namespace Sightless.Tests.Boss
             Assert.AreEqual(EncounterEvent.Cut, t.Tick(0.3));
             Assert.AreEqual(EncounterStage.FadeIn, t.Stage);
             Assert.AreEqual(0.5f, t.Darkness(0.45), 1e-4f);
-            Assert.AreEqual(EncounterEvent.None, t.Tick(0.6));
+            Assert.AreEqual(EncounterEvent.SettlingStarted, t.Tick(0.6));
             Assert.AreEqual(EncounterStage.Settling, t.Stage);
             Assert.AreEqual(EncounterEvent.None, t.Tick(1.5));
             Assert.AreEqual(EncounterEvent.FightStart, t.Tick(1.6));

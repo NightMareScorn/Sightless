@@ -27,10 +27,9 @@ MonoBehaviour:
     clips:
     - {fileID: 8300000, guid: 48d251b8149e56443a5b49121be71e7c, type: 3}
   tell2Clips:
-  - {fileID: 8300000, guid: 1d3163225ac21db4892d226cbe09e238, type: 3}
-  - {fileID: 8300000, guid: ed69962135dcbc1499ab6ee04d37173b, type: 3}
+  - {fileID: 8300000, guid: e3151ca92d4844c1841c9593afad6b77, type: 3}
   pitchVariation: 0
-  basePitch: 0.75
+  basePitch: 1
   tellVolumeDb: -1
   minTellLowPassHz: 2000
   damage: 40
