@@ -5,8 +5,8 @@ namespace Sightless.UI.Menu
 {
     /// <summary>
     /// The Settings page (DEV-11): five volume bars, screen shake, text speed, swapped channels, and the way into the
-    /// calibration. Draws <see cref="SettingsPageModel"/> on the host's screen. The pause menu opens it now; the main menu (DEV-17)
-    /// can open the same page from its own <see cref="MenuHost"/>.
+    /// calibration. Draws <see cref="SettingsPageModel"/> on the host's screen. The pause menu and the main menu
+    /// (DEV-17) open it, each in its own <see cref="MenuHost"/>.
     /// </summary>
     public sealed class SettingsPage : IMenuPage
     {
