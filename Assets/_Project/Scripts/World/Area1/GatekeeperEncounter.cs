@@ -20,9 +20,8 @@ namespace Sightless.World
     /// The door of The Gatekeeper and the fight around it (DEV-15; GDD 5.7). Standing at the door shows the small E; E darkens the
     /// screen (0.3 s), moves the Disciple into the arena at <see cref="playerFeet"/> facing right, puts the boss at its start and
     /// closes the door behind (a <see cref="LockDoor"/> that stays shut until the boss dies), lightens (0.3 s), and 1.0 s later
-    /// the boss starts and the health bar shows. When the boss dies: 1.5 s, a 1.0 s fade to black, then "The Gatekeeper has
-    /// fallen." and R (the next scene when <see cref="nextScene"/> is set, else the area again from the Ash Shrine, a
-    /// placeholder until DEV-17's ending). The dream wake (<see cref="IDreamResettable"/>) puts everything back: boss at full
+    /// the boss starts and the health bar shows. When the boss dies: 1.5 s, a 1.0 s fade to black, then the next scene (the
+    /// ending, DEV-17) at once; with an empty <see cref="nextScene"/>, a text and R for the area again from the Ash Shrine. The dream wake (<see cref="IDreamResettable"/>) puts everything back: boss at full
     /// health at its start, door open, bar hidden, fight not started. Order of things: <see cref="GatekeeperEncounterTimeline"/>.
     /// </summary>
     [DisallowMultipleComponent]
@@ -68,7 +67,7 @@ namespace Sightless.World
         [SerializeField] private Vector2 bossFeet = new Vector2(417f, -4f);
 
         [Header("After the boss")]
-        [Tooltip("Scene loaded by R after the boss. Empty: this scene again (placeholder until DEV-17's ending).")]
+        [Tooltip("Scene loaded when the death fade is black (it is in the build settings). Empty: the text below, and R plays this scene again.")]
         [SerializeField] private string nextScene = string.Empty;
         [SerializeField, TextArea] private string text = "The Gatekeeper has fallen.\nR: play again from Ash Shrine";
 
@@ -92,10 +91,12 @@ namespace Sightless.World
         public bool MayEnter => _timeline.Stage == EncounterStage.Idle && health != null && sensor != null
             && ShrineRules.MayInteract(ZoneOverlap.Overlaps(sensor.BodyRect, Zone), dialogue != null && dialogue.CapturesInteract,
                 health.IsPlaying, health.ControlsLocked);
-        /// <summary>True when the screen is black and R works.</summary>
-        public bool IsWaitingForRestart => _timeline.Stage == EncounterStage.Over;
-        /// <summary>The scene R loads after the boss (empty = this one).</summary>
+        /// <summary>True when the screen is black and R works (no next scene).</summary>
+        public bool IsWaitingForRestart => _timeline.Stage == EncounterStage.Over && string.IsNullOrEmpty(nextScene);
+        /// <summary>The scene after the boss (empty: the text and R).</summary>
         public string NextScene => nextScene;
+        /// <summary>Loads a scene (tests replace it).</summary>
+        public Action<string> LoadScene { get; set; } = SceneManager.LoadScene;
 
         private void OnEnable()
         {
@@ -142,8 +143,7 @@ namespace Sightless.World
             Step(GamePause.UnscaledNow);
             Keyboard kb = Keyboard.current;
             if (!IsWaitingForRestart || kb == null || !kb.rKey.wasPressedThisFrame) return;
-            if (string.IsNullOrEmpty(nextScene)) SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
-            else SceneManager.LoadScene(nextScene);
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
 
         /// <summary>One frame at <paramref name="now"/> (Update; tests call it directly).</summary>
@@ -164,7 +164,8 @@ namespace Sightless.World
                     _barHidden = false;
                     break;
                 case EncounterEvent.Over:
-                    if (message != null)
+                    if (!string.IsNullOrEmpty(nextScene)) LoadScene(nextScene);
+                    else if (message != null)
                     {
                         message.text = text;
                         message.enabled = true;

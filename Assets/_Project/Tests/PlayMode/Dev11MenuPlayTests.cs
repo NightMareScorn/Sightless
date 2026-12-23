@@ -1,12 +1,17 @@
 using System.Collections;
+using System.Reflection;
 using NUnit.Framework;
 using Sightless.Calibration;
 using Sightless.Core.Timing;
+using Sightless.Dialogue;
+using Sightless.Enemies;
 using Sightless.Input;
+using Sightless.Player;
 using Sightless.Settings;
 using Sightless.UI;
 using System.Linq;
 using Sightless.UI.Menu;
+using Sightless.World;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
@@ -123,15 +128,15 @@ namespace Sightless.Tests.PlayMode
         public static string[] Scenes => new[] { "Prologue", "Area1" };
 
         [UnityTest, Explicit("Play-mode smoke run: run it by name.")]
-        public IEnumerator Bootstrap_ShowsTheCalibrationFirst_ThenLoadsThePrologue()
+        public IEnumerator FirstLaunch_BeginShowsTheCalibration_ThenLoadsThePrologue()
         {
             yield return SceneManager.LoadSceneAsync("Bootstrap", LoadSceneMode.Single);
             yield return new WaitForSeconds(0.5f);
+            Assert.AreEqual("MainMenu", SceneManager.GetActiveScene().name);
             var host = Object.FindAnyObjectByType<MenuHost>();
-            Assert.IsNotNull(host, "an uncalibrated game shows the calibration");
-            Assert.IsTrue(host.IsOpen);
-            Assert.IsInstanceOf<CalibrationPage>(host.Current);
-            Assert.AreEqual("Bootstrap", SceneManager.GetActiveScene().name);
+            Assert.IsInstanceOf<MainMenuScreen>(host.Current);
+            host.Current.Confirm(); // Begin
+            Assert.IsInstanceOf<CalibrationPage>(host.Current, "an uncalibrated game shows the calibration");
             var flow = ((CalibrationPage)host.Current).Flow;
             yield return WaitFor(() => flow.State == CalibrationState.BellWait, 4f);
             Assert.AreEqual(CalibrationState.BellWait, flow.State, "the first bell sounds on the first launch too");
@@ -143,13 +148,86 @@ namespace Sightless.Tests.PlayMode
         }
 
         [UnityTest, Explicit("Play-mode smoke run: run it by name.")]
-        public IEnumerator Bootstrap_LoadsThePrologueAtOnce_WhenCalibrated()
+        public IEnumerator WholeLoop_MenuPrologueQuit_BossDeathEndingCreditsMenu_BeginAgain()
         {
             _settings.MarkCalibrated();
             yield return SceneManager.LoadSceneAsync("Bootstrap", LoadSceneMode.Single);
-            yield return new WaitForSeconds(1.5f);
-            Assert.AreEqual("Prologue", SceneManager.GetActiveScene().name);
-            Assert.IsNull(Object.FindAnyObjectByType<MenuHost>(), "no calibration");
+            yield return WaitForScene("MainMenu", 5f);
+            yield return Begin();
+
+            // Quit to menu from the pause.
+            yield return new WaitForSeconds(1f);
+            var reader = Object.FindAnyObjectByType<InputReader>();
+            reader.GetComponent<GameplayCursorLock>().PressPauseToggle();
+            yield return null;
+            MenuHost pause = reader.GetComponent<PauseMenu>().Host;
+            pause.Current.Move(0, -1);
+            pause.Current.Confirm();
+            pause.Current.Move(0, -1);
+            pause.Current.Confirm(); // Yes
+            yield return WaitForScene("MainMenu", 5f);
+            Assert.AreEqual(1f, Time.timeScale);
+            Assert.IsFalse(GamePause.IsPaused);
+
+            // The boss dies: what F10 -> 3, E, F10 -> 5 and a Strike do.
+            yield return SceneManager.LoadSceneAsync("Area1", LoadSceneMode.Single);
+            yield return new WaitForSeconds(1f);
+            var encounter = Object.FindAnyObjectByType<GatekeeperEncounter>();
+            var playtest = Object.FindAnyObjectByType<Area1PlaytestMenu>();
+            playtest.ToggleGodMode();
+            bool sent = false;
+            var dialogue = Object.FindAnyObjectByType<DialogueRunner>();
+            yield return WaitFor(() =>
+            {
+                if (dialogue.CapturesInteract) dialogue.PressAdvance(dialogue.Now); // the opening lines
+                return sent = playtest.TeleportToGatekeeper();
+            }, 20f);
+            Assert.IsTrue(sent);
+            yield return new WaitForSeconds(2f);
+            Object.FindAnyObjectByType<PlayerMotor>().Teleport((Vector2)encounter.transform.position + new Vector2(0f, 0.01f));
+            yield return WaitFor(() => encounter.Enter(GamePause.UnscaledNow), 3f);
+            yield return WaitFor(() => encounter.Timeline.Stage == EncounterStage.Fighting, 5f);
+            Assert.AreEqual(EncounterStage.Fighting, encounter.Timeline.Stage);
+            Assert.IsTrue(playtest.SetBossHealthToOne());
+            var boss = Object.FindAnyObjectByType<Gatekeeper>();
+            typeof(Gatekeeper).GetMethod("TakeDirectDamage", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(boss, new object[] { 1 });
+            Assert.IsFalse(boss.IsAlive);
+            yield return WaitForScene("Ending", 6f);
+
+            // The lines, the credits, the menu.
+            var ending = Object.FindAnyObjectByType<EndingScreen>();
+            yield return WaitFor(() => ending.Host != null && ending.Timeline.ShownLines == 1, 3f);
+            ending.Host.Current.Confirm();
+            ending.Host.Current.Confirm();
+            Assert.IsTrue(ending.FluteStarted);
+            yield return WaitFor(() => ending.GetComponent<AudioSource>().isPlaying, 1f);
+            Assert.IsTrue(ending.GetComponent<AudioSource>().isPlaying);
+            ending.Host.Current.Confirm();
+            Assert.IsInstanceOf<CreditsPage>(ending.Host.Current);
+            yield return new WaitForSeconds(0.5f);
+            ending.Host.Current.Confirm();
+            yield return WaitForScene("MainMenu", 5f);
+
+            yield return Begin();
+            yield return new WaitForSeconds(1f);
+            Assert.AreEqual(1f, Time.timeScale);
+            Assert.IsFalse(GamePause.IsPaused);
+        }
+
+        private static IEnumerator Begin()
+        {
+            yield return null;
+            var menu = Object.FindAnyObjectByType<MainMenuScreen>();
+            menu.Host.Current.Confirm();
+            menu.Host.Current.Confirm();
+            yield return WaitForScene("Prologue", 5f);
+        }
+
+        private static IEnumerator WaitForScene(string scene, float seconds)
+        {
+            yield return WaitFor(() => SceneManager.GetActiveScene().name == scene, seconds);
+            Assert.AreEqual(scene, SceneManager.GetActiveScene().name);
         }
 
         private static AudioSource Source(MenuHost host, string name) =>

@@ -470,14 +470,6 @@ namespace Sightless.Tests.Calibration
             Assert.AreEqual(70, _settings.AudioOffsetMs);
         }
 
-        [Test]
-        public void ANeverCalibratedGame_ShowsTheCalibrationBeforeTheFirstScene_ACalibratedOneDoesNot()
-        {
-            Assert.IsTrue(BootstrapLoader.NeedsCalibration(_settings));
-            _settings.MarkCalibrated();
-            Assert.IsFalse(BootstrapLoader.NeedsCalibration(_settings));
-        }
-
         // ---------- assets ----------
 
         [Test]
@@ -500,7 +492,7 @@ namespace Sightless.Tests.Calibration
             {
                 var loader = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<BootstrapLoader>(true)).ToArray();
                 Assert.AreEqual(1, loader.Length);
-                Assert.AreEqual("Prologue", loader[0].NextScene);
+                Assert.AreEqual("MainMenu", loader[0].NextScene, "DEV-17: the first-launch calibration is behind Begin");
                 Assert.AreEqual("Assets/_Project/Scenes/Bootstrap.unity", UnityEditor.EditorBuildSettings.scenes[0].path);
             }
             finally { EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); }

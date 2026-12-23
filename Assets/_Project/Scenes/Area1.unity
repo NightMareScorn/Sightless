@@ -188865,7 +188865,7 @@ MonoBehaviour:
   zoneSize: {x: 2, y: 3}
   playerFeet: {x: 406, y: -3.99}
   bossFeet: {x: 417, y: -4}
-  nextScene: 
+  nextScene: Ending
   text: 'The Gatekeeper has fallen.
 
     R: play again from Ash Shrine'

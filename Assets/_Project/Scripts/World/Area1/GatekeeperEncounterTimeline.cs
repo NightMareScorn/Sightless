@@ -17,7 +17,7 @@ namespace Sightless.World
         BossDown = 5,
         /// <summary>The screen darkens to black (1.0 s).</summary>
         DeathFade = 6,
-        /// <summary>Black: the text, and R.</summary>
+        /// <summary>Black: the next scene loads (or the text, and R).</summary>
         Over = 7,
     }
 
@@ -30,7 +30,7 @@ namespace Sightless.World
         Cut = 1,
         /// <summary>The fight starts: the boss may attack, the health bar shows. Once.</summary>
         FightStart = 2,
-        /// <summary>The death fade is done: show the text. Once.</summary>
+        /// <summary>The death fade is done: load the next scene (or show the text). Once.</summary>
         Over = 3,
         /// <summary>The arena has lightened and the settling delay begins. Once per attempt.</summary>
         SettlingStarted = 4,

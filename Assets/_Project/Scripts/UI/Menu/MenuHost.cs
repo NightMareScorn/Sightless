@@ -32,7 +32,7 @@ namespace Sightless.UI.Menu
 
     /// <summary>
     /// Runs a stack of <see cref="IMenuPage"/>s on one <see cref="MenuScreen"/> with one <see cref="MenuInput"/>. The pause menu is
-    /// one host; the main menu (DEV-17) can be another and reuse the Settings and calibration pages.
+    /// one host; the main menu and the ending (DEV-17) each have their own.
     /// </summary>
     public sealed class MenuHost : MonoBehaviour
     {
@@ -102,6 +102,14 @@ namespace Sightless.UI.Menu
         public void Push(IMenuPage page)
         {
             Current?.Exit();
+            _pages.Push(page);
+            page.Enter(this);
+        }
+
+        /// <summary>Opens <paramref name="page"/> instead of the current one, which does not come back.</summary>
+        public void Replace(IMenuPage page)
+        {
+            if (_pages.Count > 0) _pages.Pop().Exit();
             _pages.Push(page);
             page.Enter(this);
         }

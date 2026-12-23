@@ -23,6 +23,18 @@ namespace Sightless.UI
         /// <summary>The darkness drawn last, 0..1.</summary>
         public float Darkness { get; private set; }
 
+        /// <summary>Makes a fader without a scene (the main menu, the ending): its own canvas at <paramref name="sortingOrder"/> under <paramref name="parent"/>.</summary>
+        public static ScreenFader Create(Transform parent, int sortingOrder)
+        {
+            var go = new GameObject("Screen fade canvas");
+            go.transform.SetParent(parent, false);
+            Menu.MenuUi.AddCanvas(go, sortingOrder);
+            var fader = go.AddComponent<ScreenFader>();
+            fader.image = Menu.MenuUi.AddPanel(go.transform, "Screen fade", Color.black);
+            fader.image.enabled = false;
+            return fader;
+        }
+
         /// <summary>Adds a darkness source (0..1).</summary>
         public void AddSource(Func<float> source)
         {

@@ -134,7 +134,7 @@ namespace Sightless.Input
             {
                 if (!TryGetComponent(out GameplayCursorLock _)) gameObject.AddComponent<GameplayCursorLock>();
                 if (!TryGetComponent(out PauseController _)) gameObject.AddComponent<PauseController>(); // freeze (DEV-11)
-                if (!TryGetComponent(out PauseMenu _)) gameObject.AddComponent<PauseMenu>(); // Resume / Settings / Calibrate
+                if (!TryGetComponent(out PauseMenu _)) gameObject.AddComponent<PauseMenu>(); // Resume / Settings / Calibrate / Quit to menu
             }
 
             if (actions == null)
