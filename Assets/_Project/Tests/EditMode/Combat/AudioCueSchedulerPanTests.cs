@@ -32,6 +32,35 @@ namespace Sightless.Tests.Combat
         }
 
         [Test]
+        public void AttackTells_HoldDuckingUntilTheLastOverlapEnds()
+        {
+            double start = T0 + 0.1;
+            double second = start + _clip.length / 2;
+            _scheduler.Schedule(_clip, start, new CueMix(0f));
+            _scheduler.Schedule(_clip, second, new CueMix(0f));
+            Assert.IsFalse(_scheduler.IsAttackTellSounding);
+
+            _clock.Now = start;
+            Assert.IsTrue(_scheduler.IsAttackTellSounding);
+            _clock.Now = start + _clip.length + 0.001;
+            Assert.IsTrue(_scheduler.IsAttackTellSounding);
+            _clock.Now = second + _clip.length;
+            Assert.IsFalse(_scheduler.IsAttackTellSounding);
+        }
+
+        [Test]
+        public void CanceledTellAndDartCue_DoNotDuck()
+        {
+            double start = T0 + 0.1;
+            ScheduledCue canceled = _scheduler.Schedule(_clip, start, new CueMix(0f));
+            Assert.IsTrue(_scheduler.Cancel(canceled));
+            _scheduler.Schedule(_clip, start, new CueMix(0f), CueRoute.Tells);
+
+            _clock.Now = start;
+            Assert.IsFalse(_scheduler.IsAttackTellSounding);
+        }
+
+        [Test]
         public void SetPan_ChangesAScheduledCue()
         {
             ScheduledCue cue = _scheduler.Schedule(_clip, T0 + 0.1, new CueMix(0f));

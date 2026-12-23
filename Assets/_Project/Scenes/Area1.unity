@@ -176138,6 +176138,7 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
+  - component: {fileID: 1050500000}
   - component: {fileID: 998064363}
   - component: {fileID: 998064358}
   - component: {fileID: 998064359}
@@ -190362,6 +190363,30 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+--- !u!114 &1050500000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 998064357}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3242f8d2de364b229b2822bc49d34d62, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Sightless.Runtime::Sightless.Audio.DiscipleSceneAudio
+  motor: {fileID: 1925143420}
+  stoneSteps:
+  - {fileID: 8300000, guid: 9ef5bebea8734fbe95f60df23e53434f, type: 3}
+  - {fileID: 8300000, guid: 0d5d0d1ddd17401e82cf6ca355bb6c06, type: 3}
+  woodSteps:
+  - {fileID: 8300000, guid: 4c5da9a33e784605b3f1fd2acd18d52c, type: 3}
+  - {fileID: 8300000, guid: 6150171bb3364790a7ea8955e6e9c79d, type: 3}
+  stride: 2.2
+  stepDb: -14
+  ambience: {fileID: 8300000, guid: 26c4f417a5a44c2c9bf4ed5b73105cc4, type: 3}
+  ambienceDb: -2
+  duckDb: 6
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

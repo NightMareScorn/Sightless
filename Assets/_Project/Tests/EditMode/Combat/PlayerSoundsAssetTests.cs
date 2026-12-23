@@ -17,10 +17,10 @@ namespace Sightless.Tests.Combat
             Assert.IsNotNull(cfg, PATH);
 
             AssertClip(cfg.TeaDrinkClip, "sfx_player_tea_drink_ph");
-            AssertClip(cfg.FlaskEmptyClip, "sfx_player_flask_empty_ph");
-            AssertClip(cfg.TeaDeniedClip, "sfx_player_tea_denied_ph");
+            AssertClip(cfg.FlaskEmptyClip, "sfx_player_flask_empty");
+            AssertClip(cfg.TeaDeniedClip, "sfx_player_tea_denied");
             AssertClip(cfg.DeathClip, "sfx_player_death_ph");
-            AssertClip(cfg.HeartbeatClip, "sfx_hud_heartbeat_ph");
+            AssertClip(cfg.HeartbeatClip, "sfx_hud_heartbeat");
         }
 
         [Test]

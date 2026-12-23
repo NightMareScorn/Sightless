@@ -1,6 +1,7 @@
 using System.Linq;
 using NUnit.Framework;
 using Sightless.Audio;
+using Sightless.Player;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Tilemaps;
@@ -16,6 +17,54 @@ namespace Sightless.Tests.Audio
         [TestCase(true, true, PresenceSurface.Wood)]
         public void Choose_OneWayOrZoneIsWood_ElseStone(bool oneWay, bool zone, PresenceSurface expected) =>
             Assert.AreEqual(expected, SurfaceProbe.Choose(oneWay, zone));
+
+        [TestCase(false, true, MovementAction.None, false)]
+        [TestCase(true, false, MovementAction.None, false)]
+        [TestCase(true, true, MovementAction.Roll, false)]
+        [TestCase(true, true, MovementAction.AirDash, false)]
+        [TestCase(true, true, MovementAction.HardLanding, false)]
+        [TestCase(true, true, MovementAction.None, true)]
+        public void GroundLocomotion_ControlsStride(bool before, bool after, MovementAction action, bool expected)
+        {
+            const float stride = 2.2f;
+            float distance = stride / 2f;
+            bool eligible = PlayerMotor.IsFootstepMovement(before, after, action);
+            Assert.AreEqual(expected, DiscipleSceneAudio.AdvanceStride(ref distance, -stride / 2f, eligible, stride));
+            Assert.AreEqual(0f, distance, 0.0001f);
+        }
+
+        [Test]
+        public void Prologue_OneWayIsWood_AndGroundIsStone()
+        {
+            EditorSceneManager.OpenScene("Assets/_Project/Scenes/Prologue.unity", OpenSceneMode.Single);
+            try
+            {
+                Physics2D.SyncTransforms();
+                var probe = new SurfaceProbe();
+                foreach (var name in new[] { "Ground", "OneWay" })
+                {
+                    Tilemap tilemap = Object.FindObjectsByType<Tilemap>(FindObjectsInactive.Exclude).Single(t => t.name == name);
+                    bool wood = name == "OneWay";
+                    var expected = wood ? PresenceSurface.Wood : PresenceSurface.Stone;
+                    var collider = tilemap.GetComponent<CompositeCollider2D>();
+                    Assert.IsNotNull(collider, name);
+                    Assert.AreEqual(wood, SurfaceProbe.IsOneWay(collider), name);
+                    Bounds bounds = collider.bounds;
+                    bool found = false;
+                    for (float x = bounds.min.x + 0.5f; x < bounds.max.x; x += 1f)
+                    {
+                        var origin = new Vector2(x, bounds.max.y + 0.5f);
+                        var hit = Physics2D.RaycastAll(origin, Vector2.down, bounds.size.y + 1f)
+                            .FirstOrDefault(h => h.collider == collider && h.normal.y > 0.5f);
+                        if (hit.collider == null || probe.At(hit.point) != expected) continue;
+                        found = true;
+                        break;
+                    }
+                    Assert.IsTrue(found, name);
+                }
+            }
+            finally { EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); }
+        }
 
         private static GameObject Box(string name, Vector2 center, Vector2 size, bool trigger, params System.Type[] more)
         {

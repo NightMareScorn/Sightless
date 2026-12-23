@@ -156,6 +156,7 @@ namespace Sightless.Player
         /// <summary>Stops the Disciple where it is: velocity and any action cleared, fixed steps skipped until <see cref="Unfreeze"/>.</summary>
         public void Freeze()
         {
+            LocomotionSample?.Invoke(0f, default, false);
             IsFrozen = true;
             ScriptedWalkSpeed = 0f;
             _jumpPressed = false;
@@ -179,6 +180,7 @@ namespace Sightless.Player
         /// <summary>Moves the feet to <paramref name="feetPosition"/> and clears velocity and any action, e.g. on respawn.</summary>
         public void Teleport(Vector2 feetPosition)
         {
+            LocomotionSample?.Invoke(0f, feetPosition, false);
             _body.position = feetPosition;
             transform.position = feetPosition;
             _model.ResetState(grounded: false);
@@ -194,6 +196,7 @@ namespace Sightless.Player
         /// </summary>
         public void WalkFrozen(Vector2 feetPosition, float walkSpeed)
         {
+            LocomotionSample?.Invoke(0f, feetPosition, false);
             _body.position = feetPosition;
             transform.position = feetPosition;
             _model.ResetState(grounded: true);
@@ -235,6 +238,13 @@ namespace Sightless.Player
             _model.HardLanded -= OnModelHardLanded;
         }
 
+        /// <summary>Reports actual horizontal movement, feet position and grounded locomotion eligibility.</summary>
+        public event System.Action<float, Vector2, bool> LocomotionSample;
+
+        /// <summary>True when a motor step is regular ground locomotion.</summary>
+        public static bool IsFootstepMovement(bool startedGrounded, bool endedGrounded, MovementAction action) =>
+            startedGrounded && endedGrounded && action == MovementAction.None;
+
         private void FixedUpdate()
         {
             if (IsFrozen) return;
@@ -252,11 +262,16 @@ namespace Sightless.Player
             Vector2 offset = _box.offset;
             Vector2 center = _body.position + offset;
 
+            bool startedGrounded = _model.IsGrounded;
             Vector2 delta = _model.Tick(input, Time.fixedDeltaTime);
             UpdateRollThrough(center);
 
             MoveResult result = _mover.Move(center, delta, airborne: !_model.IsGrounded, includeOneWay: !_model.IsDroppingThrough);
+            MovementAction action = _model.CurrentAction;
             _model.ApplyCollisions(result);
+            bool eligible = IsFootstepMovement(startedGrounded, result.Grounded, action)
+                && _model.CurrentAction == MovementAction.None;
+            LocomotionSample?.Invoke(result.Position.x - center.x, result.Position - offset, eligible);
 
             _body.MovePosition(result.Position - offset);
         }

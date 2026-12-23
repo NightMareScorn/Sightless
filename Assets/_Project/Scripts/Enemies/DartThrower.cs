@@ -230,7 +230,7 @@ namespace Sightless.Enemies
             CueMix target = CombatFeedbackAudio.EnemyMix(spatial, cfg != null && cfg.SwapStereo, offset, s.ReturnVolumeDb,
                 Attack != null ? Attack.MinTellLowPassHz : 0f);
             // Starts in the centre (the darts leave the player) and slides toward the thrower.
-            return scheduler.Schedule(s.ReturnClip, flight.LaunchTime, new CueMix(0f, target.VolumeDb, target.LowpassHz));
+            return scheduler.Schedule(s.ReturnClip, flight.LaunchTime, new CueMix(0f, target.VolumeDb, target.LowpassHz), CueRoute.Tells);
         }
 
         /// <summary>Pan of the return sound at flight progress <paramref name="progress"/> (0 = player, 1 = thrower).</summary>
