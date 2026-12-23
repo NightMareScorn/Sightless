@@ -11392,9 +11392,9 @@ MonoBehaviour:
   discipleBody: {fileID: 1917450464}
   sfx: {fileID: 797501624}
   sounds:
-    bell: {fileID: 8300000, guid: ce8bf5fa96fb0ac49aba54934e3772df, type: 3}
-    beamCrack: {fileID: 8300000, guid: ae3627f206245824aacdf39bad6909db, type: 3}
-    beamFall: {fileID: 8300000, guid: 689a471a0d0721a469b826908044130b, type: 3}
+    bell: {fileID: 8300000, guid: 6484e36ffd5b457aa050efd46da01e5c, type: 3}
+    beamCrack: {fileID: 8300000, guid: 113ee8b1edb8411ea52f73c0bd458c66, type: 3}
+    beamFall: {fileID: 8300000, guid: 9d678ff12daf4a909aa6202d48eadd1a, type: 3}
     hitTaken: {fileID: 8300000, guid: 96f8a125e74dbc741a4950a7f0e90074, type: 3}
     flute: {fileID: 8300000, guid: 4a84e6b877788ab4593e2b1fe1dcedc5, type: 3}
     slash: {fileID: 8300000, guid: 7fdb8a3306c5a2d4a9d868e00f80cb9d, type: 3}
@@ -13924,6 +13924,7 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
+  - component: {fileID: 1050500000}
   - component: {fileID: 1364954984}
   - component: {fileID: 1364954980}
   - component: {fileID: 1364954979}
@@ -18395,6 +18396,30 @@ Tilemap:
     e31: 0
     e32: 0
     e33: 1
+--- !u!114 &1050500000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1364954978}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3242f8d2de364b229b2822bc49d34d62, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Sightless.Runtime::Sightless.Audio.DiscipleSceneAudio
+  motor: {fileID: 1917450468}
+  stoneSteps:
+  - {fileID: 8300000, guid: 9ef5bebea8734fbe95f60df23e53434f, type: 3}
+  - {fileID: 8300000, guid: 0d5d0d1ddd17401e82cf6ca355bb6c06, type: 3}
+  woodSteps:
+  - {fileID: 8300000, guid: 4c5da9a33e784605b3f1fd2acd18d52c, type: 3}
+  - {fileID: 8300000, guid: 6150171bb3364790a7ea8955e6e9c79d, type: 3}
+  stride: 2.2
+  stepDb: -14
+  ambience: {fileID: 0}
+  ambienceDb: -2
+  duckDb: 6
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

@@ -14,11 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Sightless.Runtime::Sightless.Audio.PlayerSoundsConfig
   teaDrinkClip: {fileID: 8300000, guid: a9e62f96e435d4141a2988e2924cab46, type: 3}
   teaDrinkVolumeDb: -8
-  flaskEmptyClip: {fileID: 8300000, guid: b3c170af7f9d1f0439cb20dfe40cd5d7, type: 3}
+  flaskEmptyClip: {fileID: 8300000, guid: 940e858678de470fbd9f763b33cd00fc, type: 3}
   flaskEmptyVolumeDb: -8
   flaskEmptyDelaySeconds: 0.3
-  teaDeniedClip: {fileID: 8300000, guid: 55d72bda81caccc44bba74abc4e6f566, type: 3}
-  teaDeniedVolumeDb: -10
+  teaDeniedClip: {fileID: 8300000, guid: 0f9c27fc73e544c4ba17e394d4d7158a, type: 3}
+  teaDeniedVolumeDb: -3
   deathClip: {fileID: 8300000, guid: 2bacf2bedd7f89542b785a9aeb5aac5e, type: 3}
   deathVolumeDb: -4
   dreamWakeClip: {fileID: 8300000, guid: e8369c672e4a489b89166756d5ec02a7, type: 3}
@@ -27,7 +27,7 @@ MonoBehaviour:
   spikesHitVolumeDb: -6
   pitFallClip: {fileID: 8300000, guid: a9b5ad3aa03c8a540960c9c82cde9e47, type: 3}
   pitFallVolumeDb: -6
-  heartbeatClip: {fileID: 8300000, guid: 641fe529864c4054ab6958ccc99c7e34, type: 3}
+  heartbeatClip: {fileID: 8300000, guid: 4bc3013b7f33406c86c17523748cce7f, type: 3}
   heartbeatVolumeDb: -14
   heartbeatIntervalSeconds: 0.8
   heartbeatLookaheadSeconds: 0.1

@@ -35,6 +35,8 @@ namespace Sightless.Audio
         Effects = 0,
         /// <summary>Attack tells and the hit sound: never muffled.</summary>
         Tells = 1,
+        /// <summary>Tell 1 and Tell 2, routed to Tells and eligible for ambience ducking.</summary>
+        AttackTell = 2,
     }
 
     /// <summary>
@@ -67,6 +69,7 @@ namespace Sightless.Audio
             public int CueId;
             public double StartTime;
             public double EndTime;
+            public double AudibleEndTime;
             public bool Deferred; // stopped by a pause before it started; re-scheduled on resume
             public CueRoute Route = (CueRoute)(-1); // the group the source is set to now
         }
@@ -77,6 +80,20 @@ namespace Sightless.Audio
 
         /// <summary>Clock used for "now". Defaults to raw AudioSettings.dspTime until <see cref="SetClock"/>.</summary>
         public IGameClock Clock => _clock ??= new AudioDspClock();
+
+        /// <summary>Whether at least one attack tell is sounding on the shared game clock.</summary>
+        public bool IsAttackTellSounding
+        {
+            get
+            {
+                double now = Clock.Now;
+                foreach (Voice voice in _voices)
+                    if (voice.CueId != 0 && !voice.Deferred && voice.Route == CueRoute.AttackTell
+                        && now >= voice.StartTime && now < voice.AudibleEndTime)
+                        return true;
+                return false;
+            }
+        }
 
         /// <summary>Number of voices currently scheduled or playing.</summary>
         public int BusyVoiceCount
@@ -142,7 +159,7 @@ namespace Sightless.Audio
         /// A scheduled cue is a tell by default (<see cref="CueRoute.Tells"/>); pass <see cref="CueRoute.Effects"/> for another
         /// timed sound (the heartbeat).
         /// </summary>
-        public ScheduledCue Schedule(AudioClip clip, double startTime, in CueMix mix, CueRoute route = CueRoute.Tells)
+        public ScheduledCue Schedule(AudioClip clip, double startTime, in CueMix mix, CueRoute route = CueRoute.AttackTell)
         {
             if (clip == null) return default;
             double now = Clock.Now;
@@ -156,7 +173,8 @@ namespace Sightless.Audio
 
             v.CueId = _nextId++;
             v.StartTime = startTime;
-            v.EndTime = startTime + clip.length / Mathf.Max(Mathf.Abs(mix.Pitch), 0.01f) + END_MARGIN_SECONDS;
+            v.AudibleEndTime = startTime + clip.length / Mathf.Max(Mathf.Abs(mix.Pitch), 0.01f);
+            v.EndTime = v.AudibleEndTime + END_MARGIN_SECONDS;
             return new ScheduledCue(v.CueId, startTime);
         }
 
@@ -308,7 +326,7 @@ namespace Sightless.Audio
             PanSwap.Apply(Mathf.Clamp(pan, -1f, 1f), GameSettings.Shared.SwapChannels);
 
         /// <summary>The mixer group of <paramref name="route"/>: Tells, or Effects (null without a mixer config).</summary>
-        private static AudioMixerGroup GroupOf(CueRoute route) => route == CueRoute.Tells ? AudioRoutes.Tells : AudioRoutes.Effects;
+        private static AudioMixerGroup GroupOf(CueRoute route) => route == CueRoute.Effects ? AudioRoutes.Effects : AudioRoutes.Tells;
 
         private static void Apply(Voice v, AudioClip clip, in CueMix mix, CueRoute route)
         {
