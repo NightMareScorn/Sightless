@@ -1,0 +1,72 @@
+SIGHTLESS — Third-party notices
+Windows demo | Non-commercial distribution
+Distribution title: SIGHTLESS — SFX by elevenlabs.io
+
+ElevenLabs Sound Effects
+-----------------------
+Generated with elevenlabs.io. The owner confirmed the Free plan at generation
+for AUD-05 and AUD-06: A031, A040, A041, A049, A067, A068, A069, A083, A107, A108, A109, A110.
+Free output is for non-commercial use only. When sharing the demo, include
+elevenlabs.io in the distribution title as shown above. Future ElevenLabs
+generation for SIGHTLESS uses the Free plan only.
+https://elevenlabs.io/terms-of-use
+https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform
+
+Historical ElevenLabs assets with generation plan unconfirmed:
+A029, A030, A036, A037, A038, A039, A105, A106, A111, A112, A113, A114, A115, A116, A117, A118.
+A113 and A114 also incorporate the CC0 saber material credited below.
+
+Pixabay Content License
+-----------------------
+The license permits use and adaptation without required attribution, subject
+to its restrictions, including the restriction on standalone distribution.
+https://pixabay.com/service/license-summary/
+
+Project IDs | Pixabay ID | Creator | Source clip
+A005, A006 | 239354 | floraphonic | complex-movements-whoosh-3
+A007 | 382402 | yodguard | spear_thrust-1
+A008 | 382407 | yodguard | spear_thrust-3
+A010 | 419578 | xpmonster | jingling-keys
+A011, A104 | 306040 | djartmusic | arrow-swish_03
+A025, A047 | 547374 | chrysalyn | minimalist-light-whoosh-fx
+A026, A027 | 432483 | kebabus16 | bullet-ricochet-on-a-metal-surface-3
+A028 | 45746 | freesound_community | male-grunting-in-pain
+A103 | 48124 | freesound_community | male_hurt7
+
+Verified Pixabay source pages
+239354 — https://pixabay.com/vi/sound-effects/phim-hi%E1%BB%87u-%E1%BB%A9ng-%C4%91%E1%BA%B7c-bi%E1%BB%87t-complex-movements-whoosh-3-239354/
+419578 — https://pixabay.com/sk/sound-effects/film-a-%C5%A1peci%C3%A1lne-efekty-jingling-keys-419578/
+45746 — https://pixabay.com/sound-effects/people-male-grunting-in-pain-45746/
+48124 — https://pixabay.com/sound-effects/people-male-hurt7-48124/
+Other clip IDs and author names in the table come from the project tracker.
+
+Platform-level provenance (Pixabay): A033 (stone footsteps), A034 (wood
+footsteps), A090 (calibration bell), A091 (calibration tick and its pitch-shifted count-in variant).
+The creator and original page are unconfirmed for these four entries.
+
+OpenGameArt.org — CC0 1.0 Universal
+-----------------------------------
+CC0 permits reuse and adaptation without required attribution.
+https://creativecommons.org/publicdomain/zero/1.0/
+
+A001–A004, A023–A024 (and source material in A113–A114)
+Ben Jaszczak and Brian Nelson, submitted by MedicineStorm
+https://opengameart.org/content/medieval-sound-effects-weapon-textures
+
+A015–A016 — StarNinjas
+https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes
+
+A017–A018, A021–A022 — BMacZero
+https://opengameart.org/content/metal-impact-sounds
+
+A019 — artisticdude
+https://opengameart.org/content/rpg-sound-pack
+
+A020 — rubberduck
+https://opengameart.org/content/80-cc0-rpg-sfx
+
+Fonts
+-----
+Menu text requests Unity 6000.5.10f1's built-in LegacyRuntime.ttf.
+The Windows runtime asset declares Arial and contains no font bytes.
+The runtime fallback font and its license remain unconfirmed.
