@@ -1,16 +1,9 @@
-# Game
-Names to be added
-
-# Art
-Names to be added
+﻿# SIGHTLESS
+Created by NightMareScorn
 
 # Sound
-Names to be added
+Sound effects generated with elevenlabs.io
+Additional sound effects from Pixabay
 
-# Fonts
-Names to be added
-
-# Tools
-Names to be added
-
+See THIRD_PARTY_NOTICES.txt for details.
 Thank you for playing.

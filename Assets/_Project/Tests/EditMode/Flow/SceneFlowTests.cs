@@ -72,8 +72,11 @@ namespace Sightless.Tests.Flow
             Assert.AreEqual("sfx_prologue_flute", so.FindProperty("flute").objectReferenceValue.name);
             var credits = (TextAsset)so.FindProperty("credits").objectReferenceValue;
             List<CreditsLine> lines = CreditsRoll.Parse(credits.text);
-            CollectionAssert.AreEqual(new[] { "Game", "Art", "Sound", "Fonts", "Tools" }, lines.Where(l => l.IsHeading).Select(l => l.Text));
+            CollectionAssert.AreEqual(new[] { "SIGHTLESS", "Sound" }, lines.Where(l => l.IsHeading).Select(l => l.Text));
             Assert.AreEqual("Thank you for playing.", lines.Last().Text);
+
+            var mainMenu = new SerializedObject(Open<MainMenuScreen>("MainMenu").Single());
+            Assert.AreEqual(credits, mainMenu.FindProperty("credits").objectReferenceValue);
         }
 
         [TestCase("Ending", false)]
